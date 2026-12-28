@@ -2,7 +2,11 @@
 
 Learn how to build AI Agents for our CMS platform.
 
+[開啟教學中心](https://leads-technologies.github.io/leadstech-cms-docs/) · [統一入口練習](https://leads-technologies.github.io/leadstech-cms-docs/assistant) · [批量建頁實戰](https://leads-technologies.github.io/leadstech-cms-docs/docs/workflow/bulk-page-creation) · [Agent Framework 選型](https://leads-technologies.github.io/leadstech-cms-docs/docs/technology/choosing-agent-framework)
+
 以繁體中文撰寫的內部技術課程。10 章、68 篇 MDX、22 張 Mermaid 圖與 20 道章末情境題。第一個實戰是 **CMS Bulk Page Creation Agent**。先分辨文件問答與建頁要求，再由一份草稿逐步練習十筆 Excel 匯入、核對、批准、結果確認及故障恢復。
+
+這個版本可公開閱讀和下載。所有練習使用虛構資料。請勿上傳真實客戶檔案、內部手冊、個人資料或金鑰。GitHub Pages 只提供靜態網站，Node.js、MCP 和測試 CMS 在自己的電腦執行。
 
 ## 啟動文件站
 
@@ -140,10 +144,43 @@ npm run test:e2e -- --config playwright.dev.config.ts
 - 更新外部連結前逐一打開對應官方技術頁，核實內容、支援版本及套件名稱，在 [官方參考頁](docs/references/official-documentation.mdx) 更新紀錄。核對 SDK 範例後重新建置。
 - 若更改練習包的源檔，執行 `npm run examples` 重新產生下載內容。共用規則位於 `examples/cms-ai-agent/packages/learning`。修改合成檔案時同步調整練習包 `fixtures` 及 `static` 版本。修改過的 MDX 需重新建置並核對生成結果。
 
-## 公司部署前
+## GitHub Pages 發佈
+
+`main` 保存原始碼。GitHub Pages 使用 `gh-pages` 分支的根目錄。維護者在乾淨的 `main` 版本上執行以下命令。`npm run build:pages` 讀取 `package.json` 的 `homepage`，套用 `/leadstech-cms-docs/`，建立兩個練習包、建置網站、驗證所有內部網址並加入 `.nojekyll`。這個命令只建立本機檔案。
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build:pages
+```
+
+更新已發佈的網站時，可用以下命令在臨時 Git worktree 準備下一版。先確定 `origin` 是公司的教學倉庫，審閱變更後才推送。命令適用於 macOS 或 Linux，使用同一個終端執行。複製時包含隱藏的 `.nojekyll`，並移除舊版已失效的靜態檔案。
+
+```bash
+git fetch origin gh-pages
+publish_dir="$(mktemp -d)"
+git worktree add --detach "$publish_dir" origin/gh-pages &&
+  git -C "$publish_dir" rm -rq -- . &&
+  cp -R build/. "$publish_dir/" &&
+  git -C "$publish_dir" add -A &&
+  git -C "$publish_dir" diff --cached --stat
+```
+
+確認變更只有公開的靜態網站。下列命令會發佈，沒有變更時可直接移除乾淨的 worktree。若推送遇到他人已發佈新版本，先檢查差異，勿強制覆寫。
+
+```bash
+git -C "$publish_dir" commit -m "Publish learning center $(git rev-parse --short HEAD)" &&
+  git -C "$publish_dir" push origin HEAD:gh-pages &&
+  git worktree remove "$publish_dir"
+```
+
+在 [Pages 設定](https://github.com/Leads-Technologies/leadstech-cms-docs/settings/pages) 核對來源是 `Deploy from a branch`、`gh-pages`、`/ (root)`。發佈完成後以未登入視窗開啟首頁、直接刷新一篇深層文章、搜尋「圖 6」、試用統一入口及下載練習包。只更新 `main` 不會改動已發佈的內容。
+
+## 公司內部部署與真實 CMS 整合
 
 本機預設站點是 `http://127.0.0.1:3280`，根路徑為 `/`。正式建置時可設定 `SITE_URL` 為站點來源，以及 `BASE_URL` 為以斜線開始及結束的服務路徑。若設定子路徑，請在相同環境下執行 `npm run build` 和 `npm run verify`。靜態主機要支援將無副檔名的深層網址解析至對應的 `.html`。
 
-文件站本身沒有登入功能。請以公司現有 SSO 或內網閘道保護整個站點，包括 HTML、搜尋索引、JavaScript、Excel 及下載包。不要將金鑰、客戶資料或未批准的內部文件放入公開建置。
+文件站本身沒有登入功能。若要加入只限公司查閱的材料，請另設私有原始碼倉庫與受保護的部署環境，以公司現有 SSO 或內網閘道保護整個站點，包括 HTML、搜尋索引、JavaScript、Excel 及下載包。不要將金鑰、客戶資料或未批准的內部文件放入公開倉庫或建置。
 
 接入實際 CMS 前需確認建頁 API、必填欄位、父頁與語言規則、草稿回執、身份委派、站點和租戶權限、冪等與操作查詢、手冊版本及閱讀權、檔案處理政策、模型和資料地區、監控與 Audit Log 保存政策。詳見 [Phase 6](docs/roadmap/phase-6-production-readiness.mdx)。

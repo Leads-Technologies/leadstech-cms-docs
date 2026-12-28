@@ -6,6 +6,7 @@ import ts from 'typescript';
 import {unzipSync} from 'fflate';
 
 const base = process.env.BASE_URL || '/';
+const origin = new URL(process.env.SITE_URL || 'http://127.0.0.1:3280').origin;
 const read = name => readFileSync(name,'utf8');
 const ids = JSON.parse(read('course.json')).flatMap(s=>s.docs);
 const articles = JSON.parse(read('.docusaurus/cms-search/default/articles.json'));
@@ -23,6 +24,9 @@ assert(official.size, '官方文件頁欠缺外部連結');
 for (const route of pages) {
   const $ = load(read(join('build',(route||'index')+'.html')));
   const isDoc=route.startsWith('docs/');
+  const canonical = new URL(base+route, origin).href;
+  assert.equal($('link[rel="canonical"]').attr('href'), canonical, route+' 正式網址不符');
+  assert.equal($('meta[property="og:url"]').attr('content'), canonical, route+' 分享網址不符');
   assert.equal($('h1').length,1,route+' 主標題');
   assert.equal($('html').attr('lang'),'zh-Hant');
   assert.equal($('script[src^="http"],link[rel="stylesheet"][href^="http"]').length,0);

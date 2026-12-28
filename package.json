@@ -2,9 +2,11 @@
   "name": "cms-ai-agent-learning-center",
   "version": "1.0.0",
   "private": true,
+  "homepage": "https://leads-technologies.github.io/leadstech-cms-docs/",
   "scripts": {
     "start": "docusaurus start --host 127.0.0.1 --port 3280",
     "build": "docusaurus build",
+    "build:pages": "node scripts/build-pages.mjs",
     "serve": "docusaurus serve --host 127.0.0.1 --port 3280",
     "clear": "docusaurus clear",
     "typecheck": "tsc --noEmit",
