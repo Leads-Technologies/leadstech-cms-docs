@@ -1,7 +1,9 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page, type Locator} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {basePath} from './paths';
 
 async function open(page:Page) {
-  await page.goto('/assistant');
+  await page.goto('./assistant');
   await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true');
   await expect(page.getByRole('heading',{level:1})).toHaveText('統一入口練習');
 }
@@ -18,7 +20,7 @@ async function checkRoute(page:Page,intent:string) {
   await expect(page.getByRole('button',{name:/批准建立/})).toHaveCount(0);
 }
 test('同一入口教學查詢、閱讀權限制、混合指令、否定和未支援操作',async({page},info)=>{
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('navigation').getByRole('link',{name:'統一入口'}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('統一入口練習');
   await send(page);
@@ -46,6 +48,24 @@ test('同一入口教學查詢、閱讀權限制、混合指令、否定和未�
   await expect(response(page)).toContainText('沒有建頁權限');
   await expect(response(page).getByRole('button')).toHaveCount(0);
   await fit(page);
+});
+test('來源、Excel 與兩個工作坊下載包均來自當前網站並與建置內容一致',async({page,request})=>{
+  async function checkFile(link: Locator, path: string) {
+    // Docusaurus may fingerprint a download under assets/files. Follow the rendered link.
+    const url = new URL((await link.getAttribute('href')) ?? '',page.url());
+    expect(url.origin).toBe(new URL(page.url()).origin);
+    expect(url.pathname.startsWith(basePath),url.pathname).toBe(true);
+    const res=await request.get(url.href,{maxRedirects:0});
+    expect(res.status(),path).toBe(200);
+    expect((await res.body()).equals(readFileSync('static/'+path)),path).toBe(true);
+  }
+  await open(page);
+  await send(page);
+  await checkFile(response(page).getByRole('link'),'samples/editor-guide.md');
+  await checkFile(page.getByRole('link',{name:/十筆 Excel 範本/}),'outputs/cms-agent-lab/products.xlsx');
+  await page.getByRole('link',{name:/在 Node.js/}).click();
+  await checkFile(page.getByRole('link',{name:/下載整合專案/}),'samples/cms-ai-agent.zip');
+  await checkFile(page.getByRole('link',{name:'OpenAI 練習包'}).first(),'samples/openai-practice.zip');
 });
 test('手機填補缺漏並取消，重新提交完整文字指令後顯示一份已核對草稿',async({page},info)=>{
   await page.setViewportSize({width:375,height:812});await open(page);

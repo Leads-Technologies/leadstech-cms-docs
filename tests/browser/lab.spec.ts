@@ -25,7 +25,7 @@ async function captureLab(page:Page,path:string) {
   await page.screenshot({path,fullPage:true});
 }
 test.beforeEach(async ({page})=>{
-  await page.goto('/lab');
+  await page.goto('./lab');
   await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true');
 });
 

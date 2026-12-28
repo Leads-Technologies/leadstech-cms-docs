@@ -1,6 +1,7 @@
 import {defineConfig} from '@playwright/test';
 import config from './playwright.config.ts';
-const baseURL = 'http://127.0.0.1:3279';
+import {basePath} from './tests/browser/paths';
+const baseURL = 'http://127.0.0.1:3279' + basePath;
 
 export default defineConfig({
   ...config,

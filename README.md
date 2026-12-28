@@ -79,6 +79,7 @@ npm run serve
 | `npm run verify` | **建置後**核對搜尋索引、分頁次序、錨點、靜態檔、Mermaid SVG、語法高亮、練習包及官方參考清單。外部連結需由維護者逐一查閱 |
 | `npm run test:training` | 在臨時目錄重建兩個下載專案，執行 npm ci、型別檢查、SDK 和回歸測試、逐段檢查 MDX 的 TypeScript、重播工作坊。不會發送模型請求 |
 | `npm run test:training -- --web` | 額外用 Chromium 和 WebKit 對下載包操作同一個真實 HTTP 入口，檢查 MCP、重載、同名衝突及逾時核對 |
+| `npm run build:pages -- --test` | 在 GitHub Pages 專案路徑建置、驗證，並以 Chromium 測試同一份成品 |
 | `npm run test:e2e` | 使用 Playwright 啟動本機建置版，逐篇檢查桌面與手機版面，測試互動、真實 Excel 檔及本機 HTTP 測試服務 |
 
 ### 瀏覽器測試
@@ -100,6 +101,7 @@ npm run test:e2e -- --config playwright.dev.config.ts
 
 ```text
 .
+├── .github/workflows/pages.yml       Pull Request 驗證及主分支部署
 ├── course.json                      十章與閱讀順序
 ├── docusaurus.config.ts             Docusaurus、導覽、佈景與嚴格連結檢查
 ├── sidebars.ts                      從 course.json 建立側欄和分頁
@@ -144,38 +146,43 @@ npm run test:e2e -- --config playwright.dev.config.ts
 - 更新外部連結前逐一打開對應官方技術頁，核實內容、支援版本及套件名稱，在 [官方參考頁](docs/references/official-documentation.mdx) 更新紀錄。核對 SDK 範例後重新建置。
 - 若更改練習包的源檔，執行 `npm run examples` 重新產生下載內容。共用規則位於 `examples/cms-ai-agent/packages/learning`。修改合成檔案時同步調整練習包 `fixtures` 及 `static` 版本。修改過的 MDX 需重新建置並核對生成結果。
 
-## GitHub Pages 發佈
+## GitHub Pages 自動部署
 
-`main` 保存原始碼。GitHub Pages 使用 `gh-pages` 分支的根目錄。維護者在乾淨的 `main` 版本上執行以下命令。`npm run build:pages` 讀取 `package.json` 的 `homepage`，套用 `/leadstech-cms-docs/`，建立兩個練習包、建置網站、驗證所有內部網址並加入 `.nojekyll`。這個命令只建立本機檔案。
+維護者只需更新 `main`。在 [Actions](https://github.com/Leads-Technologies/leadstech-cms-docs/actions/workflows/pages.yml) 查看進度。網站使用 [Learning Center CI/CD](.github/workflows/pages.yml) 發佈，不用自行提交 `build/`。舊的 `gh-pages` 分支保留上一次手動發佈的快照。
+
+| GitHub 事件 | 自動檢查 | 發佈條件 |
+| --- | --- | --- |
+| 向 `main` 提交或更新 Pull Request | 執行型別、單元、練習包、建置及 Chromium 測試 | 只驗證，沒有部署權限 |
+| 合併或直接推送到 `main` | 重跑同一套檢查 | 公司倉庫的最新 `main` 通過後，發佈這次測試過的 `build/` |
+| 在 Actions 選擇 Run workflow | 重新執行流程 | 選擇 `main` 可重建並發佈，其他分支只驗證 |
+
+### 部署如何運作
+
+1. **Test and build** 按 `.nvmrc` 和三份 npm lockfile 安裝相依套件，驗證兩個下載包及本機 MCP 工作坊。測試使用合成資料，不依賴公司 CMS、付費 API 或其金鑰。
+2. `npm run build:pages -- --test` 依 `package.json` 的 `homepage` 在 `/leadstech-cms-docs/` 路徑建置，檢查文章、導覽、圖表與連結。Chromium 直接測試這個版本，包含手機版面、五句分流、Excel、審批及練習包下載。
+3. **Deploy to GitHub Pages** 在 `github-pages` 環境執行。先核對提交仍是 `main` 最新版本，再發佈已測試的靜態成品。這個工作不會再安裝相依套件或執行專案程式碼。使用 GitHub 提供的短期憑證，只有此工作取得 `pages: write` 與 `id-token: write`。
+4. 發佈後核對 [線上版本](https://leads-technologies.github.io/leadstech-cms-docs/revision.txt) 和首頁 SHA-256，再請求統一入口、建頁模擬器、深層文章、兩個練習包及 Excel 範本。可以把線上版本與 `git rev-parse origin/main` 比較，先執行 `git fetch origin main` 更新本機記錄。
+
+### 本機重現 CI
+
+在原始碼根目錄執行。首次測試請安裝 Chromium。Linux 環境若缺系統相依套件，可使用 `npx playwright install --with-deps chromium`。
 
 ```bash
 npm ci
 npm run typecheck
 npm test
-npm run build:pages
+npm run test:training
+npx playwright install chromium
+npm run build:pages -- --test
 ```
 
-更新已發佈的網站時，可用以下命令在臨時 Git worktree 準備下一版。先確定 `origin` 是公司的教學倉庫，審閱變更後才推送。命令適用於 macOS 或 Linux，使用同一個終端執行。複製時包含隱藏的 `.nojekyll`，並移除舊版已失效的靜態檔案。
+`npm run build:pages` 可以只建置和驗證靜態檔案。這些本機指令均不發佈。若要回到根路徑測試，重新執行 `npm run build` 後再執行 `npm run test:e2e`。
 
-```bash
-git fetch origin gh-pages
-publish_dir="$(mktemp -d)"
-git worktree add --detach "$publish_dir" origin/gh-pages &&
-  git -C "$publish_dir" rm -rq -- . &&
-  cp -R build/. "$publish_dir/" &&
-  git -C "$publish_dir" add -A &&
-  git -C "$publish_dir" diff --cached --stat
-```
+### 失敗處理與回復
 
-確認變更只有公開的靜態網站。下列命令會發佈，沒有變更時可直接移除乾淨的 worktree。若推送遇到他人已發佈新版本，先檢查差異，勿強制覆寫。
-
-```bash
-git -C "$publish_dir" commit -m "Publish learning center $(git rev-parse --short HEAD)" &&
-  git -C "$publish_dir" push origin HEAD:gh-pages &&
-  git worktree remove "$publish_dir"
-```
-
-在 [Pages 設定](https://github.com/Leads-Technologies/leadstech-cms-docs/settings/pages) 核對來源是 `Deploy from a branch`、`gh-pages`、`/ (root)`。發佈完成後以未登入視窗開啟首頁、直接刷新一篇深層文章、搜尋「圖 6」、試用統一入口及下載練習包。只更新 `main` 不會改動已發佈的內容。
+- **檢查失敗**　開啟失敗的步驟，按上列命令重現。修正後再提交，現有網站仍可使用。Pull Request 的結果供審查使用，是否強制阻止合併由倉庫的規則決定。
+- **發佈失敗**　在 [Pages 設定](https://github.com/Leads-Technologies/leadstech-cms-docs/settings/pages) 核對 Source 是 GitHub Actions，確認 `github-pages` 環境允許 `main`。若提交已過時，使用最新的 `main`。成品只保留一天，過期時以 Run workflow 重新建置。
+- **上線核對失敗**　新版可能已經公開。先比對 `revision.txt`、Actions 日誌及失敗的網址。要回復內容，在新分支以 `git revert` 撤回有問題的內容提交，通過檢查再合併回 `main`。流程會發佈新的回復提交，不會自動回滾。
 
 ## 公司內部部署與真實 CMS 整合
 

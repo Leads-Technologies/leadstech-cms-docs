@@ -1,10 +1,12 @@
 import {defineConfig} from '@playwright/test';
+import {basePath} from './tests/browser/paths';
 
-const baseURL = 'http://127.0.0.1:3278';
+const baseURL = 'http://127.0.0.1:3278' + basePath;
 export default defineConfig({
   testDir:'tests/browser',
   workers:2,
-  timeout:40_000,
+  timeout:process.env.CI ? 90_000 : 40_000,
+  forbidOnly:!!process.env.CI,
   expect:{timeout:8_000},
   use:{baseURL, viewport:{width:1440,height:950}, trace:'retain-on-failure'},
   webServer:{

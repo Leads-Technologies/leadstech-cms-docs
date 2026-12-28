@@ -1,7 +1,8 @@
 import {test, expect, type Page} from '@playwright/test';
+import {docPath} from './paths';
 
 async function visit(page:Page, path:string) {
-  await page.goto(path);
+  await page.goto('.'+path);
   await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true');
   await page.evaluate(()=>document.fonts.ready);
 }
@@ -55,7 +56,7 @@ test('文件導覽、已讀進度、圖表縮放及深色模式',async ({page},i
   await expect(page.locator('.reading-progress')).toContainText('1 / 68');
   await page.locator('a.pagination-nav__link--next').click();
   await expect(page).toHaveURL(/cms-frontend$/);
-  await expect(page.locator('a.pagination-nav__link--prev')).toHaveAttribute('href','/docs/architecture/overview');
+  await expect(page.locator('a.pagination-nav__link--prev')).toHaveAttribute('href',docPath('architecture/overview'));
   await page.locator('a.pagination-nav__link--prev').click();
   await expect(page.locator('h1')).toHaveText('CMS AI Agent 整體系統架構');
   await expect(page.getByRole('button',{name:'已完成本篇'})).toBeVisible();
@@ -101,7 +102,7 @@ test('鍵盤搜尋、中文內容和程式碼索引',async({page})=>{
   await search.fill('zz下雨沒有找到這一課xyz');
   await expect(page.getByRole('dialog')).toContainText('找不到相關文章');
   await search.fill('zodTextFormat');
-  await expect(results.first()).toHaveAttribute('href','/docs/fundamentals/structured-output');
+  await expect(results.first()).toHaveAttribute('href',docPath('fundamentals/structured-output'));
   await search.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -121,7 +122,7 @@ test('圖號、全形數字和中英文圖名能找到並直接跳到對應圖�
     await search.fill(query);
     await expect(results).toHaveCount(1);
     await expect(results.first()).toContainText('圖 '+number);
-    await expect(results.first()).toHaveAttribute('href',new RegExp('^/docs/'+path+'#'));
+    await expect(results.first()).toHaveAttribute('href',new RegExp('^'+docPath(path)+'#'));
   }
   await search.fill('圖 22');
   await expect(page.getByRole('dialog')).toContainText('找不到相關文章');

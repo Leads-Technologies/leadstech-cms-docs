@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 test('統一入口的五句產品需求先分流，再按權限、能力與資料決定下一步',async({page},info)=>{
-  await page.goto('/assistant');
+  await page.goto('./assistant');
   await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true');
   const field=page.getByRole('textbox',{name:'問題或指令'});
   const send=page.getByRole('button',{name:'送出訊息'});
@@ -41,7 +41,7 @@ test('統一入口的五句產品需求先分流，再按權限、能力與資�
 });
 
 test('從站內搜尋到 Framework 選型，分別調整模型、狀態和分工',async({page},info)=>{
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true');
   await page.getByRole('button',{name:'搜尋文件'}).click();
   await page.getByRole('searchbox').fill('LangChain LangGraph');

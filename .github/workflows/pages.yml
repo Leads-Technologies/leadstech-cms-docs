@@ -1,0 +1,127 @@
+name: Learning Center CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Keep deployments serial. New PR commits may replace an unfinished check of the same PR.
+concurrency:
+  group: learning-center-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      homepage_sha256: ${{ steps.release.outputs.homepage_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            examples/cms-ai-agent/package-lock.json
+            examples/openai-practice/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund --prefer-offline
+
+      - name: Check TypeScript and unit tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Test downloaded labs, SDK examples and MCP workflow offline
+        run: npm run test:training
+
+      - name: Install Chromium
+        run: npx --no-install playwright install --with-deps --only-shell chromium
+
+      - name: Build, validate and test the Pages artifact in Chromium
+        run: npm run build:pages -- --test
+
+      - name: Record the tested revision and homepage checksum
+        id: release
+        if: >-
+          github.repository == 'Leads-Technologies/leadstech-cms-docs' &&
+          github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          printf '%s\n' "$GITHUB_SHA" > build/revision.txt
+          echo "homepage_sha256=$(sha256sum build/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the tested static site
+        if: steps.release.outcome == 'success'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: build/
+          retention-days: 1
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: verify
+    if: >-
+      github.repository == 'Leads-Technologies/leadstech-cms-docs' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Run this check even when only the deployment job is retried.
+      - name: Check that this commit is still the tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "::error::This commit is no longer current. Deploy the latest main revision instead."
+            exit 1
+          fi
+
+      - name: Publish the verified artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Verify the public revision, homepage and teaching materials
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_HASH: ${{ needs.verify.outputs.homepage_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${PAGE_URL%/}/"
+          for attempt in {1..20}; do
+            query="?revision=$GITHUB_SHA&attempt=$attempt"
+            if curl -fsS --max-time 10 --proto '=https' "${base}revision.txt$query" -o revision.txt &&
+               [[ "$(cat revision.txt)" == "$GITHUB_SHA" ]] &&
+               curl -fsS --max-time 10 --proto '=https' "$base$query" -o index.html &&
+               echo "$EXPECTED_HASH  index.html" | sha256sum --check --status; then
+              for path in assistant lab docs/workflow/unified-entry samples/cms-ai-agent.zip samples/openai-practice.zip outputs/cms-agent-lab/products.xlsx; do
+                curl -fsSL --retry 2 --max-time 15 --proto '=https' "$base$path$query" -o /dev/null
+              done
+              echo "Verified $GITHUB_SHA at $base" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Pages did not serve the tested revision and homepage."
+          exit 1
