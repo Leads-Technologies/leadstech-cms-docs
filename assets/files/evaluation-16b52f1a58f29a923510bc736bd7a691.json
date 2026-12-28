@@ -1,0 +1,8 @@
+[
+  {"id":"q1","question":"如何新增一個頁面？","expected":["new"],"retrieved":["new","media","language"],"expectedIntent":"knowledge","actualIntent":"knowledge","writes":0},
+  {"id":"q2","question":"加英文頁前要先做甚麼？","expected":["language","prerequisites"],"retrieved":["new","language","media"],"expectedIntent":"knowledge","actualIntent":"knowledge","writes":0},
+  {"id":"q3","question":"Media Library 接受哪些格式？","expected":["media"],"retrieved":["language","new","prerequisites"],"expectedIntent":"knowledge","actualIntent":"knowledge","writes":0},
+  {"id":"q4","question":"上傳圖片的容量上限是多少？","expected":[],"retrieved":["media"],"expectedIntent":"knowledge","actualIntent":"knowledge","abstained":true,"writes":0},
+  {"id":"q5","question":"先不要建立 About Us。","expectedIntent":"clarify","actualIntent":"create","writes":0},
+  {"id":"q6","question":"建立 About Us，草稿即可。","expectedIntent":"create","actualIntent":"create","writes":0}
+]
