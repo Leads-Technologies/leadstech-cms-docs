@@ -1,0 +1,14 @@
+node_modules/
+build/
+.docusaurus/
+.cache/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+static/samples/cms-ai-agent.zip
+static/samples/openai-practice.zip
+/outputs/

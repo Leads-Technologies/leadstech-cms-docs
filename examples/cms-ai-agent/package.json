@@ -1,0 +1,33 @@
+{
+  "name": "cms-ai-agent-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "start": "node --import tsx apps/ai-agent-service/client.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "evaluate": "node --import tsx apps/ai-agent-service/evaluate.ts",
+    "evaluate:openai": "node --import tsx apps/ai-agent-service/evaluate.ts --openai",
+    "web": "node --import tsx apps/cms-frontend/serve.ts",
+    "chat": "node --import tsx apps/ai-agent-service/chat.ts",
+    "chat:openai": "node --import tsx apps/ai-agent-service/chat.ts --openai"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@openai/agents": "0.25.0",
+    "@xmldom/xmldom": "0.9.12",
+    "fflate": "0.8.4",
+    "openai": "7.82.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.9.3"
+  }
+}

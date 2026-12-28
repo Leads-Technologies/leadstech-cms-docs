@@ -1,0 +1,76 @@
+---
+title: "從第一句 Prompt 到十頁草稿"
+sidebar_label: "學習路線"
+description: "依自己的角色和進度選擇起點。每個階段都以可展示的結果為終點，遇到失敗時能找到要回頭查的文章。"
+---
+
+import ChapterCheck from '@site/src/components/ChapterCheck';
+
+## 學習目標
+
+依自己的角色和進度選擇起點。每個階段都以可展示的結果為終點，遇到失敗時能找到要回頭查的文章。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 先用一個請求畫出全貌
+
+讀完[甚麼是 Agent](../fundamentals/what-is-ai-agent.mdx)後，試把「建立 About Us」貼到紙上，畫出瀏覽器、Agent Service、MCP Server 和 CMS Backend 四個框。標出哪裏讀取使用者身份、哪裏等待批准、哪裏寫入 Database。再用[標準架構圖](../architecture/overview.mdx)核對。
+
+```mermaid
+flowchart LR
+  accTitle: 由 JSON 任務到上線驗收
+  accDescr: 六個實作階段依次是任務 JSON、文件問答、建頁工具、單頁流程、批量建頁和上線驗收。
+  A["01 任務 JSON"] --> B["02 文件問答"]
+  B --> C["03 建頁工具"]
+  C --> D["04 單頁流程"]
+  D --> E["05 批量建頁"]
+  E --> F["06 上線驗收"]
+```
+
+## 六站實作清單
+
+先讀每一階段的核心概念，再按下表的驗收方式做一次。每章最後一篇都有兩道情境題，適合跟同事討論選項背後的實作風險。
+
+| 階段 | 先學甚麼 | 完成後拿甚麼驗收 |
+| --- | --- | --- |
+| [01 基礎 Agent](../roadmap/phase-1-basic-agent.mdx) | Prompt、Context、Tool Calling、Structured Outputs | 一個可解析的任務，缺資料時保留空值 |
+| [02 文件問答](../roadmap/phase-2-rag-chatbot.mdx) | 文件處理、切塊、檢索及引用 | 一個有來源的答案和一次有理由的拒答 |
+| [03 MCP Server](../roadmap/phase-3-mcp-server.mdx) | Client、Server、Transport、Tool | 不接 LLM 也能單獨測試 `create_page` |
+| [04 第一次操作](../roadmap/phase-4-first-agent-action.mdx) | Intent Classification、Workflow、State、Human Approval | 同一個入口處理查詢或建頁，取消零寫入，批准後有一個草稿 ID |
+| [05 批量操作](../roadmap/phase-5-bulk-page-creation.mdx) | Excel 解析、逐筆執行、錯誤分類 | 十行結果逐一對得上來源，成功行不重做 |
+| [06 正式環境準備](../roadmap/phase-6-production-readiness.mdx) | 身份、租戶、稽核、監控和回歸測試 | 權限拒絕與中斷恢復都有可查證紀錄 |
+
+**自學時的三個檢查點**。在第 2 站查證不同措辭都能找回同一段手冊。在第 4 站用[同一個入口](../workflow/unified-entry.mdx)交替提出查詢、命令和混合要求。在第 5 站讓同事在[下載版](../workflow/integration-workshop.mdx)用 `npm run web` 從瀏覽器實際經 MCP 取得十筆測試回執。若其中一項無法解釋，就沿該站所列的輸入與輸出查回前一層。
+
+上表是教學順序。RAG 和 MCP 可各自開發，串接 MCP 不要求先有向量索引。安全也要從第一站開始，最後一站負責整體驗收。
+
+## 依工作角色補強
+
+團隊決定工具前，先用[Agent Framework 選型](../technology/choosing-agent-framework.mdx)討論模型、工作流和專業分工。完成後以[五句原文](../workflow/unified-entry.mdx)驗收同一個入口。
+
+- **Frontend** 先讀[聊天與進度介面](../architecture/cms-frontend.mdx)及[通訊合約](../architecture/component-communication.mdx)。實作一個重新整理後能恢復任務狀態的頁面。
+- **Java / Backend** 先讀[業務邊界](../architecture/cms-backend.mdx)及[權限判斷](../security/authorization.mdx)。列出重複請求與真正業務衝突的回應差異。
+- **TypeScript** 先讀[Agents SDK](../technology/openai-agents-sdk.mdx)和[MCP Client](../mcp/mcp-client.mdx)。在未接模型時，用固定 JSON 測試整條工具鏈。
+- **資料與 QA** 先看[文件解析](../rag/document-processing.mdx)和[RAG 評估](../testing/rag-evaluation.mdx)。將一條真問題改寫三次，觀察是否仍命中同一節。
+
+## 學完如何交接
+
+保存一份脫敏的預覽、一份執行回執、一次取消測試與一筆異常處理紀錄。請另一位開發者只根據這四項資料重建操作過程。缺少的資訊就是下一輪要補的觀測點。
+
+## 常見錯誤與注意事項
+
+不要從十頁平行執行開始除錯。先固定一行資料和一個失敗情境，確認輸入與回執，再逐步增加數量。不要把通過模擬練習當作正式上線批准。
+
+## 章末自測
+
+<ChapterCheck />
+
+## 本章總結
+
+以六個能重現的成果累積能力。先理解模型，再驗證資料和工具，最後串連、擴量及審查。
+
+## 延伸閱讀
+
+- [技術選型總覽](../technology/overview.mdx)
+- [實戰專案](../workflow/bulk-page-creation.mdx)
+- [開發里程碑](../roadmap/overall-plan.mdx)

@@ -1,0 +1,80 @@
+---
+title: "如何分層測試一個會寫入 CMS 的 Agent？"
+sidebar_label: "Agent 測試"
+description: "把確定性的程式測試、SDK 合約測試、模型行為評估與端到端測試分開，為批准和去重建立可重現的失敗案例。"
+---
+
+## 學習目標
+
+把確定性的程式測試、SDK 合約測試、模型行為評估與端到端測試分開，為批准和去重建立可重現的失敗案例。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 先拆開變數
+
+假設編輯回報「明明按了取消，為甚麼還有草稿？」。若每次測試都重跑付費模型，很難知道是分類、前端、任務狀態或重試出錯。先用固定模型輸出，逐層確定程式應有的行為，再量度真模型的變動。
+
+| 層次 | 固定輸入 | 驗證 |
+| --- | --- | --- |
+| 單元測試 | 缺語言、空白標題、十一行 | 拒絕，沒有工具副作用 |
+| 適配器合約 | 模擬 201、403、409、逾時、缺 ID | 正確分類結果，錯誤不洩露秘密 |
+| MCP 整合 | 真實 SDK 與本機測試 Server | 能列舉唯一工具、拒絕非法參數、關閉連線 |
+| Workflow | 固定的候選任務與批准事件 | 取消、過期、同時批准和恢復 |
+| 端到端 | 瀏覽器、測試環境、隔離 CMS | 預覽與落盤資料逐項相同，重試無重複 |
+| 模型評估 | 版本固定的問題集 | 意圖、抽取、工具選擇與拒絕品質 |
+
+## 跑一次不需要外部帳戶的測試
+
+網站專案根目錄提供以下命令。單元測試使用 Node.js 測試執行器和本機 Request / Response 替身，不會將資料送到公司。
+
+```bash
+npm test
+npm run typecheck
+npm run evaluate
+```
+
+打開 `tests/unit/create-page.test.ts` 找到過期批准的案例。測試的關鍵是同時檢查返回值和 `calls.length`。即使介面說「已拒絕」，若 mock API 收到寫入，測試仍應失敗。
+
+```ts
+import assert from 'node:assert/strict';
+import {createPage} from '../cms-mcp-server/create-page.ts';
+import {demoPage} from '../../packages/contracts/page.ts';
+
+const calls:Request[]=[];
+const outcome=await createPage(demoPage,{
+  authorize:async()=>null,
+  endpoint:new URL('http://127.0.0.1:1/cms/pages'),
+  send:async request=>{
+    calls.push(request);
+    return Response.json({error:'FORBIDDEN'},{status:403});
+  },
+});
+assert.deepEqual(outcome,{ok:false,code:'FORBIDDEN'});
+assert.equal(calls.length,0);
+```
+
+這段可存到整合練習包的 `apps/ai-agent-service/check-denial.ts`。在該包根目錄執行 `node --import tsx apps/ai-agent-service/check-denial.ts`。斷言通過時不會輸出訊息。若安裝了 Playwright Chromium，可以另跑網站的 `npm run test:e2e`。網站練習只在瀏覽器處理 Excel。另在根目錄執行 `npm run test:training` 會把兩份下載包安裝到臨時目錄，檢查文件程式、Node.js 服務、真實 MCP、Excel 流程與被攔截的模型請求。真實 CMS 仍要在公司隔離環境驗收。
+
+若已安裝 Playwright Chromium 和 WebKit，可用 `npm run test:training -- --web` 加測下載包的本機前端。它會在兩個瀏覽器引擎依次跑問答、取消、單頁、附檔、衝突、重新整理和遺失回執後的核對。此時附件會送到本機 Agent Service。核對頁面數字和測試 CMS 操作紀錄，確保未重送。
+
+## 三個應加入 CI 的時間點
+
+1. 批准前撤銷權限。應停止且零寫入。
+2. 第一次寫入完成後遺失回應。標記待核對，切勿把整批再送。
+3. 兩個分頁同時確認。一次取得工作執行權，最多一份草稿。
+
+最後一項必須用真實的交易機制測試，單一記憶體變數不能證明多副本安全。
+
+## 常見錯誤與注意事項
+
+不要只對聊天文字做快照測試。回覆措辭不同但行為相同可以接受，措辭正確但寫錯站點則不能接受。測試資料只可使用虛構或已批准的脫敏內容。
+
+## 本章總結
+
+先用固定輸入驗證程序的硬性要求，再在受控測試環境量度整合及模型行為。每一項寫入都要驗證結果和副作用次數。
+
+## 延伸閱讀
+
+- [RAG 評估](../testing/rag-evaluation.mdx)
+- [Agent 行為評估](../testing/agent-evaluation.mdx)
+- [OpenAI 評估指引](https://developers.openai.com/api/docs/guides/evaluation-best-practices)

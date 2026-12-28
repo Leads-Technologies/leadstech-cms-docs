@@ -1,0 +1,63 @@
+---
+title: "每次 Tool Calling 需要檢查甚麼？"
+sidebar_label: "工具最小權限"
+description: "為 create_page 設定允許清單、資料限制和逐次授權，阻止越權參數、多餘操作及不受控的資源消耗。"
+---
+
+## 學習目標
+
+為 create_page 設定允許清單、資料限制和逐次授權，阻止越權參數、多餘操作及不受控的資源消耗。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 一個工具也需要權限政策
+
+「系統只有建頁功能」並不足以降低所有風險。若誰都能建立任意數量的頁面，或能在另一站點建立內容，仍可能造成嚴重影響。把範圍限制到一個使用者、一個站點、一份已批准的操作和一組原始欄位。
+
+## 分清可見、可選和可執行
+
+- **可見**。Server 只註冊必要工具，Client 只接受受信 Server 上的已知名稱和輸入結構。名稱相同而來源不同也要重新審查。
+- **可選**。查詢路徑提供零個寫入工具。建頁路徑只允許產生候選草稿。若已有直接映射，就讓程式決定唯一工具。
+- **可執行**。每次 MCP 呼叫都重新驗證身份、站點、批准版本、項目、當下權限及剩餘配額。Backend 再按業務規則核權。
+
+## 示範一次執行前判斷
+
+```ts
+type Permission = {
+  tool: string; site: string; active: boolean;
+  remaining: number; expiresAt: number;
+};
+
+function allowed(p: Permission, site: string, now: number) {
+  return p.tool === 'create_page' && p.site === site && p.active
+    && Number.isSafeInteger(p.remaining) && p.remaining > 0
+    && p.remaining <= 10 && p.expiresAt > now;
+}
+```
+
+這只展示政策其中一部分。正式服務還要核對租戶、操作者及資料快照，再以原子操作取得該項目的執行權。若兩個工作程序同時讀到 `remaining = 1`，兩次單純布林檢查都可能通過。需要持久儲存避免重複派工。
+
+## 限制輸入和工具能到達的地方
+
+`title`、`language` 和 `content` 都要經執行期檢查，拒絕未知欄位。Backend URL 來自受信設定，內容不可決定 Host 或路徑。服務身份不應具備發佈、修改用戶、任意檔案操作或執行 SQL 的權限。模型只看得到必要結果，不能取得管理員 Token。
+
+除每批上限外，還要按使用者和租戶設速率、總量、同時執行數與成本限制，避免把大量請求拆成小批繞過保護。
+
+## 測試矩陣
+
+用相同標題分別測試未批准、已批准但過期、參數被改動及已成功重播。前三項不得產生寫入。最後一項只應讀回原回執，或等待人工核實。
+
+## 常見錯誤與注意事項
+
+工具描述及 JSON Schema 能協助理解和格式驗證，並不具備身份授權能力。不要用萬用 HTTP 或 SQL 工具代替明確的業務操作。
+
+## 本章總結
+
+限制可接觸的工具、實際參數、使用者範圍和操作總量，再用原子領取和後端去重阻止重複執行。
+
+## 延伸閱讀
+
+- [OWASP Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)
+- [OWASP 輸入驗證](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)
+- [OWASP 參數化查詢](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
+- [適配器實作](../mcp/cms-mcp-implementation.mdx)

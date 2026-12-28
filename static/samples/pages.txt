@@ -1,0 +1,2 @@
+建立一個 Contact 頁面，語言 en，內容：Contact the team.
+建立一個 聯絡我們 頁面，語言 zh-HK，內容：歡迎聯絡我們。

@@ -1,0 +1,76 @@
+---
+title: "四個模組應該放在哪些 Repository？"
+sidebar_label: "專案與 Monorepo"
+description: "分清 Component、Project、Service 和 Deployment，為兩個新 App 規劃既能共用合約又可獨立啟動的目錄。"
+---
+
+## 學習目標
+
+分清 Component、Project、Service 和 Deployment，為兩個新 App 規劃既能共用合約又可獨立啟動的目錄。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 一張圖上有四個框，要開四個專案嗎？
+
+先看團隊要在哪裏協作、甚麼要一起變更，以及哪一部分需要獨立擴容。這三個問題的答案可以不同。
+
+| 名稱 | 決定甚麼 | 套用到本案 |
+| --- | --- | --- |
+| Component | 一組職責和它的介面 | Frontend、Agent Service、MCP Server、Backend |
+| Project | 開發、編譯和測試的工作單位 | 一個 App 或共享套件都可有自己的設定 |
+| Repository | Git 版本和程式碼存取邊界 | 兩個新 App 可以一起提交 |
+| Service | 執行中對外提供的能力 | 在本機可能是被 Client 啟動的子程序 |
+| Deployment | 某版本如何發佈到某環境 | 同一 Repository 可以產出兩個獨立映像 |
+
+## 先保留兩個現有專案
+
+```text
+cms-frontend/                 既有 CMS 介面
+cms-backend/                  既有業務入口
+cms-ai-agent/                 建議新增的 Monorepo
+├── package.json
+├── apps/
+│   ├── ai-agent-service/     對話、檢索、任務編排、MCP Client
+│   └── cms-mcp-server/       工具政策和 CMS API 適配
+├── packages/
+│   └── contracts/            可公開的 Schema 和錯誤代碼
+└── tests/
+    └── integration/          Client 與 Server 合約測試
+```
+
+在教學設計中，兩個 App 的 `package.json` 各自定義 `dev`、`test` 和 `build`。以下是新 Monorepo 的根設定片段，與教學網站本身的專案目錄分開。
+
+```json
+{
+  "name":"cms-ai-agent",
+  "private":true,
+  "workspaces":["apps/*","packages/*"]
+}
+```
+
+```bash
+npm run test --workspace=apps/cms-mcp-server
+npm run build --workspace=apps/ai-agent-service
+```
+
+這些命令以已定義相關 scripts 為前提，展示未來按工作區測試與建置的配置。**下載的教學專案** 為方便獨立安裝，只用一個 `package.json` 和一份 lockfile。它有 `apps/ai-agent-service`、`apps/cms-mcp-server`，另附 `apps/cms-frontend` 及 `apps/cms-backend`，方便在公司 CMS 以外重現四個模組。使用 `npm test`、`npm run chat` 或 [`npm run web`](../workflow/integration-workshop.mdx)，毋須執行上面的 workspace 命令。只有網站根目錄的 `npm run start` 用於閱讀本站。
+
+## 用一次欄位修改測試邊界
+
+假設語言新增 `en-GB`。同一個 PR 可以更新共享 Schema、Agent 預覽和 MCP 驗證。部署時先讓 Backend 和 MCP 接受新值，再讓 Frontend 顯示選項。最後跑一條舊版 `en` 請求，確定現有編輯器仍能工作。
+
+共享合約可減少欄位漂移，卻不能替代跨版本測試。不要把模型金鑰、資料庫連線或 CMS 的高權限客戶端包進共享套件。
+
+## 常見錯誤與注意事項
+
+為了畫出四層就建立四個 Repo，會增加跨庫同步成本。反過來，在 Agent 直接 import Server 的處理函式，也會失去真實 MCP 邊界。若團隊有不同存取或審計要求，才考慮分庫。
+
+## 本章總結
+
+按責任拆模組、按協作決定 Repository、按運行需求決定部署。先用新 Monorepo 管理兩個 App，保留現有 CMS 的生命週期。
+
+## 延伸閱讀
+
+- [部署拓撲](../architecture/deployment.mdx)
+- [技術選型](../technology/overview.mdx)
+- [MCP Client](../mcp/mcp-client.mdx)

@@ -1,0 +1,189 @@
+---
+title: "實戰專案｜CMS Bulk Page Creation Agent"
+sidebar_label: "實戰：批量建立頁面"
+description: "由一句建頁要求開始，匯入十筆 Excel 產品資料，逐行驗證並預覽，經明確批准後重用 create_page，最後以逐筆回執核對成果。"
+---
+
+import Link from '@docusaurus/Link';
+
+import ChapterCheck from '@site/src/components/ChapterCheck';
+
+## 學習目標
+
+由一句建頁要求開始，匯入十筆 Excel 產品資料，逐行驗證並預覽，經明確批准後重用 create_page，最後以逐筆回執核對成果。
+
+<div className="scope-note">本專案使用自製 Excel、教學 Schema 和模擬 API。網站不寫入公司 CMS。正式規格、權限與資料處理政策須另行確認。</div>
+
+## 先做，再閱讀程式
+
+<Link className="action primary" to="/lab">開啟批量建頁模擬器 →</Link>
+
+[下載 10 筆產品 Excel 範本](/outputs/cms-agent-lab/products.xlsx)　／　[下載 MCP TypeScript 範例](/samples/cms-ai-agent.zip)
+
+練習分兩條路徑。**瀏覽器模擬器**實際解析固定格式指令及 Excel，讓你演練預覽、批准和錯誤處理。**TypeScript 專案**可以從 `npm run chat` 提交 `:excel`，走過同一個訊息入口、批准、10 次 MCP 呼叫和本機測試 API。想在瀏覽器觀察同一套真實的本機呼叫，可在下載包執行 `npm run web`，選「十筆 Excel」。終端輸入 `:text` 則使用[兩行文字指令檔](pathname:///samples/pages.txt)。先在[統一入口](/assistant)試分流，再跟着[整合工作坊](./integration-workshop.mdx)跑完整程式。兩者預設都不連接外部模型。
+
+## 第一版只做一件事
+
+一個 Agent 理解編輯要求，一個 MCP Server 提供 `create_page`，一個教學端點 `POST /cms/pages` 接受單一草稿。十筆資料共用一份預覽和一次明確批准，之後最多執行十個獨立建頁項目。沒有自動發佈、更新、刪除、圖片上傳或另一個批次 Tool。
+
+```mermaid
+flowchart TD
+  accTitle: 從文字或 Excel 到十筆執行結果
+  accDescr: 將文字或 Excel 轉成候選頁面。先修正缺漏、重複和超量，再預覽和批准。逐筆透過 create_page 取得 CMS 回執，無剩餘項目時彙整成功、失敗和待核對紀錄。
+  A["文字指令"] --> C["取得候選頁面資料"]
+  B["Excel 三欄範本"] --> C
+  C --> V{"必填、語言、重複及筆數合格？"}
+  V -->|否| E["顯示原行與錯誤"] --> C
+  V -->|是| P["凍結並預覽整批草稿"]
+  P --> H{"使用者明確批准？"}
+  H -->|取消| X["結束，零次呼叫"]
+  H -->|確認| I["取出下一筆已批准資料"]
+  I --> M["MCP create_page"]
+  M --> R["CMS Backend 建立草稿"]
+  R --> O["保存已核對回執或失敗原因"]
+  O --> N{"還有可執行項目？"}
+  N -->|有| I
+  N -->|沒有| S["顯示逐筆結果和待跟進項目"]
+```
+
+## 練習 A　從一頁開始
+
+1. 貼上「建立一個 About Us 頁面。」然後按「解析指令」。程式應只找到標題，另外兩欄需要補充。
+2. 選擇 `en`，內文填入 `Meet our team.`，產生預覽。在「查看教學用 JSON 輸入」核對工具只能取得三欄。
+3. 第一次按「取消任務」。觀察沒有執行結果。重新練習，使用預填的完整指令再預覽。
+4. 勾選已核對，再按「批准建立 1 份草稿」。確認結果有一個頁面 ID。重新整理會清除模擬資料。
+
+### 教學用 JSON Input
+
+用[預覽 JSON Schema](/samples/preview.schema.json)對照下列輸入。Schema 可驗證欄位形狀和數量，跨行重複及操作者權限仍須由程式檢查。欄位上限按[碼點計算](../mcp/mcp-tools.mdx)，與傳輸的檔案位元組上限分開處理。
+
+這是應用層的最小預覽格式。`site` 和 `version` 由服務管理，`line` 來自來源位置。只有 `arguments` 會成為建頁工具的業務參數。部署時需另在服務端保存任務 ID、操作者、授權範圍和項目身份。
+
+```json
+{
+  "version": 1,
+  "site": "training",
+  "items": [
+    {
+      "line": 1,
+      "tool": "create_page",
+      "arguments": {
+        "title": "About Us",
+        "language": "en",
+        "content": "Meet our team."
+      }
+    }
+  ]
+}
+```
+
+### 教學用 JSON Output
+
+```json
+{
+  "status": "succeeded",
+  "succeeded": 1,
+  "failed": 0,
+  "unknown": 0,
+  "results": [
+    {"line": 1, "status": "succeeded", "pageId": "demo-v1-01"}
+  ]
+}
+```
+
+`demo-v1-01` 由模擬器產生。接到公司產品時，`pageId` 只能來自 Backend 確認成功的回執。模型不能生成補位 ID。以上兩個 JSON 都是教學 Schema，並非公司 API 規格。
+
+## 練習 B　一次處理十筆產品資料
+
+使用「載入 10 筆範例」會直接讀取本站的 Excel 範本。也可下載後修改，再按「選取 Excel」。示例支援一張可見工作表，第一行是 `title`、`language`、`content`，其餘為純文字。無需排序或重新編號。
+
+| Excel 行 | title | language | 預期重點 |
+| --- | --- | --- | --- |
+| 2 | 輕量背包 | zh-HK | 第一筆，核對筆電夾層的內文 |
+| 3 | 保溫杯 | zh-HK | 核對杯蓋提環 |
+| 4 | 折疊雨傘 | zh-HK | 核對收納內容 |
+| 5 | 桌面閱讀燈 | zh-HK | 第四筆，用於衝突演練 |
+| 6 | 藍牙鍵盤 | zh-HK | 確認不受上一筆衝突影響 |
+| 7 | 無線滑鼠 | zh-HK | 刪去內文可測試缺值 |
+| 8 | 筆電支架 | zh-HK | 核對支架高度 |
+| 9 | 旅行收納袋 | zh-HK | 第八筆，用於逾時演練 |
+| 10 | 軟木杯墊 | zh-HK | 核對尾段資料 |
+| 11 | 帆布提袋 | zh-HK | 確認最後一筆沒有遺漏 |
+
+先把第 7 行內文清空，檢查系統是否指向正確行並阻止產生預覽。再修復內容，將一個標題改成另一行的同語言標題，確認有重複提示。最後恢復原值，應能產生十行預覽。
+
+檔案只有 512 KiB 的教學上限，並檢查壓縮目錄宣告的展開大小、工作表數及筆數。宣告尺寸不足以證明實際資源消耗受限。此限制旨在令實戰可以逐筆檢查。正式服務還要做檔案隔離、安全掃描、解析時限和清理。不要用真實客戶資料練習。
+
+## 練習 C　把預覽變成已批准工作
+
+批准時不接收另一份可變的頁面清單。後端先取得唯一執行權，載入已批准版本，再依原始項目逐筆執行。以下 TypeScript 示範控制流程。`items` 來自受信的固定預覽，`ledger` 與 `verify` 是要由應用提供的介面。可在[整合專案](./integration-workshop.mdx)的 `execute.ts` 查看可跑的單程序版本。
+
+```ts
+import type {Client} from '@modelcontextprotocol/client';
+import {Page} from '../../packages/contracts/page.ts';
+
+type Approved = {id:string; arguments:unknown};
+type Outcome = {status:'succeeded';pageId:string} |
+  {status:'failed'|'unknown';code:string};
+type Ledger = {
+  claimPendingAndAuthorize:(item:Approved)=>Promise<'claimed'|'skip'|'stop'>;
+  record:(id:string,outcome:Outcome)=>Promise<void>;
+};
+type Verify = (item:Approved,result:unknown)=>Outcome;
+
+async function submitBatch(items:Approved[],client:Client,ledger:Ledger,verify:Verify) {
+  if (!items.length || items.length>10) throw Error('筆數超出上限');
+  // 驗證整批，再送第一筆。id 是批准時已綁定操作鍵的伺服器端識別碼。
+  const rows=items.map(item=>({...item,arguments:Page.parse(item.arguments)}));
+  for (const item of rows) {
+    const claim=await ledger.claimPendingAndAuthorize(item);
+    if (claim==='skip') continue;
+    if (claim==='stop') break;
+    let outcome:Outcome;
+    try {
+      const result=await client.callTool({name:'create_page',arguments:item.arguments});
+      outcome=verify(item,result);
+    } catch {
+      outcome={status:'unknown',code:'UNKNOWN'};
+    }
+    // 紀錄失敗要中止並對帳，不能誤作「沒有呼叫」。
+    await ledger.record(item.id,outcome);
+    if (outcome.status==='failed' && outcome.code==='FORBIDDEN') break;
+  }
+}
+```
+
+`claimPendingAndAuthorize` 必須逐筆核對授權與有效期、原子取得執行權並綁定該筆冪等鍵。已完成或仍待對帳返回 `skip`，失去權限返回 `stop`。`verify` 要檢查 `isError`、回執 Schema、標題、語言及 ID。停止時要把剩餘項目標為未送出。正式系統要處理工作程序崩潰、寫入紀錄本身失敗及權限撤銷，詳見[狀態管理](../workflow/state-management.mdx)。不要直接把整份 Excel、憑證或權限欄位放入 Tool arguments。
+
+## 練習 D　用三個情境驗收
+
+| 在預覽選擇 | 首次結果 | 正確後續 |
+| --- | --- | --- |
+| 全部成功 | 10 成功，0 失敗，0 待核對 | 檢查十個不同 ID |
+| 第 4 筆名稱衝突 | 9 成功，1 失敗，0 待核對 | 只載入第 5 行，改為「桌面閱讀燈 2027」，重新預覽和批准 |
+| 第 8 筆回應逾時 | 9 成功，0 失敗，1 待核對 | 選擇核對原操作，模擬找到第 9 行草稿，恢復至 10 成功 |
+
+名稱衝突情境會在結果頁保留先前的九筆成功紀錄。修正後只提交一份新草稿。逾時情境則演示「CMS 已提交，回執在途中遺失」。實務上要由可信操作紀錄取得原 ID，找不到時繼續標記未知。
+
+## 交給組員審查的成果
+
+提交一份已脫敏的預覽、批准決定和逐筆結果，另附取消、過期、未授權和重複提交測試。請組員任選一行，從輸入追到批准，再由回執追到對應草稿。這能檢查整條路徑是否有足夠證據。
+
+## 常見錯誤與注意事項
+
+不要讓十次呼叫由模型自行決定是否重試，也不要假設十次 API 呼叫共享一個資料交易。除非公司 API 明確支援，切勿承諾全成全敗或自動刪除成功項目作為補償。
+
+## 章末自測
+
+<ChapterCheck />
+
+## 本章總結
+
+先完成一頁，再用相同工具逐筆建立十頁。預覽鎖定輸入，批准限定行動，業務回執核實結果，對帳和重試分開處理。
+
+## 延伸閱讀
+
+- [逐步實作 MCP Server](../mcp/cms-mcp-implementation.mdx)
+- [批量開發里程碑](../roadmap/phase-5-bulk-page-creation.mdx)
+- [驗證 Agent 的實際行為](../testing/agent-evaluation.mdx)
+- [OWASP 上傳安全](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)

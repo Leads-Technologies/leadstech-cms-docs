@@ -1,0 +1,64 @@
+---
+title: "CMS Backend 如何保證草稿真的建立？"
+sidebar_label: "CMS Backend"
+description: "為已存在的 CMS 定義必要的業務入口，處理最終授權、資料交易、冪等與可驗證的 API 結果。"
+---
+
+## 學習目標
+
+為已存在的 CMS 定義必要的業務入口，處理最終授權、資料交易、冪等與可驗證的 API 結果。
+
+<div className="scope-note">本章的 HTTP 路徑、狀態碼、草稿回應及冪等合約均為教學設計，尚未確認公司 API 具備這些保證。</div>
+
+## 哪些規則應保留在 Backend？
+
+同一個使用者經表單和 AI 入口建立草稿，業務限制應相同。假如英文站必須選定父頁，或產品欄目已有同名頁，CMS 端才掌握最新真相。把規則只寫進 Prompt 會令其他入口繞過限制。
+
+現有 Java / Spring Boot 服務可以沿用，其他技術也可以履行相同合約。後端本身可支援新增、更新和查詢，第一版給 AI 的身份只允許建立已批准的草稿。
+
+## 輸入與輸出合約
+
+為了把 MCP 範例連起來，假定有下面這個內部 REST 入口。登入身份、租戶及目標站點由受信任的服務端委派機制解析。草稿狀態由後端設定，不收任意狀態欄位。
+
+```http
+POST /cms/pages HTTP/1.1
+Content-Type: application/json
+Idempotency-Key: t-42.v2.row-1
+
+{"title":"About Us","language":"en","content":"Meet our team."}
+```
+
+範例省略認證標頭。實際請求必須使用目標為 CMS Backend 的受限身份。成功合約示例如下。
+
+```json
+{"pageId":"pg-1001","status":"draft","language":"en","title":"About Us"}
+```
+
+## 交易內應發生甚麼？
+
+1. 檢查呼叫者身份、代辦使用者、租戶、站點與 `page:create`。即使同一鍵曾成功也先核權，避免向失權者披露資料。
+2. 驗證語言、範本、內容、路徑和長度。必要時清理富文字。缺少必填欄位便拒絕。
+3. 在同一資料交易內，按租戶、站點、操作者、操作類別和冪等鍵取得唯一操作紀錄。若相同鍵對應不同內容，拒絕衝突。若已完成且內容相符，回傳原來的回執。
+4. 僅當此操作尚未完成時建立草稿，連同操作紀錄及待送稽核事件一起提交。併發下由唯一約束或鎖確保只有一次建立。
+5. 確定交易提交後才傳回成功結果。若為非同步受理，需另訂狀態查詢合約，收到 `202` 時先顯示處理中。
+
+## 如何檢驗冪等性？
+
+同一鍵和相同資料連發兩次，預期拿到同一個 `pg-1001`，資料庫只有一頁。再把內文改掉而沿用同一鍵，預期衝突。最後換另一名無權使用者重試，應被拒絕。
+
+這個保證依賴 Backend 的實作。若公司 API 沒有提供去重或查詢操作結果的功能，遇到不確定結果只能人工核對。單靠呼叫端附上一個 HTTP Header 無法提供保證。
+
+## 常見錯誤與注意事項
+
+先查有沒有，再另外新增，兩個請求可以同時通過查詢。務必測試競爭條件。另一個常見誤判是看見 HTTP 200 就算成功，實際回應可能只有排程編號或業務錯誤。
+
+## 本章總結
+
+最終業務權限、資料完整性以及持久化都由 CMS Backend 負責。可靠回執讓上層能分清成功、已拒絕與結果未知。
+
+## 延伸閱讀
+
+- [錯誤分類與重試](../workflow/error-handling.mdx)
+- [權限矩陣](../security/authorization.mdx)
+- [OWASP 交易授權](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html)
+- [Spring Boot 參考文件](https://docs.spring.io/spring-boot/reference/)

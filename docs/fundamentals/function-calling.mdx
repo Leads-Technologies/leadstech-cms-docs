@@ -1,0 +1,102 @@
+---
+title: "Tool Calling 的請求與回執"
+sidebar_label: "Function / Tool Calling"
+description: "看懂模型提出的工具名稱、JSON 參數與 call_id，分辨模型建議、程式呼叫和 CMS 寫入三件事。"
+---
+
+## 學習目標
+
+看懂模型提出的工具名稱、JSON 參數與 call_id，分辨模型建議、程式呼叫和 CMS 寫入三件事。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 為甚麼需要工具？
+
+模型可以描述「儲存草稿」這個動作，卻無法憑文字知道草稿有否成功儲存。Function Calling 讓模型以結構化方式提出要呼叫的函式及參數。應用程式接到要求後，可以拒絕、等待使用者或執行。Tool Calling 是更廣泛的說法，也涵蓋供應商代管的工具。
+
+```mermaid
+sequenceDiagram
+  accTitle: 工具請求與回執時序
+  accDescr: LLM 提議函式及參數。Agent Service 驗證後執行允許的工具，以 call_id 配對輸出，再讓模型整理可讀說明。
+  participant A as Agent Service
+  participant L as LLM
+  participant T as 已獲准的工具
+  A->>L: 輸入和可用工具定義
+  L-->>A: function_call、參數、call_id
+  A->>A: 檢查允許清單與參數
+  A->>T: 執行允許的函式
+  T-->>A: 回執或錯誤
+  A->>L: function_call_output 配對 call_id
+  L-->>A: 可讀的說明
+```
+
+## 用無副作用的本機函式做實驗
+
+以下只測試標題長度，沒有註冊額外的 CMS MCP Tool。執行環境是 Node.js，使用支援 Function Calling 的模型。`strict` 會約束參數形狀。程式仍會檢查工具名稱及收到的值。
+
+```ts
+import OpenAI from 'openai';
+import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
+import { z } from 'zod';
+
+const api = new OpenAI();
+const model = process.env.OPENAI_MODEL;
+if (!model) throw new Error('缺少 OPENAI_MODEL');
+const tools = [{
+  type: 'function' as const,
+  name: 'measure_title',
+  description: '計算標題包含多少個 Unicode 碼點，不寫入 CMS。',
+  parameters: {
+    type: 'object',
+    properties: {title: {type: 'string'}},
+    required: ['title'],
+    additionalProperties: false,
+  },
+  strict: true,
+}];
+const input = [{role: 'user' as const, content: '量度 About Us 的長度，包含空格'}];
+const first = await api.responses.create({
+  model, input, tools, store: false,
+  tool_choice: 'required', parallel_tool_calls: false,
+});
+const calls = first.output.filter(item => item.type === 'function_call');
+if (first.status !== 'completed' || calls.length !== 1 || calls[0].name !== 'measure_title') {
+  throw new Error('未取得單一預期呼叫');
+}
+const call = calls[0];
+const data = z.strictObject({title: z.literal('About Us')}).parse(JSON.parse(call.arguments));
+const output = JSON.stringify({count: Array.from(data.title).length});
+const final = await api.responses.create({
+  model, store: false,
+  input: [...input, ...toResponseInputItems(first.output),
+    {type:'function_call_output', call_id:call.call_id, output}],
+});
+if (final.status !== 'completed' || !final.output_text.trim()) {
+  throw new Error('已取得函式結果，但模型沒有交回可用說明');
+}
+console.log(output, final.output_text);
+```
+
+「About Us」包括空格共 8 個碼點。這次只允許量度指定字串。若模型改掉標題就拒絕。實際長度單位應以 CMS 驗證規則為準。
+
+這裏用 `openai@7.82.1` 的 `toResponseInputItems` 轉換可重播項目，連同第一輪的推理項目及 `function_call` 一起交回，再加上相同 `call_id` 的函式結果。只傳參數與結果會遺失前文。直接展開 `first.output` 也可能帶入只適用於輸出的欄位。第二輪不再提供工具，避免無限重複呼叫。`store: false` 控制回應儲存，服務的其他資料保留條款仍需分開審視。
+
+## 寫入工具要多一道程序
+
+若函式改為 `create_page`，先把參數變成候選草稿交給使用者。獲准後，由程式取出已批准版本，使用 MCP Client 呼叫同名工具。模型不必在確認後再生成一次參數。這樣可以防止標題在兩輪之間悄悄改變。
+
+## 常見錯誤與注意事項
+
+`call_id` 用來配對模型請求和結果，不足以為跨重試的業務操作去重。不要以動態函式名稱執行任意程式碼。若一輪出現未預期的多次寫入建議，先停止並重新規劃。
+
+## 本章總結
+
+模型提出工具呼叫，受控程式才可執行。把正確回執配回原呼叫，最終成功數以業務結果為準。
+
+## 延伸閱讀
+
+- [OpenAI Function Calling](https://developers.openai.com/api/docs/guides/function-calling)
+- [OpenAI Node SDK 的輸出轉換](https://github.com/openai/openai-node)
+- [推理模型與跨輪上下文](https://developers.openai.com/api/docs/guides/reasoning)
+- [OpenAI Tools](https://developers.openai.com/api/docs/guides/tools)
+- [MCP 工具定義](../mcp/mcp-tools.mdx)

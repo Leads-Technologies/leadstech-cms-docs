@@ -1,0 +1,88 @@
+---
+title: "MCP Client 如何發現和呼叫 create_page？"
+sidebar_label: "MCP Client"
+description: "建立本地 stdio Client，列舉唯一允許的工具、提交已批准資料並驗證回執，最後釋放子程序。"
+---
+
+## 學習目標
+
+建立本地 stdio Client，列舉唯一允許的工具、提交已批准資料並驗證回執，最後釋放子程序。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## Client 負責協議細節
+
+在本地教學專案，Client 放在 `apps/ai-agent-service`。它可以在 Agent 已準備好資料後才建立。Client 不需要直接連到 CMS Database，也不需要知道建頁 REST 路由。
+
+以下片段對應 `examples/cms-ai-agent/apps/ai-agent-service/client.ts` 的核心步驟。預設已安裝 v2 SDK 和 `tsx`，且由可信的教學啟動器供應固定 Server 程式路徑。`--approved-demo` 只切換本機虛構測試情境。
+
+```ts
+import {Client} from '@modelcontextprotocol/client';
+import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
+import {z} from 'zod';
+import {Page, Receipt} from '../../packages/contracts/page.ts';
+
+export async function submitApproved(entry: string, approved: Page) {
+  const client = new Client({name:'cms-learning', version:'1.0.0'},{
+    versionNegotiation:{mode:{pin:'2026-07-28'}},
+  });
+  const transport = new StdioClientTransport({
+    command:process.execPath,
+    args:['--import', 'tsx', entry, '--approved-demo'],
+  });
+  try {
+    await client.connect(transport);
+    if (client.getProtocolEra()!=='modern') throw Error('協議版本不符');
+    const list = await client.listTools();
+    if (list.nextCursor || list.tools.length !== 1 ||
+        list.tools[0].name !== 'create_page') {
+      throw new Error('非預期的能力清單');
+    }
+    const result = await client.callTool({
+      name:'create_page', arguments:Page.parse(approved),
+    });
+    const part = result.content[0];
+    if (result.isError || result.content.length !== 1 || part?.type !== 'text') {
+      throw new Error('無法確認工具結果');
+    }
+    const success = z.strictObject({ok:z.literal(true), receipt:Receipt});
+    const {receipt} = success.parse(JSON.parse(part.text));
+    if (receipt.title !== approved.title || receipt.language !== approved.language) {
+      throw new Error('回執與已批准內容不符');
+    }
+    return receipt;
+  } finally {
+    await client.close();
+  }
+}
+```
+
+本例明確指定協議修訂，用 `getProtocolEra()` 檢查連接已走新流程。若省略 `versionNegotiation`，此版 SDK 仍會選擇舊版初始化。`pin` 是本次教學採用的相容性要求，不必自行拼接協議 metadata。
+
+本例刻意限制 Server 只提供一個工具。一般 Client 可以逐頁列舉並按允許清單篩選。對必須嚴格鎖定的建頁服務，出現非預期能力時停止，比自動接入安全。
+
+## 看懂三層失敗
+
+| 觀察 | 意義 | 處理 |
+| --- | --- | --- |
+| `connect` 失敗 | 尚未連到預期程序 | 查執行檔、路徑和啟動紀錄 |
+| `callTool` 拋出例外 | 協議或連線失敗 | 按是否已送出區分可重試與待核對 |
+| `isError` 為真或回執不符 | 工具拒絕、業務失敗或格式異常 | 解析已知錯誤碼，未知情況暫停 |
+
+## 實作練習
+
+打開[完整練習](../mcp/cms-mcp-implementation.mdx)，把提交的語言改成另一個合規值但保留原有批准。預期 Server 在呼叫 CMS 前拒絕。若只是改錯工具名稱，則可能在協議層就失敗。兩次都不應建立草稿。
+
+## 常見錯誤與注意事項
+
+不可根據使用者文字組出 `command`、檔案路徑或 Server URL。避免在子程序環境傳送整份 `process.env`。關閉 Client 時也要保留之前收到的回執，防止清理錯誤觸發重建。
+
+## 本章總結
+
+Client 明確選擇受信連線、核對清單、提交固定資料及驗證結果。用 finally 清理連線，並在外層保存操作狀態。
+
+## 延伸閱讀
+
+- [MCP TypeScript Client 入門](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-client.html)
+- [定義 MCP Server](../mcp/mcp-server.mdx)
+- [工具結果的失敗處理](../workflow/error-handling.mdx)

@@ -1,0 +1,85 @@
+---
+title: "AI Agent Service 如何控制模型與流程？"
+sidebar_label: "AI Agent Service"
+description: "劃分 Node.js 應用程式與 LLM 的工作，定義從已驗證請求到回答或任務回執的處理流程。"
+---
+
+## 學習目標
+
+劃分 Node.js 應用程式與 LLM 的工作，定義從已驗證請求到回答或任務回執的處理流程。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 模型與服務各自知道甚麼？
+
+語言模型擅長理解輸入和推斷候選意圖。Agent Service 是一段長期運作的後端程式。它持有允許清單、任務儲存和 API 連線，知道誰登入、是否獲准、工具實際回傳甚麼，以及何時停止。模型本身沒有這些權限。
+
+| 模型可以提出 | 程式必須決定 |
+| --- | --- |
+| 「這似乎是建頁要求」 | 此租戶能否使用寫入功能 |
+| 「標題可能是 About Us」 | 欄位是否合法，是否需要追問 |
+| 「應依次建立十頁」 | 數量限制、批准版本、併發及重試 |
+| 「以下是回覆草稿」 | 引用是否有效、回執是否與輸入相符 |
+
+## 一次請求經過的服務
+
+```mermaid
+flowchart TD
+  accTitle: Agent Service 請求路由
+  accDescr: 服務核實身份和站點，載入對話，再把意圖分為查詢、建頁、追問或不支援。建頁須先保存預覽、等候批准和重新授權。工具執行後以 REST 或 SSE 回報狀態。
+  R["POST /agent/messages"] --> I["驗證身份、租戶、站點"]
+  I --> C["載入對話與工作範圍"]
+  C --> L["Agents SDK 取得候選意圖"]
+  L --> D{"應用程式分流"}
+  D -->|知識| K["RAG 檢索與來源核對"]
+  D -->|建立| V["欄位與權限驗證"]
+  D -->|不清楚| Q["回傳澄清問題"]
+  D -->|不支援| X["說明首版限制"]
+  V -->|通過| P["持久化預覽及等待批准"]
+  V -->|缺少資料| Q
+  P -->|批准並重新核權| M["透過 MCP Client 執行"]
+  M --> T["驗證結果並記錄事件"]
+  T --> O["REST 快照 / SSE 進度"]
+  X --> O
+  K --> O
+  Q --> O
+```
+
+圖中「不支援」包含尚未開放的業務能力。`update` 已辨認為執行要求，通過操作清單檢查前不可載入目標頁。首版會傳回 `not_enabled`。遇到「幫我建立 10 個產品頁面」則保留 `expectedRows: 10`，回覆 `needs_file`，直到取得相符的明細。完整分流見[圖 6 和五個例句](../workflow/unified-entry.mdx)。
+
+## 技術選擇與服務合約
+
+建議用 TypeScript、Node.js 和 OpenAI Agents SDK。`Agent` 定義指示、模型、工具及輸出結構，`run` 負責一次推理流程。外層控制器處理 HTTP 身份、錯誤映射及任務狀態，內層依用途注入檢索器和 MCP Client。
+
+**輸入**含使用者訊息、可選檔案參照及對話 ID。服務另從可信身份系統取得 actor、tenant 和 site。**輸出**是具型別的回答、追問、預覽或執行快照。[統一入口](../workflow/unified-entry.mdx)的教學服務使用本次登入狀態和訊息，尚未保存多輪對話。例如 `請建立 About Us 頁面` 先交回以下結果，未產生可批准的任務。
+
+```json
+{
+  "intent": "create",
+  "status": "needs_input",
+  "message": "請補齊或修正欄位，再準備預覽。",
+  "rows": [{"line":1,"title":"About Us","language":"","content":""}],
+  "issues": ["第 1 行的語言只接受 zh-HK 或 en。","第 1 行的內文須為 1 至 5000 字元。"]
+}
+```
+
+## 把模型失誤限制在預覽前
+
+假設模型把「如何建立」判成操作。即使門檻判斷漏掉了這次歧義，輸入仍要通過完整驗證和獨立批准。未取得批准的處理程序無法呼叫提交入口。這是將推理步驟和執行步驟拆開的理由。
+
+對話可以在使用者離線時結束，工作仍由任務紀錄維持。工作坊在同一個程序啟動背景工作，回傳 `202 running`，重啟後進度會消失。若批准後不能遺失工作，應在真正連接公司系統前加入持久派工及恢復機制。
+
+## 常見錯誤與注意事項
+
+避免將所有工具交給每一次模型呼叫。查詢手冊的模型不需要寫入工具。API key 應放在服務端，Trace 也要檢查是否包含完整輸入和檔案內容。
+
+## 本章總結
+
+Agent Service 是安全與流程的控制點。它把模型提案變成可驗證的工作，並且依據真實來源對外回報。
+
+## 延伸閱讀
+
+- [Agents SDK 快速入門](https://openai.github.io/openai-agents-js/guides/quickstart/)
+- [Agent Loop 的限制](../fundamentals/agent-loop.mdx)
+- [狀態保存與恢復](../workflow/state-management.mdx)
+- [Tracing 注意事項](../testing/tracing-and-monitoring.mdx)

@@ -1,0 +1,61 @@
+---
+title: "MCP 解決了哪個整合問題？"
+sidebar_label: "甚麼是 MCP"
+description: "用同一個建頁要求比較自訂函式、REST API 和 Model Context Protocol，了解 Tools、Resources 及 Prompts 的使用時機。"
+---
+
+## 學習目標
+
+用同一個建頁要求比較自訂函式、REST API 和 Model Context Protocol，了解 Tools、Resources 及 Prompts 的使用時機。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 多個應用要使用同一個 CMS
+
+假設聊天面板和開發者工具都要建立草稿。各自撰寫一套欄位說明、呼叫方式和錯誤解析，很容易在 API 變更時出現差異。MCP 讓應用透過共同協議發現外部能力、取得輸入定義及接收結果。
+
+Agent 仍需決定何時請求幫助。MCP 不負責理解「請建立英文頁」，也不判斷業務上能否發佈。它為已選定的能力提供一致的通訊方式。
+
+## 三種能力如何使用？
+
+| 能力 | 如何取得 | CMS 的可能用途 |
+| --- | --- | --- |
+| Tools | Client 列出並呼叫具名操作 | `create_page` 提交草稿 |
+| Resources | 以 URI 讀取受控資料 | 讀取已授權的範本說明，未在本版提供 |
+| Prompts | 取得預先定義的提示模板 | 內容校對提示，留待日後評估 |
+
+工具也可以是唯讀操作。選擇 Tool 或 Resource 時先問「要請服務做一次運算，還是讀取一份可識別的內容？」。無論用哪一種，都要執行資料授權。
+
+## 比較同一個請求
+
+- **本地函式**透過函式名稱及參數傳遞，適合單一程序內的簡單功能。
+- **REST** 對教學資源 `/cms/pages` 送出 POST，後端依合約建立頁面，回應 HTTP 狀態和業務資料。
+- **MCP** 由 Client 呼叫 `tools/list` 取得工具定義，再以 `tools/call` 指定 `create_page` 和參數。Server 在內部沿用上一項 REST 請求。
+
+以下只展示 `tools/call` 的業務參數，完整 JSON-RPC 信封、版本及傳輸資訊由 SDK 構造。
+
+```json
+{
+  "name": "create_page",
+  "arguments": {"title":"About Us","language":"en","content":"Meet our team."}
+}
+```
+
+## 技術取捨
+
+如果只有一個固定呼叫，MCP 多了一個協議邊界，需要連線管理和相容性測試。這個專案選擇先做一項工具，便於讓後續應用共用定義、限制暴露的能力，並清楚區分模型端和 CMS 的業務實作。
+
+## 常見錯誤與注意事項
+
+MCP 不會自動替公司完成使用者授權，亦不會提供 RAG 索引。不要把所有 Backend 路由自動映射成工具，應逐一審查可產生的副作用。
+
+## 本章總結
+
+MCP 把工具發現和呼叫標準化，REST 保留既有業務介面。首版只需要建頁工具，其他能力按需求加入。
+
+## 延伸閱讀
+
+- [MCP 官方架構](https://modelcontextprotocol.io/docs/learn/architecture)
+- [MCP Tools 規格](https://modelcontextprotocol.io/specification/latest/server/tools)
+- [MCP Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources)
+- [MCP 架構](../mcp/mcp-architecture.mdx)

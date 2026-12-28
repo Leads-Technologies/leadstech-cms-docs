@@ -1,0 +1,74 @@
+---
+title: "CMS AI Agent 整體系統架構"
+sidebar_label: "整體系統架構"
+description: "沿著一次請求辨認四個核心模組、LLM API 和 RAG Knowledge Base 的責任，並找出唯一可以提交 CMS 資料的邊界。"
+---
+
+## 學習目標
+
+沿著一次請求辨認四個核心模組、LLM API 和 RAG Knowledge Base 的責任，並找出唯一可以提交 CMS 資料的邊界。
+
+<div className="scope-note">本章展示建議的 POC 架構。CMS API、身份傳遞及正式部署仍須配合公司現況。</div>
+
+## 圖 1　整體系統架構
+
+現有 CMS 已經知道誰可以編輯哪個站點，以及一頁資料要符合哪些業務規則。新增 Agent 時，沿用這些判斷。以下實線顯示請求與結果方向，資料庫的寫入路徑只有一條。
+
+```mermaid
+flowchart TB
+  accTitle: CMS AI Agent 整體系統架構
+  accDescr: 使用者在 CMS Frontend 提交要求。Frontend 透過 REST 和 SSE 連接 AI Agent Service。服務與 LLM API 和 RAG 知識庫互動。寫入經 MCP Client 到 CMS MCP Server，再經 REST 到 CMS Backend。只有 Backend 讀寫 CMS Database，回執沿原路返回。
+  U["CMS User"] --> F["CMS Frontend"]
+  F -->|"REST API / 訊息與批准"| A["AI Agent Service"]
+  A -->|"REST 回應 / SSE 進度"| F
+  A <-->|"指示、候選資料、答案"| L["LLM API"]
+  A <-->|"受權限限制的檢索"| K["RAG Knowledge Base"]
+  K --- V["文件與向量索引"]
+  A -->|"MCP Client / MCP Protocol"| M["CMS MCP Server"]
+  M -->|"REST API / 建立草稿"| B["CMS Backend"]
+  B <-->|"交易及持久化"| D[("CMS Database")]
+  B -->|"頁面 ID、狀態或錯誤"| M
+  M -->|"Tool Result"| A
+```
+
+圖中的檢索線代表邏輯責任。採用 OpenAI File Search 時，Agent Service 在 Responses API 請求上指定准許的 Vector Store 和篩選條件，代管工具完成搜尋。若改用自行管理的檢索器，則由服務直接查詢檢索 API，再把已授權片段送入模型。
+
+## 四個核心模組的合約
+
+| 模組 | 接收 | 交付 | 必須守住的邊界 |
+| --- | --- | --- | --- |
+| [CMS Frontend](../architecture/cms-frontend.mdx) | 問題、指令、附件、明確批准 | REST 請求與可操作的預覽 | 不持有模型或管理員金鑰 |
+| [AI Agent Service](../architecture/ai-agent-service.mdx) | 已驗證的請求及對話 | 檢索答案、任務狀態、MCP 呼叫 | 程式控制路由、時限及批准版本 |
+| [CMS MCP Server](../architecture/cms-mcp-server.mdx) | 已授權工具請求 | 經驗證的 API 請求和工具結果 | 只公開允許工具，拒絕任意 URL 與 SQL |
+| [CMS Backend](../architecture/cms-backend.mdx) | 受限身份、草稿欄位、操作鍵 | 真實業務結果 | 核權、驗證、交易、資料庫存取 |
+
+## 沿兩條路徑追蹤
+
+兩條路徑都從同一個輸入框及 `POST /agent/messages` 進入。Agent Service 在認證後以 Intent Classification 選擇下一步。`knowledge` 走檢索，`create` 只走預覽準備，目標不明與不支援操作安全停止。可對照[圖 6 的分流圖](../workflow/unified-entry.mdx)。
+
+**文件查詢**　編輯問如何設定多語言。Agent Service 取出站點及版本，限定可讀文件後檢索。根據片段生成回答，將引用映射成可點的手冊位置。整段流程都無須啟用建頁工具。
+
+**建立草稿**　編輯要求建立 About Us。模型整理候選資料，程式發現欠缺內文就停下。補齊後建立預覽，等待編輯批准。MCP Server 將單一工具請求轉為後端 API。完成時顯示 Backend 回傳的 ID。讀者可在[八方時序圖](../architecture/component-communication.mdx)跟進每一個來回。
+
+## 為甚麼要有 MCP 這一層？
+
+若只有一個應用程式，一個直接調用的函式最容易除錯。此處希望工具有共通的發現方式、輸入定義與結果格式，並保留日後供其他授權 Host 使用的可能，所以在 Agent 和 CMS API 之間放置 MCP 適配層。代價是多一個版本、錯誤映射和部署邊界。先只公開一個工具能控制成本。
+
+## 架構審查練習
+
+把圖上的 Agent Service 暫時移走。原本 CMS 表單仍應能工作。再假設向量索引不可用，文件查詢應回報搜尋暫停，不能悄悄改用模型猜測。若建頁依賴的範本規則也取不到，就停止相關任務。這是界定故障影響範圍的起點。
+
+## 常見錯誤與注意事項
+
+四個模組說明責任，不能據此推算伺服器台數。RAG 解決檢索，MCP 提供工具連接協議。模型、向量索引與 MCP Server 都沒有直接修改 CMS Database 的理由。
+
+## 本章總結
+
+Frontend 收集意圖與批准，Agent Service 控制流程，MCP Server 適配工具，CMS Backend 決定並記錄真實結果。每個邊界都應有輸入合約和失敗處理。
+
+## 延伸閱讀
+
+- [通訊合約與時序圖](../architecture/component-communication.mdx)
+- [Monorepo 組織](../architecture/project-structure.mdx)
+- [部署拓撲](../architecture/deployment.mdx)
+- [MCP 官方架構](https://modelcontextprotocol.io/docs/learn/architecture)

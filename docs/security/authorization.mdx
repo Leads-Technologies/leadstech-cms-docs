@@ -1,0 +1,61 @@
+---
+title: "Authorization 如何落實最小權限？"
+sidebar_label: "權限判斷"
+description: "按租戶、站點、使用者、動作及物件判斷授權，確保權限變更後，已預覽的草稿不能繼續越權執行。"
+---
+
+## 學習目標
+
+按租戶、站點、使用者、動作及物件判斷授權，確保權限變更後，已預覽的草稿不能繼續越權執行。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 從一句具體問題開始
+
+「這位編輯現在能否在 training 站點的英文產品欄目建立一份草稿？」比「他是不是編輯」更接近真正的授權問題。角色可作起點，還要考慮資源、語言和操作範圍。
+
+| 教學身份 | 讀可見手冊 | 建立本欄目草稿 | 發佈 | 跨租戶存取 |
+| --- | --- | --- | --- | --- |
+| Reader | 可 | 拒絕 | 拒絕 | 拒絕 |
+| Editor | 可 | 依站點、語言與欄目決定 | 此工具不提供 | 拒絕 |
+| 只有服務身份，缺少代辦範圍 | 依專門政策 | 拒絕 | 拒絕 | 拒絕 |
+
+以上只用來建立測試矩陣。實際角色、繼承、群組及權限服務由公司定義。即使管理員在傳統 CMS 可以發佈，本版 Agent 也沒有該工具。
+
+## 在三層檢查同一項操作
+
+1. Agent Service 在展示預覽前判斷操作資格。批准和從暫停恢復時重新查詢。
+2. MCP Server 每次接到 `create_page` 都檢查受信任主體、目標及授權範圍。即使工具被列舉過，仍可拒絕。
+3. CMS Backend 用當前業務規則和有效身份檢查目標資料。最後一次判斷保護所有不同的寫入入口。
+
+## 把權限政策變成測試
+
+以下純函式展示授權判斷的一部分。參數來自權威身份系統和已核實的目標，缺少任何必要權限就拒絕。
+
+```ts
+type Scope = {tenant:string; site:string; locales:string[]; grants:string[]};
+type Target = {tenant:string; site:string; language:string};
+function canCreate(scope: Scope, target: Target) {
+  return scope.tenant === target.tenant && scope.site === target.site
+    && scope.locales.includes(target.language)
+    && scope.grants.includes('page:create');
+}
+```
+
+可在[整合工作坊](../workflow/integration-workshop.mdx)的 `tests/ingress.test.ts` 找到 `locales`、`canCreate` 及 `canApprove`。試把測試主體的可用語言收窄至一種。練習採取整批政策，只要本次預覽有一種語言未獲准，便不產生可批准的任務。若執行途中失去其中一種語言的權限，停止餘下整批。
+
+準備一個只獲准 `zh-HK` 的編輯。先送繁中任務再送相同內容的英文任務，預期後者被拒絕。增加一個測試，在第 3 筆完成後撤回建頁權。第 4 筆不得寫入，剩餘項目應標明未執行。
+
+## 常見錯誤與注意事項
+
+不可相信模型提供的 `role` 或 `canPublish`。前端隱藏按鈕只是體驗優化。權限服務逾時時，未獲確證的敏感操作應停止，不能沿用無期限的舊決定。
+
+## 本章總結
+
+將權限表落實為逐項、逐次的服務端檢查。人的批准只表達意願，仍受當前身份及政策約束。
+
+## 延伸閱讀
+
+- [OWASP 授權檢查](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+- [OWASP Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)
+- [每次工具操作的驗權](../security/tool-permissions.mdx)

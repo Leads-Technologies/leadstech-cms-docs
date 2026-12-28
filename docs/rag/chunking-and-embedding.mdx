@@ -1,0 +1,60 @@
+---
+title: "如何切塊和建立 Embedding？"
+sidebar_label: "Chunking 與 Embedding"
+description: "用「新增語言版本」選擇切塊邊界，理解向量的用途，設計一個能比較兩種切塊策略的小實驗。"
+---
+
+## 學習目標
+
+用「新增語言版本」選擇切塊邊界，理解向量的用途，設計一個能比較兩種切塊策略的小實驗。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## Chunking 決定一個搜尋結果有多少上下文
+
+把整本手冊當成一個結果會混入大批無關文字。只保留一句「按儲存」又會失去前提。理想片段要能回答一項明確問題，包含適用範圍、操作和例外。
+
+假設同一節有以下三段。第一段說站點必須已啟用目標語言，第二段列出新增步驟，第三段說明預設只會存成草稿。若按固定字數切在第一、二段中間，模型可能省略啟用條件。應優先保留同一節，對過長段落補上標題和必要前提。
+
+## Embedding 解決用字差異
+
+Embedding 模型把文字映射到數值向量。相近語意的文字通常在同一向量空間中較接近。對「把文章變成英文版」和「新增語言版本」做語意查詢，比只要求字面一致多一條找到相關內容的路。
+
+以兩維教具說明餘弦相似度，數值為手工設定，與實際模型無關。
+
+```ts
+function cosine(a: number[], b: number[]) {
+  const norm = Math.hypot(...a) * Math.hypot(...b);
+  if (a.length !== b.length || !Number.isFinite(norm) || !norm) {
+    throw new Error('向量維度或長度無效');
+  }
+  return a.reduce((sum, n, i) => sum + n * b[i], 0) / norm;
+}
+console.log(cosine([1, 0], [0.8, 0.6])); // 0.8
+console.log(cosine([1, 0], [0, 1]));     // 0
+```
+
+分數反映表示方式下的接近程度，不能直接解讀為答案正確的機率。建立索引和處理問題要使用相容的模型、維度和距離度量。換模型通常要建立新索引並重新評估。
+
+## 做一個小型比較
+
+1. 選定相同的手冊和二十條問題，標出理想章節和必答前提。
+2. A 組按章節切分，B 組以每段約 500 Tokens、重疊 50 Tokens 作教學起點。數字只用於比較。
+3. 對兩組各取前五個結果，檢查正確段落命中、前提保留、重複片段和送入模型的總 Token。
+4. 若 B 組多為近似片段，降低重疊或按文件去重。若 A 組遇到超長章節，利用二級標題再切。
+
+使用代管 Vector Store 時可以先交給服務處理切塊和 Embedding。若要嚴格維持某些章節或權限邊界，先整理成獨立檔案，並核對現有 API 支援的切塊策略。
+
+## 常見錯誤與注意事項
+
+拿字符數估作 Token 數會偏離實際成本。重疊跨越權限分界，可能把限定內容帶進一般章節。相同維度也不能證明兩個 Embedding 模型共享同一向量空間。
+
+## 本章總結
+
+切塊保留問題需要的語境，Embedding 協助找到不同說法。用命中率、前提完整度和成本一起選擇參數。
+
+## 延伸閱讀
+
+- [OpenAI Embeddings](https://developers.openai.com/api/docs/guides/embeddings)
+- [OpenAI Retrieval 與 Vector Stores](https://developers.openai.com/api/docs/guides/retrieval)
+- [RAG 評估計算](../testing/rag-evaluation.mdx)

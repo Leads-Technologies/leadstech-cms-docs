@@ -1,0 +1,88 @@
+---
+title: "選擇 stdio 或 Streamable HTTP"
+sidebar_label: "stdio 與 Streamable HTTP"
+description: "識別程序邊界、請求方向和串流語意。選擇合適的 Transport，並知道甚麼條件下才值得切換。"
+---
+
+## 學習目標
+
+識別程序邊界、請求方向和串流語意。選擇合適的 Transport，並知道甚麼條件下才值得切換。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 同一個工具，兩種連接方法
+
+```mermaid
+flowchart TB
+  accTitle: 兩種 MCP 傳輸方式
+  accDescr: 本機 Client 以 stdin 和 stdout 交換 MCP 訊息，診斷資料走 stderr。獨立部署時由 Client 經 HTTPS 連接遠端的 Streamable HTTP 端點。
+  subgraph L["開發機"]
+    A["本機 Agent / Client"] -->|"stdin"| S["MCP 子程序"]
+    S -->|"stdout"| A
+    S -->|"stderr"| E["受控診斷記錄"]
+  end
+  subgraph R["獨立服務"]
+    C["遠端 MCP Client"] -->|"HTTPS POST"| M["MCP HTTP 端點"]
+    M -->|"JSON 或請求範圍的 SSE"| C
+  end
+```
+
+兩種方法都能傳送 MCP 的 JSON-RPC 訊息，差別是誰啟動程序、訊息怎樣流動和如何建立信任。
+
+| 問題 | stdio | Streamable HTTP |
+| --- | --- | --- |
+| 程序壽命 | Client 啟動和管理子程序 | Server 可獨立部署和擴容 |
+| 資料邊界 | stdin / stdout，按換行分隔訊息 | 獨立 HTTP POST，回傳 JSON 或該請求的事件流 |
+| 適合情況 | 本機開發、單一 Host 控制的測試 | 多個授權應用共用遠端工具 |
+| 主要工作 | 固定程式路徑、最小環境、清理程序 | 認證、TLS、Host 和 Origin、逾時、網絡存取限制 |
+
+## 轉換時哪些程式碼能重用？
+
+可以保留 `createPage` 適配函式、Zod 輸入及回執判斷。把 Server 的建立移到 HTTP 請求所屬的 Context 中。官方 TypeScript SDK v2 提供 `createMcpHandler`，可將建立 Server 的工廠接到 HTTP runtime。
+
+```ts
+import {createMcpHandler, McpServer} from '@modelcontextprotocol/server';
+
+// 僅示範工廠類型。驗證、路由和工具註冊由呼叫方負責。
+function handlerFor(factory: () => McpServer) {
+  return createMcpHandler(factory);
+}
+```
+
+這段沒有開啟網絡監聽。部署時先在 handler 前驗證 Token 和允許的請求來源，按當次身份建立授權上下文。SDK 接收到 `authInfo` 不代表它已替應用驗證憑證。
+
+## 兩種 SSE 容易混淆
+
+Frontend 訂閱 `/agent/tasks/t-42/events` 是應用層任務進度。MCP Streamable HTTP 使用 SSE 時，承載的是協議訊息。兩條通道的收件人、驗證和重連方式均可不同。舊版 HTTP+SSE Transport 的範例也不能直接套用到目前協議。
+
+## 切換驗收
+
+使用相同 Client 測試資料，分別在兩個 Transport 列出工具、呼叫一次合法草稿、拒絕一次無權請求並模擬中斷。比較回執的業務含義，無須令傳輸封包完全相同。
+
+## 可以實際重播的 Transport 測試
+
+解壓 [TypeScript 範例](/samples/cms-ai-agent.zip)，進入 `cms-ai-agent` 後安裝依賴，執行以下測試。
+
+```bash
+npm ci
+node --import tsx --test tests/stdio.test.ts tests/transport.test.ts
+```
+
+`stdio.test.ts` 啟動真正的子程序及本機 CMS HTTP 端點。`transport.test.ts` 使用 `StreamableHTTPClientTransport`，把它產生的 Fetch Request 交給 `createMcpHandler` 的 `fetch`，在同一程序內檢查 JSON 和 SSE。測試先取得授權，再撤權重做，只有第一次到達測試 CMS。另有一項驗證舊 Client 初始化，沒有任何業務寫入。
+
+測試故意設定 `responseMode: 'json'` 時，SDK 可能警告途中通知不會送達。只需終局結果的教學請求可以驗證此模式。需要中途通知的操作應另測串流。這項測試未經網絡、TLS、登入服務、反向代理或外部防火牆，正式環境須另外驗證。
+
+## 常見錯誤與注意事項
+
+stdio 輸出一行一般日誌便可能破壞訊息。HTTP 連線結束只代表停止等待，後端交易仍可能已提交。不要因為連線關閉就自動重送寫入。
+
+## 本章總結
+
+用 stdio 先驗證工具設計。當連線要跨程序部署或由多個服務共用，再付出 HTTP 身份驗證、網絡和維運成本。
+
+## 延伸閱讀
+
+- [MCP stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
+- [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP SDK 的 HTTP 部署](https://ts.sdk.modelcontextprotocol.io/v2/serving/http.html)
+- [部署架構](../architecture/deployment.mdx)

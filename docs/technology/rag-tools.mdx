@@ -1,0 +1,59 @@
+---
+title: "File Search 還是自管 Vector Database？"
+sidebar_label: "RAG 工具選擇"
+description: "比較代管搜尋、直接 Retrieval 和 pgvector 的控制範圍，為 CMS 文件選擇可落地的 POC。"
+---
+
+import ChapterCheck from '@site/src/components/ChapterCheck';
+
+## 學習目標
+
+比較代管搜尋、直接 Retrieval 和 pgvector 的控制範圍，為 CMS 文件選擇可落地的 POC。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 三條路徑控制的層次不同
+
+**OpenAI File Search** 是 Responses API 的代管工具。先把可使用的文件加入 Vector Store，再為請求提供批准使用的索引和篩選條件。系統支援語意和關鍵字搜尋，回覆可帶文件引用。適合快速驗證一批低敏感度教學文件。
+
+**直接搜尋 Vector Store** 讓程式先取得候選文字和分數。可以在送去生成之前再查 ACL、拒絕弱證據和重排結果。代價是應用要自行組裝 Context、證據編號及答案引用。
+
+**PostgreSQL + pgvector** 將向量查詢放進自管的資料層。團隊可以用關聯條件、版本和權限表限制查詢，亦須自行管理解析、Embedding、索引更新、備份及延遲。若 Embedding 或生成仍呼叫外部服務，資料流仍需審查。
+
+## 用需求選擇
+
+| 決策問題 | File Search | 直接 Retrieval | 自管 pgvector |
+| --- | --- | --- | --- |
+| 誰挑選段落？ | 代管工具 | 代管搜尋加應用篩選 | 自行實作查詢 |
+| 生成前逐段複核 | 依賴事前索引隔離及工具 filters | 由應用程式處理 | 可在查詢和應用兩層處理 |
+| 引用映射 | 讀取 file citation，映射內部來源 | 自行編號與核對 | 自行保存片段及位置 |
+| 基礎設施成本 | 少，仍有代管費用 | 少，增加編排成本 | 需要運行及維護資料庫 |
+
+## 一個 POC 決定
+
+先選同一版本、同一閱讀群組、已獲准上傳的教學手冊。準備十題已知答案、兩題文件未涵蓋的問題及跨租戶測試。先在 File Search 檢查是否找到正確章節，再看答案能否引用來源。
+
+如果一個 PDF 同時有公開及管理員限定的章節，先拆成兩個可分配權限的檔案。若無法拆分，又要逐段即時核權，該檔案暫不加入代管問答。改評估直接檢索或自管查詢，將原始資料接觸範圍一併列入決策。
+
+## 甚麼情況應該暫停？
+
+若公司尚未批准外送內部文件，僅使用自製教材測試。把資料位置、保留期限、撤權延遲及預算上限列成上線前必答項目。
+
+## 常見錯誤與注意事項
+
+向量資料庫只解決索引與查找的一部分。移除參考文件後，不能假定所有搜尋節點立即停止回傳。不得只靠回答末尾的過濾來保護已送入模型的段落。
+
+## 章末自測
+
+<ChapterCheck />
+
+## 本章總結
+
+對單一授權群組，File Search 能較快驗證價值。當必須在生成前精細控制證據，便要把搜尋與生成分成兩步，必要時自行營運資料層。
+
+## 延伸閱讀
+
+- [OpenAI File Search](https://developers.openai.com/api/docs/guides/tools-file-search)
+- [OpenAI Retrieval 與 Vector Stores](https://developers.openai.com/api/docs/guides/retrieval)
+- [pgvector 官方專案](https://github.com/pgvector/pgvector)
+- [RAG 安全邊界](../rag/rag-security.mdx)

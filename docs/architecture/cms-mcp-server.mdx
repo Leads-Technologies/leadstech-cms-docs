@@ -1,0 +1,69 @@
+---
+title: "CMS MCP Server 如何包裝既有 API？"
+sidebar_label: "CMS MCP Server"
+description: "辨認 Client、Server、Tool 和 Transport，設計只公開 create_page 的服務，理解為甚麼仍要保留既有 REST API。"
+---
+
+## 學習目標
+
+辨認 Client、Server、Tool 和 Transport，設計只公開 create_page 的服務，理解為甚麼仍要保留既有 REST API。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## MCP 在哪裏？
+
+Model Context Protocol（MCP）為 AI 應用與外部能力提供共同的訊息方式。Agent Service 在此扮演 Host，內含一個 MCP Client。Client 與指定 Server 建立連接，取得工具描述及輸入結構。Server 把合規格的請求轉成公司既有 API，最後回傳工具結果。
+
+```mermaid
+flowchart TB
+  accTitle: 工具邊界與授權
+  accDescr: Agent Service 內的 Client 列舉和呼叫工具。MCP Server 檢查欄位、身份與批准範圍，通過才呼叫 CMS Backend，再把結果傳回。
+  subgraph host["AI Agent Service"]
+    W["已批准的步驟"] --> C["MCP Client"]
+  end
+  C -->|"tools/list、tools/call"| S["CMS MCP Server"]
+  S --> Z["檢查 Schema、身份、批准範圍"]
+  Z -->|通過| H["CMS REST API"]
+  Z -->|拒絕| E["安全錯誤"]
+  H --> R["驗證、縮減 API 回執"]
+  R --> C
+  E --> C
+```
+
+使用 TypeScript SDK v2 時，可在 `McpServer` 上用 `registerTool` 定義名稱、用途、輸入 Schema 和處理函式。服務啟動後，工具清單才是 Client 能發現的能力。工具的存在不代表當前使用者獲准呼叫。
+
+## 第一版工具清單
+
+| 工具 | 用途 | 狀態與原因 |
+| --- | --- | --- |
+| `create_page` | 以 `title`、`language`、`content` 建立單頁草稿 | 唯一實作，每次一頁，便於逐筆核對 |
+| `get_page` | 依識別碼查詢頁面 | 未註冊，先確認讀取範圍與欄位遮罩 |
+| `update_page` | 修改既有內容 | 未註冊，需處理版本衝突和差異預覽 |
+| `bulk_create_pages` | 單次提交多頁 | 未註冊，待定批次交易及逐筆失敗語意 |
+
+## 從工具參數映射到 HTTP
+
+假設已通過審批的英文草稿帶有標題 About Us 和內文 Meet our team.。Server 只接收這三個公開欄位。在伺服器端重查操作權限並綁定已批准的站點和項目，從受信設定取得 Backend 基址，再對教學端點 `POST /cms/pages` 送出草稿。
+
+回應若是 `201` 和合法的 `pageId`、`status: draft`，可將必要欄位送回 Client。若是 `403`，只回覆權限拒絕和追蹤編號。不要把後端整段 HTML、堆疊或憑證轉回模型。
+
+## MCP 與 REST 的取捨
+
+MCP 讓 Host 用共通方法列舉工具及呼叫，並處理結構化內容。REST 保留資源、業務錯誤與交易語意。即使 Streamable HTTP 底層也是 HTTP，`tools/call` 仍是 MCP 的 JSON-RPC 請求，與 CMS 的建頁路由各有意義。
+
+初期用 stdio 由 Client 啟動本機子程序，便於除錯。需要多個獨立服務連接時可評估 Streamable HTTP，額外處理網絡身份、Origin、逾時和擴容。
+
+## 常見錯誤與注意事項
+
+讓模型傳入任意 API 路徑或 SQL，會繞過工具邊界。MCP Server 不應直接操作 Database，也不能把供自己使用的 Token 原封不動傳給 CMS。每次工具操作仍要驗權。
+
+## 本章總結
+
+Server 的工作是限制能力、驗證呼叫和映射結果。先將單一建頁 API 包裝妥當，再逐項評估未來工具。
+
+## 延伸閱讀
+
+- [MCP 基礎](../mcp/what-is-mcp.mdx)
+- [Transport 選擇](../mcp/mcp-transport.mdx)
+- [完整 TypeScript 實作](../mcp/cms-mcp-implementation.mdx)
+- [MCP Tools 規格](https://modelcontextprotocol.io/specification/latest/server/tools)

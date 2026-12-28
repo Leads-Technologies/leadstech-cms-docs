@@ -1,0 +1,70 @@
+---
+title: "Tenant Isolation 要覆蓋哪些資料？"
+sidebar_label: "Tenant Isolation"
+description: "追蹤租戶邊界如何由入口延續至工作佇列、文件、快取、SSE 和回執，並寫出跨租戶回歸測試。"
+---
+
+## 學習目標
+
+追蹤租戶邊界如何由入口延續至工作佇列、文件、快取、SSE 和回執，並寫出跨租戶回歸測試。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 兩個租戶都有一頁 About Us
+
+如果租戶 A 和 B 都有相同標題、版本及提問，快取若只用問題文字作鍵，B 的編輯可能拿到 A 的引用。類似問題也會出現在任務查詢、上傳檔案和瀏覽器返回歷史。
+
+租戶隔離的核心是讓每次存取都帶有可信的範圍。ID 再難猜也不能代表有權讀取。
+
+## 建立一張資料路徑表
+
+| 資料 | 建議的隔離條件 | 必須再檢查的時機 |
+| --- | --- | --- |
+| Conversation / Task | tenant、site、owner 或明確共享權限 | 每次查詢、修改及恢復 |
+| 暫存 Excel | 租戶專屬物件路徑、短期存取權、上傳者 | 解析前、下載及刪除時 |
+| RAG 候選及摘要 | 授權索引、ACL 版本、語言及文件版本 | 檢索、生成與再次追問前 |
+| 佇列和去重紀錄 | tenant、site、operation、item key | 消費者接手和重試時 |
+| SSE 和結果頁 | 經授權的 Task 訂閱及快照 | 建連、重連、權限變動時 |
+| Trace 與報表 | 受限讀取、遮罩及保留期限 | 查詢、匯出和支援人員存取時 |
+
+## 一個查詢模式
+
+```ts
+type Viewer = {tenantId:string; siteId:string; userId:string};
+type Criteria = {tenant:string; site:string; owner:string; taskId:string};
+type Repository<T> = {findOne:(where:Criteria)=>Promise<T|null>};
+
+// principal 已通過身份、站點和讀取權檢查。ORM 必須套用所有條件。
+async function readTask<T>(repository:Repository<T>, principal:Viewer, requestedId:string) {
+  if (![principal.tenantId,principal.siteId,principal.userId,requestedId]
+    .every(value=>typeof value==='string' && value.trim())) return null;
+  return repository.findOne({
+    tenant:principal.tenantId,
+    site:principal.siteId,
+    owner:principal.userId,
+    taskId:requestedId,
+  });
+}
+```
+
+找不到合法紀錄時，對外層返回 `null`，由路由統一處理。若認證資料缺漏應在到達 Repository 前就停止。若 ORM 預設忽略 undefined 條件，尤其要測試這種情況。
+
+如需主管代審，要以明確共用政策擴大可見範圍，不能省略 tenant 條件。對不存在和不可見的資源採用公司一致的安全回應，避免洩漏其他租戶的存在。
+
+## 驗收切換站點和背景工作
+
+先以 A 身份建立待批准任務，記錄其 ID。轉換到 B 身份後，嘗試開啟同一筆快照、事件串流、檔案及批准入口。所有路徑應拒絕存取。接着模擬舊工作節點重新投遞，確認服務按原任務的權威範圍核對，缺少範圍時停止。
+
+## 常見錯誤與注意事項
+
+不要以全域變數維持「目前租戶」。同一程序可同時處理多個請求。只按租戶分區也未處理租戶內的角色差異，仍須做物件級授權。
+
+## 本章總結
+
+逐一追蹤每份資料從哪個身份進來、可以流向哪裏、何時失效。同步和背景處理應接受同等嚴格的租戶隔離測試。
+
+## 延伸閱讀
+
+- [OWASP 多租戶安全](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html)
+- [RAG 撤權測試](../rag/rag-security.mdx)
+- [測試分層](../testing/agent-testing.mdx)

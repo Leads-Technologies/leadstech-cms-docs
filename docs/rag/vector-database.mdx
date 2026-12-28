@@ -1,0 +1,84 @@
+---
+title: "Vector Store 保存甚麼，如何更新？"
+sidebar_label: "Vector Database"
+description: "規劃文件與向量索引的對照表，完成一次示例檔案匯入，理解代管 Vector Store 和自管 pgvector 的責任差別。"
+---
+
+## 學習目標
+
+規劃文件與向量索引的對照表，完成一次示例檔案匯入，理解代管 Vector Store 和自管 pgvector 的責任差別。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 把搜尋索引視為可重建資料
+
+一個片段至少需要文字、來源 ID、文件版本、位置、語言和權限範圍。自管時還要保存向量及 Embedding 版本。Vector Database 負責有效率地找出靠近問題向量的候選資料。CMS 始終是文件和權限的權威來源。
+
+想像編輯把「新增翻譯」改名為「新增語言版本」。若新舊索引同時對外可見，模型可能給出兩條互相矛盾的路徑。維護一份活動索引對照，按租戶及版本切換，可以避免混合新舊步驟。
+
+## 示範匯入 OpenAI Vector Store
+
+在獲准連網的伺服器端練習專案安裝 `openai` 和 `tsx`，下載[教學指南](pathname:///samples/editor-guide.md)到工作目錄。以下會建立代管資源並可能產生費用。僅執行一次，記下資源 ID 以便清理。
+
+```ts title="index-guide.ts"
+import OpenAI from 'openai';
+import {createReadStream} from 'node:fs';
+import {setTimeout as wait} from 'node:timers/promises';
+
+const api = new OpenAI();
+const store = await api.vectorStores.create({name:'training-editor-v3'});
+console.log('Store', store.id);
+const file = await api.files.create({
+  file: createReadStream('editor-guide.md'), purpose: 'assistants',
+});
+console.log('File', file.id);
+await api.vectorStores.files.create(store.id, {
+  file_id: file.id,
+  attributes: {tenant:'demo', site:'training', audience:'editor', revision:'v3', language:'zh-HK'},
+});
+let ready = false;
+for (let attempt = 0; attempt < 30; attempt++) {
+  const list = await api.vectorStores.files.list(store.id);
+  const entry = list.data.find(f => f.id === file.id);
+  if (entry?.status === 'completed') { ready = true; break; }
+  if (entry?.status === 'failed' || entry?.status === 'cancelled') break;
+  await wait(2000);
+}
+if (!ready) throw new Error('索引尚未可用，請檢查原有資源');
+```
+
+`purpose` 採用官方 File Search 的 JavaScript 上傳範例。問答使用 Responses API。這個新 Store 只有一份檔案，所以示範只查第一頁。真實匯入需要分頁或查詢個別項目，設定總時限，處理失敗、重試和孤立檔案。完成試驗後依組織政策清理測試 Store 及原始 File，確認沒有其他用途才刪除。
+
+## 自行管理時會多做哪些事？
+
+pgvector 是 PostgreSQL 的向量擴充。下例是**由開發者預先撰寫、參數化的唯讀檢索查詢**，只能用於隔離的知識索引。模型不能傳入 SQL。欄位名稱和資料表純屬教學設計。
+
+```sql
+SELECT section_id, source_revision, body
+FROM knowledge_chunks
+WHERE tenant_id = $1 AND audience = $2
+  AND source_revision = $3 AND language = $4 AND site_id = $5
+ORDER BY embedding <=> $6::vector
+LIMIT 5;
+```
+
+這裏按餘弦距離由小至大排列。前五個參數由服務端政策決定，第六個是相容的查詢向量。示例只處理單一閱讀群組。真實 ACL 較複雜時，需加入文件存取關係、資料庫層隔離與應用層複核。
+
+## 進階選項
+
+從精確搜尋建立基準，再評估近似索引。若使用 HNSW 等近似搜尋，需特別測量加上權限過濾後的召回率和延遲。索引只加速尋找候選，不解決閱讀資格。
+
+## 常見錯誤與注意事項
+
+上傳完成不代表索引已可搜尋。切換版本前要等處理完成並以已知問題驗收。刪除索引關聯和刪除上傳檔案有不同影響，要分開追蹤。
+
+## 本章總結
+
+索引可以重建，來源及授權對照不可遺失。代管減少資料管道工作，自管則提供更多查詢控制並增加維運責任。
+
+## 延伸閱讀
+
+- [OpenAI File Search](https://developers.openai.com/api/docs/guides/tools-file-search)
+- [OpenAI Retrieval 與 Vector Stores](https://developers.openai.com/api/docs/guides/retrieval)
+- [pgvector 官方專案](https://github.com/pgvector/pgvector)
+- [資料撤權處理](../rag/rag-security.mdx)

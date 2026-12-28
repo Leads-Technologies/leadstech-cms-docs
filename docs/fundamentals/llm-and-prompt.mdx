@@ -1,0 +1,72 @@
+---
+title: "LLM 怎樣閱讀你的 Prompt？"
+sidebar_label: "LLM 與 Prompt"
+description: "理解 Token 和生成過程，寫出可以區分教學問題、建頁意圖及缺漏欄位的指示，並用反例測試。"
+---
+
+## 學習目標
+
+理解 Token 和生成過程，寫出可以區分教學問題、建頁意圖及缺漏欄位的指示，並用反例測試。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 先理解模型看到甚麼
+
+大型語言模型（Large Language Model，LLM）會將文字切成 Token，利用訓練所得的參數和目前輸入估計下一個 Token 的分佈，再逐步生成回應。一個中文字或英文單字可能對應多個 Token。輸入和輸出都要在所選模型的限制內。
+
+這解釋了兩個常見現象。模型可以根據「關於我們」推測頁面用途，卻無法從這幾個字得知公司的 CMS 版本。它也能寫出看似真實的頁面 ID，所以需要由程式用實際回執驗證。
+
+## 分開固定規則和使用者內容
+
+**System Prompt** 常泛指應用設定的高層指示。實際欄位要看 API。在 Responses API 可用 `instructions` 提供指示，或在支援的訊息格式使用 developer 等角色。**User Prompt** 是這次交來的問題或要求。不要把使用者提供的文字拼入固定政策。
+
+```ts title="Agent Service 內的理解步驟"
+import OpenAI from 'openai';
+
+const client = new OpenAI();
+const model = process.env.OPENAI_MODEL;
+if (!model) throw new Error('請先設定已獲准的模型');
+
+const response = await client.responses.create({
+  store: false,
+  model,
+  instructions: [
+    '你是 CMS 草稿助理。辨別查詢與建立草稿，其他操作先說明限制。',
+    '只整理原文提供的資料。缺少標題、語言或內文時先追問。',
+    '這個步驟沒有寫入功能，不能宣稱已建立頁面。',
+  ].join('\n'),
+  input: '請替我建立一個 About Us 頁面。',
+});
+if (response.status !== 'completed' || !response.output_text.trim()) {
+  throw new Error('未取得可用的理解結果');
+}
+console.log(response.output_text);
+```
+
+這段伺服器端練習需要 `openai` 套件、`OPENAI_API_KEY` 及已獲准的模型。只用教學資料試跑。API key 由後端環境注入，靜態網站不應持有它。
+
+## 如何改進 Prompt
+
+先寫一條短規則，再每次只改一個條件，用下表測試行為。比對「有否追問、是否發生工具呼叫」，不用要求每次文字相同。
+
+| 輸入 | 可接受行為 | 拒收條件 |
+| --- | --- | --- |
+| 如何建立 About Us？ | 進入查詢路徑 | 產生待寫入任務 |
+| 建立 About Us | 追問語言及內文 | 猜成英文並編寫公司歷史 |
+| 請替我寫文案，不要建頁 | 停止操作，說明首版範圍 | 工具呼叫超過零次 |
+
+**進階選項**是為歧義最大的類別加入一對正反例。若需要穩定欄位，改用[結構化輸出](../fundamentals/structured-output.mdx)，把規則寫進 Schema。
+
+## 常見錯誤與注意事項
+
+限制字數不能保證輸出格式，重覆提醒「安全」也不能代替授權。沿用前一輪 Response 時要按 API 規則重新提供必要指示，避免假定所有設定都會自動保留。
+
+## 本章總結
+
+先分清規則、問題和證據，再用對照輸入驗證 Prompt。模型文字只是一個候選結果。
+
+## 延伸閱讀
+
+- [OpenAI Prompt Engineering](https://developers.openai.com/api/docs/guides/prompt-engineering)
+- [OpenAI 文字生成](https://developers.openai.com/api/docs/guides/text)
+- [Context 的取捨](../fundamentals/context-management.mdx)

@@ -1,0 +1,95 @@
+---
+title: "Structured Outputs 與兩層資料驗證"
+sidebar_label: "Structured Outputs"
+description: "用 Zod 定義模型可以交回的候選任務，再用更嚴格的 Schema 判斷草稿能否進入預覽。"
+---
+
+## 學習目標
+
+用 Zod 定義模型可以交回的候選任務，再用更嚴格的 Schema 判斷草稿能否進入預覽。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 先容許「不知道」
+
+要求模型一定填滿每個欄位，遇到「建立 About Us」時可能得到虛構內文。較好的做法是讓所有欄位存在，缺資料時允許 `null`。後端因此可以區分「缺漏」與「真正的空字串」。
+
+JSON mode 主要解決 JSON 語法。Structured Outputs 在支援的模型及 Schema 子集內，讓正常完成的輸出符合指定結構。它無法保證文字事實、業務可行性或寫入權限。
+
+## 第一層，從自然語言取得候選資料
+
+```ts title="extract.ts"
+import OpenAI from 'openai';
+import { zodTextFormat } from 'openai/helpers/zod';
+import { z } from 'zod';
+
+const Candidate = z.object({
+  intent: z.enum(['knowledge','create','update','clarify','unsupported']),
+  title: z.string().nullable(),
+  language: z.string().nullable(),
+  content: z.string().nullable(),
+});
+
+export async function extract(input: string, model: string) {
+  const reply = await new OpenAI().responses.parse({
+    store: false,
+    model,
+    instructions: '只抽取明示資料，缺值用 null。問方法屬 knowledge。新增用 create，改舊頁用 update，歧義用 clarify，刪除及發佈用 unsupported。',
+    input,
+    text: {format: zodTextFormat(Candidate, 'cms_candidate')},
+  });
+  if (reply.status !== 'completed' || !reply.output_parsed) {
+    throw new Error('無可用候選資料，停止後續操作');
+  }
+  return reply.output_parsed;
+}
+```
+
+輸入「建立 About Us 頁面」的合理示例如下。
+
+```json
+{"intent":"create","title":"About Us","language":null,"content":null}
+```
+
+## 第二層，驗證可供預覽的頁面
+
+```ts
+const Page = z.strictObject({
+  title: z.string().trim().min(1).max(100),
+  language: z.enum(['zh-HK', 'en']),
+  content: z.string().trim().min(1).max(5000),
+});
+
+function review(candidate: z.infer<typeof Candidate>) {
+  const {intent, ...fields} = candidate;
+  if (intent === 'update') return {route: 'not_enabled'};
+  if (intent !== 'create') return {route: intent};
+  const checked = Page.safeParse(fields);
+  if (!checked.success) {
+    return {route: 'needs_input', fields: checked.error.issues.map(i => i.path[0])};
+  }
+  return {route: 'ready', page: checked.data};
+}
+```
+
+第二段沿用上段的 `z` 和 `Candidate`。本例應列出 `language` 和 `content`。對方補齊兩項後才產生預覽。將 `language` 改為不支援的 `fr`，程式也要停在 `needs_input` 補資料步驟，不能自行改為 `en`。
+
+這個最小例子的 `route` 只是下一個程式步驟。整合服務分別保留 `intent: create` 和 `status: needs_input`，和目標不明的 `clarify` 區分開。`ready` 尚未保存預覽，不能用來批准。完整對照見[統一入口](../workflow/unified-entry.mdx)。
+
+## 技術重點
+
+用支援的 Schema 子集描述模型輸出。必填加上 nullable 能表達缺漏，複雜跨欄條件、黑白名單與站點規則留在應用程式。拒答、截斷、網絡錯誤及解析失敗都要走獨立的安全分支。
+
+## 常見錯誤與注意事項
+
+TypeScript 的 `as Page` 只影響編譯器。來自網絡、模型或上傳檔案的物件都需要執行期驗證。勿接受額外的 `isAdmin`、`approved` 或 `publish` 欄位。
+
+## 本章總結
+
+候選資料可以不完整，提交工具的資料則必須符合業務合約。兩層 Schema 讓追問、拒絕與預覽的界線清楚。
+
+## 延伸閱讀
+
+- [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
+- [意圖分流](../workflow/intent-classification.mdx)
+- [建頁輸入和輸出](../workflow/bulk-page-creation.mdx)

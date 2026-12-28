@@ -1,0 +1,84 @@
+---
+title: "建立只服務一個工具的 MCP Server"
+sidebar_label: "MCP Server"
+description: "掌握 Server 工廠函式、輸入驗證、每次授權和工具結果的關係，實作本機 stdio 入口。"
+---
+
+## 學習目標
+
+掌握 Server 工廠函式、輸入驗證、每次授權和工具結果的關係，實作本機 stdio 入口。
+
+<div className="scope-note">此 Server 只供本機教學。CLI 旗標和固定資料沒有身份驗證能力，禁止用於公司環境。</div>
+
+## 從一個明確的能力開始
+
+Server 接受一份已批准的草稿資料。它需要知道「可否執行這一筆」及「該轉交哪個 API」。它無須知道使用者之前聊過甚麼，也不應接收整份 Excel。
+
+先將兩件事拆開。**協議入口**負責接收 MCP 請求、宣告 Schema 和回傳內容區塊。**適配函式**負責授權、映射 HTTP 和檢查回執。把後者獨立出來，測試工具失敗時就不必啟動模型或子程序。
+
+## TypeScript SDK v2 入口
+
+下方是隨專案附上的完整 Server 入口。它以本機固定草稿演示流程，使用者經 CLI 選擇是否繼續。`startDemoCms` 只啟動一個綁定 loopback 的教學 API。正式部署時應移除模擬服務和所有教學旗標。
+
+```ts title="apps/cms-mcp-server/server.ts"
+import {McpServer} from '@modelcontextprotocol/server';
+import {serveStdio} from '@modelcontextprotocol/server/stdio';
+import {Page} from '../../packages/contracts/page.ts';
+import {createPage} from './create-page.ts';
+import {demoGrant, startDemoCms} from './demo-cms.ts';
+
+// A CLI flag only controls the fictional lab. Production uses a verified
+// principal, a versioned approval record and a CMS-scoped credential.
+const grant = demoGrant();
+const cms = await startDemoCms(grant);
+const approved = process.argv.includes('--approved-demo');
+
+function createServer() {
+  const server = new McpServer({name:'training-cms',version:'1.0.0'});
+  server.registerTool('create_page', {
+    description:'在教學站建立一份已批准的頁面草稿，不發佈。',
+    inputSchema:Page,
+  }, async page => {
+    const outcome = await createPage(page, {
+      authorize:async () => approved ? grant : null,
+      endpoint:cms.endpoint,
+      send:request => fetch(request),
+    });
+    return {
+      isError:!outcome.ok,
+      content:[{type:'text' as const, text:JSON.stringify(outcome)}],
+    };
+  });
+  return server;
+}
+process.stdin.once('end', () => cms.close());
+await serveStdio(createServer);
+```
+
+`serveStdio` 接收建立 Server 的函式。`Page` 是 Zod Schema，SDK 使用它描述和驗證參數。即使 SDK 已驗證，適配函式仍檢查授權和批准內容，避免其他呼叫端繞過限制。
+
+## 何處放入真實身份？
+
+stdio 適合本地且受控制的子程序。這裏的 `demoGrant` 只代表虛構的教學授權。正式版本要從受信程序或已驗證的 HTTP 請求取得身份，查明該項目屬於哪個租戶、誰批准、是否仍生效，以及准許提交的欄位。
+
+若工具輸入只有三個欄位，操作 ID 和批准參照可以由經驗證的呼叫上下文關聯。必須能唯一識別每一筆操作，不能依靠頁面標題猜測批准記錄，也不能用全域變數保存「最後一位使用者」。
+
+## 先測兩個負面情境
+
+- 不給示範批准時，直接向 Server 提交合法三欄，預期 `FORBIDDEN`。這證明合法輸入與獲准執行各有檢查。
+- 移除 `language` 時，SDK 或適配層應在 HTTP 呼叫前停止。測試時同時檢查 CMS 呼叫數，避免單看錯誤文字。
+
+## 常見錯誤與注意事項
+
+stdio 的 stdout 是協議通道。把啟動橫幅和除錯訊息寫到 stderr，並遮罩憑證。切換到 HTTP 後，必須在請求入口驗證身份及 Host / Origin，不能沿用共用的示範授權。
+
+## 本章總結
+
+一個清楚的 Server 工廠加一個獨立的業務適配函式，足以示範從工具註冊到 HTTP 回執的流程。
+
+## 延伸閱讀
+
+- [MCP TypeScript Server 入門](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-server.html)
+- [MCP SDK 工具註冊與回傳](https://ts.sdk.modelcontextprotocol.io/v2/servers/tools.html)
+- [工具合約](../mcp/mcp-tools.mdx)
+- [完整適配函式](../mcp/cms-mcp-implementation.mdx)

@@ -1,0 +1,70 @@
+---
+title: "如何選擇 MCP SDK 和協議版本？"
+sidebar_label: "MCP TypeScript SDK"
+description: "辨認 TypeScript SDK v2 的套件分工，分清套件版本、MCP 協議日期和公司工具合約三個維度。"
+---
+
+## 學習目標
+
+辨認 TypeScript SDK v2 的套件分工，分清套件版本、MCP 協議日期和公司工具合約三個維度。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 先核對版本，再複製程式碼
+
+官方 TypeScript SDK v2 文件列出分拆的 Client、Server 套件，採用 ESM。本站範例依據 v2 寫法。讀到舊文章的 `@modelcontextprotocol/sdk/server/mcp.js` 時，先判斷專案使用哪一代，避免把兩代的 import、Transport 和驗證器混用。
+
+| 概念 | 本站採用的基準 | 影響範圍 |
+| --- | --- | --- |
+| SDK 主版本 | TypeScript SDK v2 | 套件名稱、函式和型別 |
+| 協議修訂 | MCP 2026-07-28 | 每次請求的版本、能力與回應規則 |
+| 工具合約版本 | 教學自訂的草稿 v1 | 頁面欄位、業務錯誤和回執 |
+
+## 依角色選套件
+
+```bash
+# 在獨立的教學 Node.js 專案執行
+npm init -y
+npm pkg set type=module
+npm install @modelcontextprotocol/server@2.6.0 @modelcontextprotocol/client@2.6.0 zod@4.6.7
+npm install -D tsx typescript
+```
+
+- MCP Server 用 `McpServer` 和 `registerTool` 定義可用操作。本機可用 `serveStdio` 傳入建立 Server 的工廠函式。
+- Agent Service 需要 `Client`。在本機用 `StdioClientTransport` 啟動服務，呼叫 `listTools` 和 `callTool`。在部署環境再選合適的 HTTP 整合。
+- 若採用 Agents SDK 內建的 MCP 連接，也有 `MCPServerStdio`、`MCPServerStreamableHttp` 等包裝。它們是在 Agent 端連接外部 Server 的介面。本站讓應用程式直接持有 Client，便於在批准前禁止寫入。
+
+## 如何讀舊版教學
+
+舊協議如 2025-11-25 用 `initialize` 做連線階段協商。2026-07-28 規格改在每個請求攜帶協議版本與 Client 能力。仍看到 `client.connect` 並不表示每個版本都有相同的線上握手。舊版互通及回退應交由相容 SDK，並測試指定的 Client 和 Server 組合。
+
+## 明確選擇實際傳輸的協議
+
+以下是本次安裝的 TypeScript Client 2.6.0 的行為。更換 SDK 版本前要重新核對[官方版本選擇文件](https://ts.sdk.modelcontextprotocol.io/v2/protocol-versions)。
+
+| 建立 Client 時的設定 | 首次連接本課程 Server | 取捨 |
+| --- | --- | --- |
+| 省略 `versionNegotiation` | 既有 `initialize`，本次是 2025-11-25 | 方便維持舊行為，不能據此宣稱跑了新協議 |
+| `mode: 'auto'` | 先以 `server/discover` 探測，再按回應選擇新舊流程 | 適合需要相容舊端點的應用，應測試回退行為 |
+| `mode: {pin:'2026-07-28'}` | 探測並要求指定修訂，不相容就失敗 | 本教材選擇。方便同事重現相同的訊息序列 |
+
+在[Client 文章](../mcp/mcp-client.mdx)查看建立方式。在練習包執行 `node --import tsx --test tests/transport.test.ts`，比較省略設定和固定修訂時第一個請求有何不同。應用層仍然要驗證使用者和工具，選擇協議不會賦予授權。
+
+## 技術驗收
+
+把已安裝的套件版本寫入 lockfile。跑一次工具列舉、一個合法的草稿請求和一個缺少語言的請求。換版本時同時檢查輸入被拒、`isError` 的處理及程序關閉行為。
+
+## 常見錯誤與注意事項
+
+不要把某個 MCP 套件的版本號寫入協議日期，也不要假設 SDK 的 `name` 和 `version` 能證明 Server 身份。正式接入前須核實套件來源、相容性及連線目標。
+
+## 本章總結
+
+分開追蹤依賴、協議和業務合約的演進。只為所在 App 引入需要的套件，再用相同的工具測試核對互通。
+
+## 延伸閱讀
+
+- [MCP TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)
+- [MCP SDK v1 遷移至 v2](https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2.html)
+- [MCP 版本與相容性](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Agents SDK 與 MCP](https://openai.github.io/openai-agents-js/guides/mcp/)

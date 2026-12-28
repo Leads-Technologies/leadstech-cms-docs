@@ -1,0 +1,100 @@
+---
+title: "官方技術文件與版本核對"
+sidebar_label: "官方技術文件"
+description: "按工作內容找到對應的官方技術頁面，識別協議、SDK 和模型支援的版本差異，建立可重現的升級檢查。"
+---
+
+## 學習目標
+
+按工作內容找到對應的官方技術頁面，識別協議、SDK 和模型支援的版本差異，建立可重現的升級檢查。
+
+<div className="scope-note">外部文件說明各產品的功能。本站的範例路由、角色、配額和工作流程均為教學設計。</div>
+
+## 使用本頁的方法
+
+以下連結在 **2026 年 12 月 28 日** 逐一查閱。Docusaurus 專案採用 3.10.2，圖表使用 Mermaid 13.0.0。MCP 範例按 TypeScript SDK v2 和 2026-07-28 協議撰寫。模型名稱由部署環境設定，需在接入前確認用途、帳戶、地區及資料政策。
+
+## OpenAI API
+
+[OpenAI Node SDK](https://github.com/openai/openai-node) 說明如何把回傳項目轉換成下一輪輸入。另見[推理模型與跨輪上下文](https://developers.openai.com/api/docs/guides/reasoning)。本次練習鎖定 `openai@7.82.1`、`@openai/agents@0.25.0`、`zod@4.6.7`，以及 MCP Client 和 Server 各 `2.6.0`。這些是可重現的教學基準。
+
+| 工作 | 官方指引 | 需要查核 |
+| --- | --- | --- |
+| 建立第一個請求 | [OpenAI API 入門](https://developers.openai.com/api/docs/quickstart)、[OpenAI 文字生成](https://developers.openai.com/api/docs/guides/text) | Node.js 套件、模型設定及伺服器端 key |
+| 撰寫規則和多輪對話 | [OpenAI Prompt Engineering](https://developers.openai.com/api/docs/guides/prompt-engineering)、[OpenAI Conversation State](https://developers.openai.com/api/docs/guides/conversation-state) | 指示、歷史和輸入上限 |
+| 取得 JSON 及工具建議 | [OpenAI Tools](https://developers.openai.com/api/docs/guides/tools)、[OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)、[OpenAI Function Calling](https://developers.openai.com/api/docs/guides/function-calling) | 支援的 Schema、拒答、參數和 call_id |
+| 文件檢索 | [OpenAI File Search](https://developers.openai.com/api/docs/guides/tools-file-search)、[OpenAI Retrieval 與 Vector Stores](https://developers.openai.com/api/docs/guides/retrieval)、[OpenAI Embeddings](https://developers.openai.com/api/docs/guides/embeddings) | 檔案格式、索引狀態、attributes、引用及刪除延遲 |
+| 評估及資料治理 | [OpenAI 評估指引](https://developers.openai.com/api/docs/guides/evaluation-best-practices)、[OpenAI 安全實務](https://developers.openai.com/api/docs/guides/safety-best-practices)、[OpenAI 資料控制](https://developers.openai.com/api/docs/guides/your-data) | 評估集、資料保留及適用控制 |
+
+## OpenAI Agents SDK for TypeScript
+
+- [Models 與 Provider](https://openai.github.io/openai-agents-js/guides/models/) 說明如何配置模型來源。整合練習向同一個 Client 注入測試回應。
+- [OpenAI Agents SDK for TypeScript](https://openai.github.io/openai-agents-js/) 與 [Agents SDK 快速入門](https://openai.github.io/openai-agents-js/guides/quickstart/) 涵蓋安裝、第一個 Agent 和 run。
+- [Agent 設定與輸出型別](https://openai.github.io/openai-agents-js/guides/agents/)、[Agents SDK 執行流程](https://openai.github.io/openai-agents-js/guides/running-agents/) 及 [Agents SDK 工具](https://openai.github.io/openai-agents-js/guides/tools/) 用於確認 outputType、maxTurns 和工具行為。
+- [Agents SDK Sessions](https://openai.github.io/openai-agents-js/guides/sessions/)、[Agents SDK 人工批准](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/) 和 [Agents SDK Guardrails](https://openai.github.io/openai-agents-js/guides/guardrails/) 說明對話、批准中斷及驗證機制。
+- [Agents SDK 與 MCP](https://openai.github.io/openai-agents-js/guides/mcp/) 與 [Agents SDK Tracing](https://openai.github.io/openai-agents-js/guides/tracing/) 用於查詢 Transport、工具過濾、資料收集及匯出設定。
+
+## Model Context Protocol
+
+| 主題 | 官方文件 |
+| --- | --- |
+| 角色和外部能力 | [MCP 官方架構](https://modelcontextprotocol.io/docs/learn/architecture)、[MCP Tools 規格](https://modelcontextprotocol.io/specification/latest/server/tools)、[MCP Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) |
+| TypeScript SDK | [MCP TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)、[MCP TypeScript Server 入門](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-server.html)、[MCP TypeScript Client 入門](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-client.html)、[MCP SDK 工具註冊與回傳](https://ts.sdk.modelcontextprotocol.io/v2/servers/tools.html) |
+| 版本相容性 | [TypeScript SDK 的版本選擇](https://ts.sdk.modelcontextprotocol.io/v2/protocol-versions)、 [MCP 版本與相容性](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)、[MCP 2025-11-25 生命週期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)、[MCP SDK v1 遷移至 v2](https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2.html) |
+| 通訊 | [MCP Transport 規格](https://modelcontextprotocol.io/specification/latest/basic/transports)、[MCP stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)、[MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)、[MCP SDK 的 HTTP 部署](https://ts.sdk.modelcontextprotocol.io/v2/serving/http.html) |
+| 身份與安全 | [MCP Authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)、[MCP 安全實務](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices) |
+
+協議版本以日期標示。維護舊版時，不能將 2025-11-25 的初始化流程當成所有版本的共同要求。SDK 的 `connect` 是應用程式介面，實際交換哪些訊息要對照雙方支援的協議。鎖定的 Client 2.6.0 預設走 legacy。本站主線明確指定 `versionNegotiation.mode.pin` 為 `2026-07-28`，並保留預設初始化的對照測試。
+
+## Agent Framework 選型
+
+以 [Framework 選型文章](../technology/choosing-agent-framework.mdx)的三個問題比對官方文件。以下連結均為 JavaScript 或 TypeScript 版本。
+
+| 想核對的功能 | 技術頁 |
+| --- | --- |
+| 程式分流與交接 | [OpenAI Agent Orchestration](https://openai.github.io/openai-agents-js/guides/multi-agent/)、[OpenAI Handoffs](https://openai.github.io/openai-agents-js/guides/handoffs/) |
+| LangChain 模型、工具與中介層 | [LangChain 概覽](https://docs.langchain.com/oss/javascript/langchain/overview)、[Agents](https://docs.langchain.com/oss/javascript/langchain/agents)、[Models](https://docs.langchain.com/oss/javascript/langchain/models)、[Human-in-the-loop](https://docs.langchain.com/oss/javascript/langchain/human-in-the-loop) |
+| 工作流的暫停、儲存及恢復 | [LangGraph Persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence)、[LangGraph Interrupts](https://docs.langchain.com/oss/javascript/langgraph/interrupts) |
+| 專家分工與代價 | [LangChain Multi-agent 模式](https://docs.langchain.com/oss/javascript/langchain/multi-agent) |
+
+## 其他選項與安全參考
+
+- [LangGraph 官方概覽](https://docs.langchain.com/oss/javascript/langgraph/overview) 用來評估需要持久且多分支工作流程的進階情境。第一版沒有依賴 LangGraph。
+- [pgvector 官方專案](https://github.com/pgvector/pgvector) 包含向量距離、索引和篩選的使用方式。
+- [OWASP GenAI 風險清單](https://genai.owasp.org/llm-top-10/)、[OWASP Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) 和 [OWASP Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) 適合用來規劃模型與工具風險測試。
+- [OWASP 多租戶安全](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html)、[OWASP 授權檢查](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)、[OWASP 上傳安全](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)、[OWASP 交易授權](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html) 和 [OWASP 安全記錄](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) 可對照一般應用安全控制。
+- [MDN 字串長度與 UTF-16](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length) 和 [Ajv 的 JSON Schema 關鍵字](https://ajv.js.org/json-schema.html) 可核對標題長度的例子。
+- [MDN FormData 檔案傳送](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest_API/Using_FormData_Objects)、[MDN Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)、[TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html) 與 [Node.js 發行與支援週期](https://nodejs.org/en/about/previous-releases) 涵蓋瀏覽器通訊、程式語言與執行環境。
+
+## 接入公司 CMS 前逐層覆核
+
+| 程式所在位置 | 可對照的官方資料 | 建議驗證 |
+| --- | --- | --- |
+| CMS Frontend 與 Agent Service | [OWASP 身份驗證](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)、[OWASP 防止跨站請求偽造](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)、[OWASP REST 安全](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | 同一使用者的登入、跨站請求與 SSE 重連 |
+| 提示及工具邊界 | [OWASP 提示注入防護](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html)、[OWASP 輸入驗證](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)、[OWASP 憑證管理](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) | 把不受信任內容當資料，限制欄位，隔離憑證 |
+| 文件處理及 CMS Backend | [Python 官方教學](https://docs.python.org/3/tutorial/)、[Spring Boot 參考文件](https://docs.spring.io/spring-boot/reference/)、[OWASP 參數化查詢](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) | 批次處理、沿用既有業務服務與安全存取資料 |
+
+## 維護教材
+
+本站直接組合 Docusaurus 的 docs、pages 外掛和 classic 主題。沿用 MDX 的 Mermaid 語法，以本機 Remark 外掛預先繪製 SVG，搜尋欄讀取本站生成的索引。
+
+- [Docusaurus 安裝](https://docusaurus.io/docs/installation)、[Docusaurus 側欄與分頁](https://docusaurus.io/docs/sidebar)、[Docusaurus 程式碼區塊](https://docusaurus.io/docs/markdown-features/code-blocks)、[Docusaurus 站內搜尋](https://docusaurus.io/docs/search)
+- [Docusaurus Mermaid 圖表](https://docusaurus.io/docs/markdown-features/diagrams)、[Mermaid JavaScript API](https://mermaid.js.org/config/usage.html)
+
+## 升級示例
+
+假設準備替換 MCP SDK 主版本。先記錄 `npm ls`、lockfile 和 Server 支援版本，再對照遷移頁逐個修改 import。跑工具列舉、錯誤輸入、取消、單次成功、重複批准及逾時。全部現有行為通過後才更新示例基準和查閱日期。
+
+## 常見錯誤與注意事項
+
+官方 quickstart 常省略業務授權、資料保留和錯誤恢復。文件顯示某項功能可用，仍要在所選模型、帳戶與實際 SDK 版本驗證。避免把歷史範例、可選進階功能或本地模擬當成正式保證。
+
+## 本章總結
+
+先按問題找對官方頁面，再以版本、合約及測試證據確認可用性。對公司 CMS 的假設須回到內部規格核實。
+
+## 延伸閱讀
+
+- [開發前的技術判斷](../technology/overview.mdx)
+- [常見問題](../faq/common-questions.mdx)
+- [正式環境核對](../roadmap/phase-6-production-readiness.mdx)

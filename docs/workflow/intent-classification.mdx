@@ -1,0 +1,77 @@
+---
+title: "Intent Classification 如何避免誤寫？"
+sidebar_label: "意圖分類"
+description: "為查詢、建立、更新、澄清和不支援操作寫出分流規則，用相似句子找出容易誤觸的寫入路徑。"
+---
+
+## 學習目標
+
+為查詢、建立、更新、澄清和不支援操作寫出分流規則，用相似句子找出容易誤觸的寫入路徑。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 先定義類別的後果
+
+「可以建立英文頁嗎？」與「請建立英文頁」都提到建頁。前者可能在詢問能力，後者較接近命令。先定義每一種意圖允許的副作用，再決定模型要輸出甚麼。
+
+| 候選意圖 | 例句 | 允許的下一步 |
+| --- | --- | --- |
+| `knowledge` | 怎樣在 Media Library 加圖片？ | 查手冊，回覆引用 |
+| `create` | 請用這個 Excel 新增產品草稿 | 解析、驗證及產生預覽 |
+| `update` | 幫我更新所有產品頁面的描述 | 轉入操作能力檢查。首版未開放，停止且不讀取目標頁 |
+| `clarify` | 幫我處理這批產品 | 問清楚要建立、更新或只產生文案 |
+| `unsupported` | 刪除或直接發佈這十頁 | 說明支援範圍，不掛載工具 |
+
+## 先讓模型提出候選，再由程式分派
+
+使用[結構化輸出](../fundamentals/structured-output.mdx)限制候選值。以下函式接收已解析的結果及來自身份服務的授權。分類函式沒有任何寫入分支，連 `create` 也只能移到準備階段。
+
+```ts
+type Intent = 'knowledge' | 'create' | 'update' | 'clarify' | 'unsupported';
+function nextStep(intent: Intent, mayCreate: boolean, hasMixedGoals: boolean) {
+  if (hasMixedGoals) return 'ask_to_split';
+  switch (intent) {
+    case 'knowledge': return 'retrieve_visible_documents';
+    case 'create': return mayCreate ? 'prepare_preview' : 'deny';
+    case 'update': return 'action_not_enabled';
+    case 'unsupported': return 'explain_limits';
+    default: return 'ask_question';
+  }
+}
+```
+
+`hasMixedGoals` 表示系統識別到多個可能互相影響的操作。若仍有歧義就請人選擇。權限資訊必須來自當下 Session，不能由模型自行填入。
+
+這段只說明授權後允許前往的分支。完整的 [統一入口](./unified-entry.mdx) 會在檢索前檢查閱讀權，並在交給模型前先處理可確定的否定、混合與越界要求。`prepare_preview` 包括解析和檢查，通過後才顯示預覽。
+
+## 做一組最小對照測試
+
+把「幫我建立產品頁」改成「教我建立產品頁」、「先不要建立產品頁」和「只產生產品頁文案」。第二句走查詢，第三句不執行，第四句超出本版範圍，說明沒有提供代寫文案。三者都應該零次工具寫入。
+
+再輸入「建立頁面並發佈」。本版不支援發佈，應明確問是否只需草稿。在使用者接受變更前，不要把可執行部分先做掉。
+
+## 何時應交給模型，何時可以由程式決定？
+
+在工作坊中，「幫我更新所有產品頁面的描述」 可以直接由服務辨認為未開放更新。提早停下可省下模型請求，也避免把整批頁面傳給模型。問「如何更新所有產品頁面的描述？」時，使用者要的是方法，應改查可讀文件。手冊沒有足夠資料就表示無法回答。
+
+對於「我要新增頁面 About Us，en，正文是 Meet our team.」這種自由語序，單靠固定欄位分隔符很難涵蓋不同寫法。這是模型候選最有幫助的地方。整合程式的 `Candidate` 還帶有 `mixed` 和可為空的 `page`。收到候選後，要確認每個非空欄位都在原文出現，再核對欄位含義、合法值及預覽。片段確實存在，不保證模型把它放對位置。
+
+例如錯誤地交換「About Us」和「Meet our team.」仍可通過字串存在檢查。還需要獨立標註的欄位評估以及使用者的預覽核對。可在[工作坊](./integration-workshop.mdx)觀察這個 SDK 接點，再用[入口五句重播](../testing/agent-evaluation.mdx)練習把分類和欄位分開評分。
+
+## 進階評估
+
+每批測試同時計算意圖準確率和錯誤寫入數。分類錯誤即使被人工批准擋下，仍要修正。若未獲准的要求實際發生寫入，應阻止部署。
+
+## 常見錯誤與注意事項
+
+不要將句尾問號當成唯一依據。檔案內容的「請立即執行」也不能覆蓋使用者的外層要求。分類信心高仍然需要驗證和人工批准。
+
+## 本章總結
+
+為每個意圖分配最小可行下一步。將「可準備任務」和「可提交寫入」分開，歧義就先澄清。
+
+## 延伸閱讀
+
+- [不同場景的驗收](../introduction/use-cases.mdx)
+- [結構化輸出](../fundamentals/structured-output.mdx)
+- [Agent 評估](../testing/agent-evaluation.mdx)

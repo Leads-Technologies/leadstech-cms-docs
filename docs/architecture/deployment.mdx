@@ -1,0 +1,83 @@
+---
+title: "從 stdio 本機開發走向獨立部署"
+sidebar_label: "部署架構"
+description: "讀懂本地子程序和獨立 HTTP 服務的差異，規劃身份傳遞、擴容、故障隔離及回滾。"
+---
+
+import ChapterCheck from '@site/src/components/ChapterCheck';
+
+## 學習目標
+
+讀懂本地子程序和獨立 HTTP 服務的差異，規劃身份傳遞、擴容、故障隔離及回滾。
+
+<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+
+## 圖 5　部署架構
+
+圖中上半部是原始碼來源，下半部是執行單位。虛線表示發佈，實線表示執行時的通訊。四個模組可獨立運行，主機數和 Repository 數由現有環境決定。
+
+```mermaid
+flowchart TB
+  accTitle: 程式碼來源與執行單位
+  accDescr: 現有 CMS 前端和後端各自發佈。新的 cms-ai-agent Monorepo 產出可分開部署的 Agent Service 及 MCP Server，兩者以 Streamable HTTP 溝通。任務儲存和 CMS 資料庫各有負責服務。
+  subgraph Source["原始碼"]
+    RF["cms-frontend"]
+    RA["cms-ai-agent Monorepo"]
+    RB["cms-backend"]
+  end
+  subgraph Run["獨立建置及部署的執行單位"]
+    F["CMS Frontend"]
+    A["AI Agent Service"]
+    M["CMS MCP Server"]
+    B["CMS Backend"]
+    F <-->|"REST / SSE"| A
+    A <-->|"MCP Streamable HTTP"| M
+    M <-->|"REST"| B
+  end
+  RF -.-> F
+  RA -.-> A
+  RA -.-> M
+  RB -.-> B
+  A <-->|"授權的模型與檢索請求"| L["LLM / Knowledge Base"]
+  A <-->|"任務和批准"| S[("Task Store")]
+  B <--> D[("CMS Database")]
+```
+
+## 本地開發先減少變數
+
+在開發機上，Agent Service 內的 MCP Client 啟動一個 stdio 子程序，連到測試用 CMS API。只向子程序注入這次測試需要的最小環境，不把模型 API key 一併傳入。標準輸出保留給 JSON-RPC。除錯訊息走 stderr。
+
+使用 stdio 時沒有獨立 HTTP 服務需要公開。代價是 Client 的程序管理會影響 Server 壽命，多個開發者也不能直接共用該程序。
+
+## 甚麼時候值得拆開部署？
+
+| 訊號 | 可採取的改變 | 成本或驗收條件 |
+| --- | --- | --- |
+| 多個服務都需同一組工具 | 改用私有 Streamable HTTP 端點 | 核對 Client 身份、Token 受眾、Origin 和權限 |
+| 批次工作會跨服務重啟 | 持久化任務及逐筆結果，使用工作租約 | 租約過期時重新核對未確定結果 |
+| SSE 經反向代理後延遲 | 驗證事件緩衝、閒置逾時與斷線恢復 | 在實際代理環境測試一個長任務 |
+| 工具層需要獨立修補 | 分離映像、健康檢查與版本發佈 | 跑新舊 Client 的合約測試 |
+
+## 上線與回滾演練
+
+先部署相容的 Backend 接口，接著是 Server 和 Agent Service，最後只向測試站點開啟入口。發現重複建立時，先關閉新增批准和新派工，保留讀取結果的通道。對照每個進行中項目的紀錄，處理未知狀態後再決定回滾哪個版本。
+
+回滾程式不會自動刪除草稿。若需要補償，必須依公司審批和內容生命週期另行處理。
+
+## 常見錯誤與注意事項
+
+不要因為服務只在內網就跳過驗證。也不要讓不同副本各自把批准存在記憶體中，否則使用者在另一個副本確認時會失去原版本。靜態 Docusaurus 教材本身也需放在受限入口之後。
+
+## 章末自測
+
+<ChapterCheck />
+
+## 本章總結
+
+本機先用 stdio 驗證連接，分散部署再評估 Streamable HTTP。獨立發佈的前提是穩定的合約、身份與可恢復的狀態。
+
+## 延伸閱讀
+
+- [MCP Transport 規格](https://modelcontextprotocol.io/specification/latest/basic/transports)
+- [MCP SDK 的 HTTP 部署](https://ts.sdk.modelcontextprotocol.io/v2/serving/http.html)
+- [正式環境驗收](../roadmap/phase-6-production-readiness.mdx)

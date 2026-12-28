@@ -1,0 +1,205 @@
+---
+title: "端到端工作坊｜用 TypeScript 跑通問答和十頁建稿"
+sidebar_label: "端到端工作坊"
+description: "下載一份可運行的專案，從一個 REST 入口走到有來源的問答，或經人工批准、真實 MCP stdio 及本機 CMS API 建立一至十份草稿。"
+---
+
+## 學習目標
+
+從空目錄安裝練習專案，追蹤一則訊息如何走到兩個不同的結果。完成後，你應能更換手冊、定位模型接點、解釋一次批准為何可安全地產生十次單頁呼叫，並在回應遺失時找到原操作紀錄。
+
+<div className="scope-note">所有資料均為虛構。Node.js 練習實際執行 HTTP、MCP TypeScript SDK 和欄位檢查。CMS、身份系統及儲存均為本機替身。預設沒有外部模型請求。</div>
+
+## 1　準備可重現的本機環境
+
+[下載整合專案 cms-ai-agent.zip](/samples/cms-ai-agent.zip) 並解壓，在解出的 `cms-ai-agent` 目錄執行。使用網站原始碼的同事則進入 `examples/cms-ai-agent`。請用 Node.js 22.24.0 或經驗證的相容版本。安裝需要能存取 npm 套件，之後的預設練習只使用本機。
+
+```bash
+node --version
+npm ci
+npm run typecheck
+npm test
+npm run chat
+```
+
+`npm run chat` 同時啟動終端介面及只綁定 `127.0.0.1` 的暫時 HTTP 服務。輸入 `:quit` 離開，草稿、預覽及事件會消失。這裏的終端代替 CMS Frontend，故此能逐一觀察回應。它不會開啟網站。若只想分開測試一個固定的 About Us 範例，用 [Phase 3 的 `npm start`](../roadmap/phase-3-mcp-server.mdx)。
+
+## 2　在同一個工作階段完成三項需求
+
+按順序執行，**不要在中間重新啟動**。每次輸入後記下 `intent`、`status` 和累計 `tools`、`cmsRequests`、`commits`。三個數字分別代表嘗試呼叫工具、到達建頁 API、已提交的新草稿。正式系統在某些失敗情況下三者會不同。
+
+| 次序 | 在終端輸入 | 應看到的結果 | 累計已建頁 |
+| --- | --- | --- | --- |
+| 1 | 如何建立一個新頁面？ | `knowledge`，來源是「建立頁面」 | 0 |
+| 2 | 圖片容量上限是多少？ | `insufficient`，沒有捏造容量 | 0 |
+| 3 | 如何建頁，再幫我建一頁？ | `clarify`，要求拆開 | 0 |
+| 4 | 請建立 About Us 頁面 | `needs_input`，列出語言和內文問題 | 0 |
+| 5 | 建立一個 About Us 頁面，語言 en，內容：Meet our team. | 檢查 v1 全文，在決定提示輸入 `CANCEL` | 0 |
+| 6 | 重送第 5 步完整指令 | 核對後在決定提示輸入 `APPROVE v1`，得到 `pg-1001` | 1 |
+| 7 | `:text` | 讀取兩行指令，再批准 v1 | 3 |
+| 8 | `:excel` | 讀取第 2 至 11 行，再批准 v1 | 13 |
+| 9 | 再輸入 `:text`，再次批准 | 兩個同語言標題已存在，兩筆 `CONFLICT` | 13 |
+
+第 9 步是一份**新的任務**，模擬 CMS 依業務規則拒絕同名頁面。相反，同一筆操作在同一作用域以相同操作鍵重送時，去重機制應沿用原回執。不要把這兩件事混成一條「標題有重複就算成功」的規則。
+
+`:text` 和 `:excel` 是終端捷徑，背後用同一個 `POST /agent/messages`。它們附上「請根據附件建立頁面草稿」和練習檔。也可以輸入 `:attach fixtures/pages.txt`，接著輸入「請根據附件建立兩份草稿」。試改為「三份」，應在預覽前停下。把同一個附件搭配查詢，應只收到答案。
+
+## 圖 7　在瀏覽器追蹤四個模組
+
+完成 `npm ci` 後，可以直接用以下方式啟動另一個獨立工作階段。若正在用終端聊天，先以 `:quit` 離開。兩次啟動不共用草稿或計數。
+
+```bash
+npm run web
+```
+
+開啟終端顯示的 `http://127.0.0.1` 臨時網址，看到「本機整合工作坊」才是這個範例。教材網站的 [統一入口練習](/assistant) 只在瀏覽器模擬。**本機工作坊會將訊息和附件交給本機 Node.js**，用真實 MCP SDK 連到測試 CMS。只使用下載包內的合成資料。
+
+```mermaid
+flowchart TD
+  accTitle: 瀏覽器工作坊的 HTTP、MCP 及回執
+  accDescr: 瀏覽器經相同來源的前端服務提交訊息。Agent Service 依意圖讀手冊或回覆預覽，批准後才使用 MCP Client 連到子程序。測試 CMS 經 HTTP 收到建立要求，前端讀取任務快照。
+  UI["CMS Frontend · main.ts"] -->|"POST 訊息或決定"| Web["本機前端服務 · bridge.ts"]
+  Web -->|"HTTP 加入練習身份"| A["AI Agent Service · ingress.ts"]
+  A -->|"問題"| R["可讀手冊 · knowledge.ts"]
+  R -->|"段落與來源"| A
+  A -->|"欄位完整"| P["固定預覽 · v1"]
+  P -->|"另收明確批准並重驗權限"| C["MCP Client · execute.ts"]
+  C -->|"stdio · create_page"| M["CMS MCP Server · approved.ts"]
+  M -->|"POST /cms/pages"| B["測試 CMS Backend · training.ts"]
+  B -->|"已提交的草稿回執"| M
+  M -->|"工具結果"| C
+  C -->|"保存逐筆狀態"| A
+  A -->|"回答、預覽或任務快照"| Web
+  Web -->|"HTTP 回應"| UI
+```
+
+### 先把五句原文逐一送出
+
+第一排例句對應[統一入口的驗收表](./unified-entry.mdx)。用「多語言」、「上傳圖片」、「About Us」、「建立十頁」和「更新描述」各送一次。應分別取得兩個有來源的答案、缺欄提示、要求補交十行文件，以及更新未開放的提示。三個累計計數仍為零。
+
+若想自動比對，在同一個練習專案目錄執行 `npm run evaluate -- --suite=assistant`。這會按上表順序驗證兩則手冊摘錄、About Us 缺漏的欄位、十份草稿的筆數和更新停用狀態。預期 `complete` 為 5/5。這個命令不連接 MCP。要驗證實際寫入次數，請繼續用網頁操作或執行 `npm test`。
+
+選「建立十頁」後，按「填入 10 筆附件指令」。你可以按「選擇指令檔」試 `fixtures/pages.txt`，兩行不符合十筆要求。改選 `fixtures/products.xlsx` 後才應出現十行預覽。若要接着按下表核對累計數字，請先取消這份預覽，再按「繼續練習」。
+
+### 用一個輸入框完成驗收
+
+開啟瀏覽器開發者工具的 Network，篩選 `agent/`。頁面也可展開「檢視最後一個 HTTP 回應」。先用空白工作階段依次操作，每次選例句後都要按「送出訊息」。
+
+| 操作 | 畫面與 HTTP | 工具／建頁請求／提交累計 |
+| --- | --- | --- |
+| 查手冊，再試混合要求 | `POST /agent/messages`，第一次附來源，第二次要求拆開 | 0／0／0 |
+| 建一頁，取消本次任務 | 出現 `awaiting_approval`，取消後為 `cancelled` | 0／0／0 |
+| 繼續練習，再建一頁 | 檢查 About Us 全文，勾選並批准。`POST …/decision` 回 `202`，輪詢得到 `pg-1001` | 1／1／1 |
+| 重新整理，再按繼續練習 | 重新整理時只讀取相同 `taskId`，原 ID 可核對 | 1／1／1 |
+| 兩行文字檔，核對後批准 | `multipart/form-data` 同時提交目標和 `pages.txt` | 3／3／3 |
+| 十筆 Excel，核對後批准 | 第 2 至 11 行應分別取得 `pg-1004` 至 `pg-1013` | 13／13／13 |
+| 再送兩行文字檔並批准 | 兩個同名草稿各得到 `CONFLICT`。這是新任務，沒有新增草稿 | 15／15／13 |
+
+每次完成後按「繼續練習」才可輸入下一則訊息。樣本按鈕會從本機載入附件。要自行選檔，輸入「請根據附件建立 10 個產品頁面」，再按「選擇指令檔」並選 `fixtures/products.xlsx`。
+
+**在 Network 看不到 MCP** 是預期結果。瀏覽器只向同源服務提交訊息、決定及核對，或讀取任務。MCP 是服務端兩個程序之間的通訊。三個數字是前端服務根據本機實際事件加在回應標頭的觀察值，供單人教學。使用者能否看到成功，仍由逐筆回執決定。
+
+### 讓第八筆回執遺失
+
+按 Ctrl+C 停止服務，再執行 `npm run web -- --lost-receipt`，打開新網址，只提交一次十筆 Excel 並批准。第八筆是 Excel 第 9 行。即使測試 CMS 裏已經有十筆，畫面仍應是九筆成功、一筆待核對。重新整理後按「核對原操作」，應補回 `pg-1008`。三個計數都維持十。
+
+### 換回公司 CMS 時保留甚麼？
+
+保留訊息、預覽、批准和結果的分工。`bridge.ts` 僅是本機的同源轉接層，會附上一個固定角色的臨時練習身份，拒絕轉送任意 URL。**本機沒有使用者登入，任何能存取該服務的人都扮演同一位練習編輯**。不得公開或用作多人測試。公司版應由現有登入系統解析每位使用者身份，按站點驗權並實作[跨站請求防護](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)。網址中的任務 ID 只作查詢定位，不能作為授權依據。
+
+## 3　循着程式查出每一層的決定
+
+以下檔案都在下載包內。每一列先下中斷點，再用上一節的一條訊息觀察資料。
+
+| 檔案 | 要檢查的值 | 應該看不到的資料 |
+| --- | --- | --- |
+| `apps/cms-frontend/main.ts` 和 `bridge.ts` | 訊息表單、同源 HTTP、僅用 GET 恢復原任務 | 送到瀏覽器的 CMS Token 或工具清單 |
+| `apps/ai-agent-service/chat.ts` | 外層訊息、附件和預覽，決定另送 | CMS 管理員憑證 |
+| `apps/ai-agent-service/ingress.ts` | 認證後的擁有人、站點和權限，預覽版本及期限 | 由模型指定的身份 |
+| `packages/learning/router.ts` | 問題、意圖、是否有附件、允許的下一步 | 可直接寫入的 MCP Client |
+| `packages/learning/knowledge.ts` | 離線教學指南片段及支持的問法 | CMS 寫入能力 |
+| `packages/learning/workbook.ts` 和 `workflow.ts` | 實際行號、三欄、重複和數量 | 由 LLM 重新生成的十行資料 |
+| `apps/ai-agent-service/execute.ts` | 已批准的固定資料、唯一工具及逐筆結果 | 新的模型指令 |
+| `apps/cms-mcp-server/approved.ts` 和 `create-page.ts` | 當前項目的服務端授權、Schema 及 HTTP 回執 | 任意 SQL、使用者指定的 API URL |
+| `apps/cms-backend/training.ts` | 業務衝突、撤權、操作鍵和真實提交計數 | 依賴聊天答覆判定是否建立 |
+
+練習以同一程序託管 Agent Service 和測試 CMS 的兩組 HTTP 路由，MCP Server 經 stdio 在子程序執行。`/internal/grant` 是本機授權替身，僅對當次受限的處理程序提供當前項目的權限。它不加入工具清單。`POST /cms/pages` 是唯一的 CMS 建頁操作。接入公司系統時改用經核實的身份委派和憑證服務，不能照搬本機程序旗標或短期測試代碼。
+
+## 4　實際對帳一次
+
+先用 `:quit` 離開，再啟動故障練習。
+
+```bash
+npm run chat -- --lost-receipt
+```
+
+1. 輸入 `:excel`，核對後輸入 `APPROVE v1`。
+2. 測試 CMS 已保存第八筆，即 Excel 第 9 行，但故意回傳 HTTP 503。預期有 9 筆成功、1 筆 `unknown`，任務是 `needs_reconciliation`。
+3. 在核對提示輸入 `CHECK`。服務按原操作鍵讀取已保存回執，結果變成 10 筆成功。檢查 `tools` 和 `cmsRequests` 仍然是 10。
+4. 閱讀 `tests/ingress.test.ts`。把首筆提交後撤權的測試與上述故障對比。撤權時餘下九筆是 `NOT_SENT`，沒有送到工具。結果遺失時則可能已經寫入。
+
+測試 CMS 能以同一操作鍵查到原紀錄。若公司 Backend 沒有這項能力，請保留待核對並交給獲授權人員查證，不可用標題近似或重送冒充對帳。
+
+### 不使用金鑰也能檢查 SDK 接線
+
+在 `cms-ai-agent` 的目錄單獨跑下面這個測試。它會使用真的 Agents SDK、OpenAI Node SDK、MCP SDK 及本機 HTTP 服務。測試程式截取 OpenAI 請求並回傳事先寫好的合成回應，不會連線到模型。
+
+```bash
+node --import tsx --test tests/openai.test.ts
+```
+
+在 `tests/openai.test.ts` 找到「同一 HTTP 入口」測試，在 `apps/ai-agent-service/ingress.ts` 的 `routeMessage` 和 `execute` 前各設一個中斷點。對同一個編輯身份，應觀察到三種結果。
+
+| 操作 | 在程式中應看到甚麼 | 攔截的 OpenAI 請求累計 | MCP 工具累計 |
+| --- | --- | ---: | ---: |
+| 問「如何建立多語言頁面？」 | 分類、搜尋、選段。答案來自可讀原文 | 3 | 0 |
+| 送「我要新增頁面 About Us，en，正文是 Meet our team.」 | 固定格式解析器無法處理這種語序。合成的模型候選保留三欄，經檢查後得到待批准預覽 | 4 | 0 |
+| 另發該版本的批准 | 服務讀取固定資料，呼叫 `create_page`，核對 `pg-1001` | 4 | 1 |
+
+試將模型候選的內文改成未在原文出現的句子。現有測試會因收不到有效預覽而失敗。還原後再跑一次。這證明應用會核對候選的來源和執行條件。這些計數來自本例的程式與測試資料，並不能預測實際模型會否選對段落、理解所有語序，或每次都使用相同請求次數。
+
+## 5　選修，換成實際 OpenAI 分流和檢索
+
+這一步會向外部 API 發送資料並可能產生費用。只在獲准環境使用合成資料。預設的 `npm test` 已用攔截的回應檢驗 SDK 呼叫，無須提供金鑰。
+
+1. 下載 [OpenAI 練習包](/samples/openai-practice.zip)，在它自己的目錄執行 `npm ci`、`npm run typecheck` 和 `npm test`。依[索引教學](../rag/vector-database.mdx)設定伺服器環境。只執行一次 `npm run index-guide`，記錄新建的 Store 和 File ID。
+2. 設定 `OPENAI_API_KEY`、`OPENAI_MODEL`、`TRAINING_STORE_ID` 及 `TRAINING_FILE_ID`。模型要支援 Responses API 和 Structured Outputs。先執行 `npm run retrieve` 比對檔案、章節和五個篩選欄位。若要另試代管 File Search，另核對模型的工具支援，再執行 `npm run answer`。
+3. 回到 `cms-ai-agent` 目錄，在相同受控環境執行 `npm run chat:openai`。只重做前述合成案例。先確認查詢能核對原文，再嘗試一句非固定格式的指令，例如「我要新增頁面 About Us，en，正文是 Meet our team.」。欄位不準確就取消。
+4. 比較 `apps/ai-agent-service/openai.ts` 和 `tests/openai.test.ts`。單一 Agent 只提議意圖和單頁欄位，沒有寫入工具。外層原文及有無附件可送給模型，附件內容留在解析器。服務只接納原文明示的非空候選值，後續仍要人工覆核。
+5. 問答分支用 `vectorStores.search` 先取候選，驗證 File ID、標籤及可讀權，再讓模型挑出支持問題的片段編號。畫面只展示命中且可對照的原文。這是保守的摘錄式回答。若需綜合多個章節，加入逐項主張與來源核對，另做離線評估。
+6. 測試後按公司程序清理不再使用的測試 Store 和原始 File。停用追蹤或 `store: false` 不會移除這些上傳資源。
+
+**為甚麼工作坊另做直接檢索？** [File Search 練習](../rag/rag-workflow.mdx)示範在已隔離資料集內快速完成檢索和作答。這裏需要在片段送入回答模型前重新核權，所以服務接管候選檢查。兩種方法共用同一份手冊，單次回答只走一條路徑。
+
+## 6　交給同事獨立重做
+
+交換角色，一位同事只提供輸入，另一位不得先讀預期答案。記錄每題的意圖、可見來源、工具次數、提交數及回執。再用 `fixtures/intents.json` 對照。可在此目錄執行 `npm run evaluate` [逐題檢視結果](../testing/agent-evaluation.mdx)。這 40 條是固定規則的回歸案例，不能當成真實模型或獨立保留集的分數。
+
+| 自行修改的部分 | 通過條件 |
+| --- | --- |
+| 手冊加入一節獲准的合成內容 | 離線更新 `knowledge.ts` 的片段及問法。連網版另更新可信目錄及重建索引。撤權後看不到片段 |
+| 同一問題改成教學、命令、否定和混合句 | 路由合理，批准前工具呼叫及提交數均為 0 |
+| 附件第二行缺少語言 | 顯示正確行號並整批停下。修正後重新預覽 |
+| 兩個分頁同時批准同一版本 | 只有一次取得執行權，另一個收到 `409`，不可重送 |
+| 公司沙箱替換測試 API | 最小權限的身份只建立一份未發佈草稿，以權威回執及後台紀錄交叉確認 |
+
+最後一項需要公司提供實際接口、測試站和權限。優先讓一份草稿完整走過真實授權和對帳，再把每批上限由一逐步提高。這個範例沒有持久佇列、跨實例交易、完整登入、惡意檔案隔離或不可變稽核紀錄。請先完成[正式環境檢查](../roadmap/phase-6-production-readiness.mdx)。
+
+## 常見錯誤與注意事項
+
+- 網站根目錄的 `npm start` 啟動文件站。教學包內的 `npm start` 只跑固定單頁，`npm run chat` 和 `npm run web` 分別啟動終端和瀏覽器整合練習。
+- 每份新提案都用新的 taskId 和 v1。要改稿時在決定提示取消，再完整提交。瀏覽器模擬器另示範同一任務升版。
+- 接受任務時顯示 `running`，成功以 `succeeded` 和逐行頁面 ID 為準。看到模型回覆「已建立」沒有證明力。
+- 選段 ID 有效只能證明原文存在。仍要人工評估問題與原文的關聯，尤其是相近的角色和站點設定。
+
+## 本章總結
+
+從一條訊息追蹤至證據或回執，驗證誰有權讓流程繼續。能在各層分辨分類錯誤、權限問題、欄位不全、提交失敗及回應遺失，便能按接口逐步替換本機服務。
+
+## 延伸閱讀
+
+- [批量建立頁面實戰](./bulk-page-creation.mdx)
+- [RAG 評估](../testing/rag-evaluation.mdx)
+- [OpenAI Agents SDK 的模型設定](https://openai.github.io/openai-agents-js/guides/models/)
+- [OpenAI Retrieval](https://developers.openai.com/api/docs/guides/retrieval)
+- [MCP TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)

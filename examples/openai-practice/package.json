@@ -1,0 +1,30 @@
+{
+  "name": "cms-openai-practice",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "test": "node --import tsx --test contract.test.mjs",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target ES2023 --module NodeNext prompt.ts extract.ts function.ts draft-agent.ts index-guide.ts retrieve.ts answer.ts",
+    "prompt": "tsx prompt.ts",
+    "extract": "tsx extract.ts",
+    "function": "tsx function.ts",
+    "agent": "tsx draft-agent.ts",
+    "index-guide": "tsx index-guide.ts",
+    "retrieve": "tsx retrieve.ts",
+    "answer": "tsx answer.ts"
+  },
+  "dependencies": {
+    "@openai/agents": "0.25.0",
+    "openai": "7.82.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

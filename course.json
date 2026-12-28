@@ -1,0 +1,130 @@
+[
+  {
+    "name": "專案導讀",
+    "en": "Introduction",
+    "docs": [
+      "introduction/overview",
+      "introduction/project-background",
+      "introduction/use-cases",
+      "introduction/learning-roadmap"
+    ]
+  },
+  {
+    "name": "AI Agent 基礎",
+    "en": "AI Agent Fundamentals",
+    "docs": [
+      "fundamentals/what-is-ai-agent",
+      "fundamentals/llm-and-prompt",
+      "fundamentals/context-management",
+      "fundamentals/function-calling",
+      "fundamentals/structured-output",
+      "fundamentals/agent-loop"
+    ]
+  },
+  {
+    "name": "系統架構",
+    "en": "System Architecture",
+    "docs": [
+      "architecture/overview",
+      "architecture/cms-frontend",
+      "architecture/ai-agent-service",
+      "architecture/cms-mcp-server",
+      "architecture/cms-backend",
+      "architecture/component-communication",
+      "architecture/project-structure",
+      "architecture/deployment"
+    ]
+  },
+  {
+    "name": "技術選型",
+    "en": "Technology Stack",
+    "docs": [
+      "technology/overview",
+      "technology/typescript-vs-python-vs-java",
+      "technology/choosing-agent-framework",
+      "technology/openai-agents-sdk",
+      "technology/mcp-sdk",
+      "technology/rag-tools"
+    ]
+  },
+  {
+    "name": "RAG 知識檢索",
+    "en": "RAG Development",
+    "docs": [
+      "rag/what-is-rag",
+      "rag/document-processing",
+      "rag/chunking-and-embedding",
+      "rag/vector-database",
+      "rag/retrieval-and-search",
+      "rag/rag-workflow",
+      "rag/rag-security"
+    ]
+  },
+  {
+    "name": "MCP 工具開發",
+    "en": "MCP Development",
+    "docs": [
+      "mcp/what-is-mcp",
+      "mcp/mcp-architecture",
+      "mcp/mcp-client",
+      "mcp/mcp-server",
+      "mcp/mcp-tools",
+      "mcp/mcp-transport",
+      "mcp/cms-mcp-implementation"
+    ]
+  },
+  {
+    "name": "Agent 工作流程",
+    "en": "Agent Workflow",
+    "docs": [
+      "workflow/overview",
+      "workflow/intent-classification",
+      "workflow/unified-entry",
+      "workflow/task-planning",
+      "workflow/state-management",
+      "workflow/human-approval",
+      "workflow/error-handling",
+      "workflow/integration-workshop",
+      "workflow/bulk-page-creation"
+    ]
+  },
+  {
+    "name": "安全與測試",
+    "en": "Security & Testing",
+    "docs": [
+      "security/authentication",
+      "security/authorization",
+      "security/tenant-isolation",
+      "security/prompt-injection",
+      "security/tool-permissions",
+      "security/human-approval",
+      "testing/agent-testing",
+      "testing/rag-evaluation",
+      "testing/agent-evaluation",
+      "testing/tracing-and-monitoring"
+    ]
+  },
+  {
+    "name": "開發路線圖",
+    "en": "Implementation Roadmap",
+    "docs": [
+      "roadmap/overall-plan",
+      "roadmap/phase-1-basic-agent",
+      "roadmap/phase-2-rag-chatbot",
+      "roadmap/phase-3-mcp-server",
+      "roadmap/phase-4-first-agent-action",
+      "roadmap/phase-5-bulk-page-creation",
+      "roadmap/phase-6-production-readiness"
+    ]
+  },
+  {
+    "name": "詞彙與參考",
+    "en": "Glossary & References",
+    "docs": [
+      "glossary/ai-agent-terms",
+      "glossary/technical-comparison",
+      "references/official-documentation",
+      "faq/common-questions"
+    ]
+  }
+]
