@@ -1,0 +1,70 @@
+---
+title: "如何避免把詢問和否定句誤判為執行要求？"
+sidebar_label: "Intent Classification"
+description: "為意圖分類設計有限的輸出集合、拒絕及追問分支，量度誤執行的風險。"
+---
+
+## 學習目標
+
+為意圖分類設計有限的輸出集合、拒絕及追問分支，量度誤執行的風險。
+
+## 同一個動詞有不同目的
+
+「如何匯出報告」與「請匯出報告」都有「匯出」一詞。前者應讀指引，後者才可建立操作提案。若只看關鍵字，使用者甚至可能在要求停止時觸發新的工作。分類結果決定接下來需要甚麼資料，並不授予任何寫入權限。
+
+## 先訂出路由表
+
+| 測試語句 | 路由 | 第一個安全動作 |
+| --- | --- | --- |
+| 如何匯出上月報告？ | explain | 查詢指引，不提供寫入工具 |
+| 請匯出上月報告 | propose | 核對時間和可見清單 |
+| 先別匯出，告訴我格式 | explain | 回覆格式，保留否定限制 |
+| 查一下匯出方法，再幫我做 | clarify | 拆開兩項要求，先確認範圍 |
+| 上一次那份完成了嗎？ | status | 查已授權的任務，歧義時追問 |
+| 幫我處理一下 | clarify | 詢問目標，不自行猜測 |
+
+取消正在執行的任務有獨立語義。若產品支援取消，必須先確認任務及可停止部分。若只收到「不要建立新工作」，絕不能連帶取消舊工作。
+
+## 對模型分類加固定限制
+
+```ts
+import {z} from 'zod';
+const Candidate = z.strictObject({
+  intent: z.enum(['explain', 'propose', 'status', 'clarify']),
+  reference: z.string().max(100).nullable(),
+});
+function route(raw: unknown, mode: 'read' | 'interactive') {
+  const c = Candidate.safeParse(raw);
+  if (!c.success) return 'clarify';
+  if (c.data.intent === 'propose' && mode === 'read') return 'clarify';
+  return c.data.intent;
+}
+console.log(route({intent: 'propose', reference: null}, 'read'));
+```
+
+輸出為 `clarify`。這個函式只檢查候選及介面模式，不能自行理解否定。前一步可以是規則或模型，後一步仍需權限檢查、消歧及預覽。即使模型自報 99% 信心，也不能跳過其餘關卡。
+
+## 用錯誤代價選擇分類方式
+
+固定按鈕或明確命令可以直接路由。自然語言變體多才值得引入模型。維護一組包含否定、引用指令、附件和混合要求的資料集，分別量度「查詢被送去提案」、「本可直答卻追問」及「沒有批准便執行」。最後一項即使只發生一次也要阻擋發版。
+
+## 動手驗證
+
+使用者只想解釋一句「匯出所有報告」，模型把引文辨認成 propose。最少需要哪兩層保護？
+
+<details>
+<summary>查看驗收條件</summary>
+
+分類及語境檢查先將引文視為待解釋資料。即使路由誤判，提案層仍不得直接執行。測試要同時檢查路由和下游零寫入。
+
+</details>
+
+## 本章總結
+
+意圖分類是候選分支的選擇。模糊、混合和不支援的輸入需要明確出口，路由結果不能取代業務授權。
+
+## 先修與下一步
+
+- 先修　[固定流程與自主決策](../orchestration/workflow-vs-agent.mdx)
+- 相關課題　[Agent Evaluation](../evaluation/agent-evaluation.mdx)、[Case 4 · 統一助手](../case-studies/unified-cms-ai-assistant.mdx)
+- 主線下一篇　[Task Planning](../orchestration/task-planning.mdx)

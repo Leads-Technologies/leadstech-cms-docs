@@ -24,7 +24,7 @@ function Terminal({x, y, label, Icon}: {x: number; y: number; label: string; Ico
 }
 
 export default function AgentDiagram() {
-  return <svg className="agent-figure" viewBox="0 0 600 410" role="img" aria-label="AI Agent 整合 LLM、RAG、MCP 和 CMS">
+  return <svg className="agent-figure" viewBox="0 0 600 410" role="img" aria-label="Agent Runtime 連接 LLM、檢索、狀態與工具">
     <defs>
       <linearGradient id="whiteFace" x2=".8" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#effbf9"/></linearGradient>
       <linearGradient id="whiteEdge"><stop stopColor="#d4ede9"/><stop offset=".47" stopColor="#c6e5e1"/><stop offset=".53" stopColor="#a3d0cb"/><stop offset="1" stopColor="#e6faf5"/></linearGradient>
@@ -67,8 +67,8 @@ export default function AgentDiagram() {
     <path fill="#b5ffea" d="M326 102q2 11 15 12-13 1-15 12-2-11-15-12 13-1 15-12ZM268 142q1 6 9 7-8 1-9 7-1-6-9-7 8-1 9-7Z"/>
     <Terminal x={80} y={100} label="LLM" Icon={BrainCircuit}/>
     <Terminal x={520} y={100} label="RAG" Icon={Database}/>
-    <Terminal x={68} y={257} label="CMS" Icon={PanelsTopLeft}/>
-    <Terminal x={532} y={257} label="MCP" Icon={Braces}/>
+    <Terminal x={68} y={257} label="STATE" Icon={PanelsTopLeft}/>
+    <Terminal x={532} y={257} label="TOOLS" Icon={Braces}/>
     <g stroke="#3bbda2" strokeWidth="1.7" opacity=".7">
       {[[256,49],[375,365],[486,186],[119,353],[131,172],[562,55]].map(([x,y])=><path key={x} d={`M${x-4} ${y}h8m-4-4v8`}/>)}
     </g>

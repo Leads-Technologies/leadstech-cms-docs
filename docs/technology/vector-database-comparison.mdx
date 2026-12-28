@@ -1,0 +1,59 @@
+---
+title: "從精確掃描、pgvector 到專用 Vector Database"
+sidebar_label: "Vector Database 比較"
+description: "用向量容量、篩選後的召回、查詢尾端延遲及復原時間比較三類儲存方案。"
+---
+
+## 學習目標
+
+用向量容量、篩選後的召回、查詢尾端延遲及復原時間比較三類儲存方案。
+
+## 向量數量只能回答部分問題
+
+假設有一百萬段文件，各用 768 維 Float32 向量。原始值需 `1,000,000 × 768 × 4 = 3,072,000,000` bytes，約 2.86 GiB。這還沒有計入識別碼、原文、索引、備份、複本和重建時的第二套版本。即使原始向量能放入記憶體，也要量度掃描時的記憶體頻寬和並發延遲。
+
+## 三個候選如何改變操作成本
+
+| 候選 | 適合先驗證 | 主要代價 |
+| --- | --- | --- |
+| 記憶體精確掃描 | 小型、可重建、低流量語料，或作為近似搜尋的對照 | 每次查詢與資料量和維度成正比，需自行處理資料更新與載入 |
+| PostgreSQL 加 [pgvector](https://github.com/pgvector/pgvector) | 已有 Postgres、需要關聯條件及交易邊界的服務 | 查詢與交易共用資源，要調整查詢計劃、索引及更新負載 |
+| 專用向量服務，例如 [Qdrant](https://qdrant.tech/documentation/manage-data/indexing/) | 檢索負載需獨立擴展、需要向量和欄位索引調校 | 需同步主資料、管理分片與備援，跨系統更新有可見延遲 |
+
+查核版本時，[pgvector 發行紀錄](https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md)列 1.0.0 為已發行版本，官方安裝指引要求 Postgres 15 或以上。若現有代管資料庫只提供舊擴充版本，先驗證實際可用的功能。Qdrant 的對照版本為 [1.21.0](https://github.com/qdrant/qdrant/releases/tag/v1.21.0)。這些是文件比較，並無預設哪一套效能較高。
+
+## 設計一組不會誤導的基準
+
+1. 準備至少兩個不同大小的租戶，為每題固定查詢向量、資料版本和可讀集合。用精確搜尋先算出可見的 Top 10。
+2. 對每個候選依次測無篩選、50% 可見、1% 可見及沒有可見資料。記錄回傳筆數、未授權命中、近似召回和 p95。不能拿全域前十名當窄範圍查詢的真值。
+3. 逐步加入寫入、刪除與重建。量度查詢延遲、資源佔用及新舊版本重疊時的容量。保留調參前後的 Recall 曲線。
+4. 做一次從備份恢復或由原始資料完整重建。驗證恢復版本、撤權紀錄和可用時間。
+
+例如可讀集合只有三段，精確結果為 A、B、C。近似索引返回 A、B，則對精確集合的 Recall 是 2/3。這個比率量度近似索引相對精確搜尋的損失。若 A、B 本身與問題無關，仍要另用人工相關性標籤量度 RAG 品質。
+
+## 判斷何時拆出服務
+
+如果加一個合適的 metadata 索引已能滿足高選擇性篩選，未必需要新服務。如果重建向量時交易延遲持續超標，即使查詢本身很快，也應比較資源隔離或獨立部署。切換時用相同授權條件雙讀比對，再切流量。
+
+## 動手驗證
+
+專用服務查詢快一倍，但從主資料同步撤權要 30 秒。甚麼情況下可以繼續評估？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先證明在同步延遲期間，權威政策能在候選外洩、進入模型及回覆之前生效。若無法做到，該方案不合格。能做到時，把重驗花費也算入延遲比較。
+
+</details>
+
+## 本章總結
+
+向量儲存的選擇取決於可見集合、更新行為及維運邊界。基準應包含最難的授權和復原情境。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Managed 或 Self-managed RAG](../technology/rag-solution-comparison.mdx)
+- 相關課題　[Vector Database](../rag/vector-database.mdx)、[Semantic Search](../rag/semantic-search.mdx)、[RAG 指標與引用驗收](../evaluation/rag-evaluation.mdx)
+- 主線下一篇　[Function、REST 或 MCP](../technology/tool-integration-comparison.mdx)

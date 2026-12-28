@@ -1,0 +1,66 @@
+---
+title: "如何從一個任務追到慢在哪一次工具呼叫？"
+sidebar_label: "Tracing"
+description: "以 Trace、Span 和關聯識別還原跨服務時序，辨認重試、並行及跨日工作的不同追蹤方式。"
+---
+
+## 學習目標
+
+以 Trace、Span 和關聯識別還原跨服務時序，辨認重試、並行及跨日工作的不同追蹤方式。
+
+## 一條日誌只能看見一個位置
+
+使用者等候了兩秒，模型紀錄只有 500 毫秒，工具紀錄也只有 500 毫秒。其餘時間可能在排隊、授權、網絡或重試。Distributed Tracing 將一次工作中的操作記為有開始和結束時間的 Span，並用 Trace ID、父子關係或連結描述操作之間的因果。
+
+## 讀取一段時序
+
+以下為示意記錄，時間以入口接收後的毫秒表示。兩次工具嘗試屬於同一個有界讀取。
+
+```text
+request                 0 ─────────────────────────── 2000
+  queue                 0 ── 180
+  intent                    180 ────── 680
+  lookup                               680 ───────── 1850
+    attempt 1                          680 ── 980    timeout
+    backoff                                  980 ─ 1350
+    attempt 2                                     1350 ─ 1850
+  render                                                1850 ─ 2000
+```
+
+只看成功的第二次讀取會漏掉第一次逾時和 370 毫秒退避。父 Span `lookup` 已包含兩次嘗試及等待，不能把父子耗時全部相加。加速策略可能是先減少首輪逾時，而非更換模型。
+
+## 讓關聯可以跨系統
+
+| 識別 | 用途 | 生命週期 |
+| --- | --- | --- |
+| Trace ID | 找到一次相關分佈式呼叫 | 一段請求或工作 |
+| Span ID | 定位其中一個操作 | 一段有起訖的處理 |
+| Task ID | 恢復業務工作及不同時間的請求 | 整個任務 |
+| Operation Key | 查核同一個業務效果 | 下游承諾的去重窗口 |
+
+使用標準 Instrumentation 在 HTTP 和訊息邊界傳遞合適的追蹤 Context。長時間等待批准時可以結束原請求的 Trace。批准與恢復另開追蹤，透過受控任務參照及 Span Link 連回來源。外部收到的 Trace ID 不能決定身份或租戶。
+
+高流量下需要抽樣及限制欄位，避免在 Span 記下 Prompt 或秘密。抽樣可能丟失部分工作，另以完整指標和業務稽核補足。參閱 [OpenTelemetry Traces](https://opentelemetry.io/docs/concepts/signals/traces/)。
+
+## 動手驗證
+
+兩個各 500 毫秒的子操作完全重疊，父操作共 600 毫秒。能否說使用者等了一秒？
+
+<details>
+<summary>查看驗收條件</summary>
+
+不能。兩個子操作的資源使用量可分別計算，牆鐘延遲由實際重疊和關鍵路徑決定。此段父操作的耗時為 600 毫秒。
+
+</details>
+
+## 本章總結
+
+Trace 連起步驟，Span 曝露等待與執行。依時間軸尋找關鍵路徑，再用業務識別查核最後效果。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Logging](../observability/logging.mdx)
+- 相關課題　[Logging](../observability/logging.mdx)、[Latency Monitoring](../observability/latency-monitoring.mdx)、[Communication Patterns](../architecture/communication-patterns.mdx)
+- 主線下一篇　[Metrics](../observability/metrics.mdx)

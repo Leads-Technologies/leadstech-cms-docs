@@ -1,6 +1,6 @@
-# CMS AI Agent 整合練習
+# Part 08　從一次 LLM 請求到統一 CMS 助手
 
-在同一個入口提問或要求建立草稿。這是獨立的 TypeScript 教學專案，只使用虛構租戶 demo、站點 training 和暫時資料。預設不會送出外部 API 請求，也不會接觸公司 CMS。可選終端或附帶的 CMS Frontend。
+五個案例共用一個 TypeScript 專案。Case 0 沒有 CMS 依賴。Case 1 至 4 的手冊、API 路徑、欄位、身份、權限和限制均為教學設計，租戶 `demo` 和站點 `training` 完全虛構。預設不會送出外部 API 請求。可選終端或附帶的 CMS Frontend。
 
 ## 安裝與啟動
 
@@ -10,11 +10,64 @@
 npm ci
 npm run typecheck
 npm test
-npm run evaluate
-npm run chat
+npm run case:0
 ```
 
-`npm run chat` 啟動一個本機 HTTP 服務。編輯身份由演練程序供應，分類器從外層訊息選擇流程。預設利用固定規則和 `fixtures/editor-guide.md` 的原文重現問答。MCP Client、stdio Server 和本機 CMS HTTP 呼叫都會真正執行。`:quit` 離開，所有測試資料同時清除。
+沒有 `.env` 的提示可略過。預設模式用官方 SDK 和合成 HTTP 回應測試介面，不能用來評估真實模型。下列每一行各自啟動一個練習。
+
+| 進度與命令 | 操作及驗收 |
+| --- | --- |
+| 0　`npm run case:0` | 從三則訊息抽取 `index-guide`、`failed` 及 12 秒。加 `-- --busy` 模擬 HTTP 429，預期 `RATE_LIMIT` 並傳回非零狀態 |
+| 1　`npm run case:1 -- "How to configure a multilingual page?"` | 四段八維向量，引用第 9 行「新增語言版本」。`npm run case:1 -- --evaluate` 預期 Hit@1 與正確引用各 5/5、合理拒答 2/2。單題另試 `--denied` |
+| 2　`npm run case:2` | 為預設的英文 About Us 補上 `Meet our team.`，核對後輸入 `APPROVE v1`。兩輪 Function Calling 經直接 HTTP 建立 `pg-1001` |
+| 3　`npm run case:3` | 讀入十筆 Excel，核對全文後輸入 `APPROVE v1`。也可以加 `-- --text` 換成兩筆文字檔 |
+| 4　`npm run case:4` | 同一個問題入口測試查詢、補充、單頁、批次。輸入 `:metrics` 查看事件和批准至完成的毫秒數，`:quit` 離開 |
+
+`apps/cases` 提供前三例及 SDK 設定。Case 3 和 4 共用 `apps/ai-agent-service/chat.ts`，`npm run chat` 是 Case 4 的別名。兩者啟動本機 HTTP 服務，編輯身份由演練程序供應。MCP Client、stdio Server 和本機 HTTP 呼叫均實際執行。草稿只保留至服務關閉。
+
+## 架構導讀　兩條路徑和七組實測
+
+`npm run web` 啟動瀏覽器入口和本機 HTTP 服務。CMS Frontend 先經同源 Bridge，由 AI Agent Service 驗身份。新訊息進入 Intent Classification，補答由 Conversation 驗證，任務決定另交給 Workflow。這三種請求共用同一個服務入口。
+
+```text
+CMS Frontend → Web Bridge → AI Agent Service
+  新訊息 → Intent Classification → Router
+    查詢 → RAG → 可讀手冊 → 原文與來源
+    建立 → 單頁欄位或附件驗證 → Task Store → 預覽
+    不明或未開放 → 澄清或停止
+  補答 → Conversation → 重新驗證草稿 → 預覽
+  批准 → 驗權及版本 → MCP Client → stdio → MCP Server
+    → 取得單筆授權 → HTTP → CMS Backend → 草稿與操作回執
+    → 工具結果 → Client 驗證 → 任務快照 → 前端輪詢
+```
+
+Bridge 和 Agent 入口分別使用不同的本機連接埠。Agent 與 CMS Backend 共用第二個連接埠，位於同一個 Node.js 主程序。每份獲批任務有一個 MCP Server 子程序。Case 2 先直接使用 HTTP，Case 3、4 才引入 MCP。CLI 直接連到 Agent 入口。
+
+```bash
+npm run trace -- read single bulk
+npm run trace -- mixed cancel lost conflict
+```
+
+`apps/cases/trace.ts` 以 HTTP 對本機 Bridge 送出固定練習資料和測試決定。每個情境有獨立服務。未指定參數時依序跑七個情境。`discoveries` 是驗證通過的工具清單次數，`tools` 為工具呼叫，`requests` 只計建頁請求，`commits` 為後端提交筆數。HTTP 202 時工作已受理，該列不記錄變動中的數字。
+
+| 情境 | 結果 | 最終四項累計 |
+| --- | --- | --- |
+| `read`、`mixed`、`cancel` | 引用手冊、混合目標先澄清、預覽後取消 | 0、0、0、0 |
+| `single` | 補答後批准一頁 | 1、1、1、1 |
+| `bulk`、`lost` | 十頁全部成功，後者需要核對已提交的第 9 行 | 1、10、10、10 |
+| `conflict` | 兩份任務各批准一次，第二份同名草稿衝突 | 2、2、2、1 |
+
+`npm test` 會逐步比對網站取用的 `fixtures/architecture.json`。若修改流程，可執行 `npm run --silent trace -- --json > current-trace.json`，核對差異後再更新教學紀錄。只保留合成訊息、結果摘要和計數。
+
+## Case 3　故障演練與跨程序核對
+
+逐次開新程序，用同一份 Excel 及 `APPROVE v1` 驗證。
+
+- `npm run case:3 -- --conflict` 令第 5 行衝突，十次呼叫只提交九筆。
+- `npm run case:3 -- --lost-receipt` 令第 9 行已提交但回執遺失。輸入 `CHECK` 後核對到十筆，沒有再提交。
+- `npm run case:3 -- --lost-receipt --checkpoint` 在批准後建立單批的 `.lab-data/識別碼.sqlite`。複製終端列出的 `npm run case:3 -- --recover 識別碼`，在提示核對時按 Enter 結束，再於同一目錄執行該命令。新程序只讀取行號、操作鍵與本機模擬 CMS 的結果，缺紀錄仍為 `unknown`。Node.js 22 可能顯示 SQLite 實驗功能警告。
+
+僅使用自己建立的教學檔。完成後可移除該次 SQLite 檔。此選項不保存內文、登入資料、對話或可執行任務。正式系統需在實際資料庫原子地寫入業務資料和去重紀錄，另備可靠任務佇列及恢復權限檢查。
 
 ## 從瀏覽器走完整條路
 
@@ -28,8 +81,8 @@ npm run web
 
 1. 按「查手冊」再送出，應有可開啟的教學來源。按「混合要求」再送出，應先澄清。工具數都是零。
 2. 按「建一頁」再送出。在預覽取消，提交數維持零。按「繼續練習」再建一次，核對全文並批准，取得 `pg-1001`。重新整理後仍是同一份草稿。
-3. 分別按「兩行文字檔」和「十筆 Excel」，各自送出及批准。應有 13 次工具呼叫、13 次建頁 API 請求和 13 筆提交。再批准相同文字檔，前兩個數字變成 15，提交仍為 13。
-4. 關閉後用 `npm run web -- --lost-receipt` 重新啟動。只送十筆 Excel 並批准，預期 9 成功、1 待核對。重新整理，按「核對原操作」，應找回第 9 行的 `pg-1008`。三個數字都保持 10。
+3. 分別按「兩行文字檔」和「十筆 Excel」，各自送出及批准。清單、工具、建頁請求和提交應為 3、13、13、13。再批准相同文字檔，計數變成 4、15、15、13。
+4. 關閉後用 `npm run web -- --lost-receipt` 重新啟動。只送十筆 Excel 並批准，預期 9 成功、1 待核對。重新整理，按「核對原操作」，應找回第 9 行的 `pg-1008`。四個數字保持 1、10、10、10。
 
 `apps/cms-frontend/main.ts` 組裝 JSON 或 FormData 並以 REST 輪詢。`bridge.ts` 從本機提供網頁和範例檔，只轉送四種已定義的 Agent 請求。身份在這一層附加，不送到瀏覽器。網頁會將附件傳到本機程序。任何可存取該服務的人都代表相同的練習身份，不能套用到公司環境。網址片段只記錄臨時任務 ID，重新整理後以 GET 查該任務，絕不自動批准。若重啟後找不到任務，請使用終端顯示的新網址。
 
@@ -41,9 +94,9 @@ npm run web
 | --- | --- | --- |
 | 如何建立多語言頁面？ | RAG | `knowledge / answered`，新增語言版本 |
 | 如何上傳圖片？ | RAG | `knowledge / answered`，Media Library |
-| 幫我建立一個 About Us 頁面 | Agent + MCP | `create / needs_input`，欠缺語言和內文 |
-| 幫我建立 10 個產品頁面 | Agent + 文件解析 + MCP | `create / needs_file`，保留筆數 10 |
-| 幫我更新所有產品頁面的描述 | Agent + MCP | `update / not_enabled`，首版禁止修改既有頁面 |
+| 幫我建立一個 About Us 頁面 | 先補答，批准後才進入 MCP | `create / needs_input`，欠缺語言和內文 |
+| 幫我建立 10 個產品頁面 | 先收集附件及驗證，批准後才進入 MCP | `create / needs_file`，保留筆數 10 |
+| 幫我更新所有產品頁面的描述 | 停在能力檢查 | `update / not_enabled`，首版禁止修改既有頁面 |
 
 十筆情境可在網頁按「填入 10 筆附件指令」並選 `fixtures/products.xlsx`。終端則用 `:attach fixtures/products.xlsx`，在詢問用途時輸入「請根據附件建立 10 個產品頁面」。若只有兩行，應先要求核對。每次都要完整提交目標與附件，沒有跨訊息的隱含批准。
 
@@ -52,7 +105,7 @@ npm run web
 1. 輸入「如何建立一個新頁面？」。應見 `knowledge` 和來源，工具數維持 0。
 2. 輸入「圖片容量上限是多少？」。應見 `insufficient`，沒有虛構容量。
 3. 輸入「如何建頁，再幫我建一頁？」。應見 `clarify`，要求拆開，沒有任務。
-4. 輸入「請建立 About Us 頁面」。應見 `needs_input`。補齊資料要重送完整訊息。
+4. 輸入「請建立 About Us 頁面」。應見 `needs_input`。下一則輸入「語言 en，內容：Meet our team.」，在預覽取消。英文 `Create an English About Us page.` 已知語言，只須補充 `Content: Meet our team.`。網頁可按「補充這份草稿」。伺服器將一次性 `replyTo` 綁定原身份、租戶及站點，有效五分鐘。
 5. 輸入「建立一個 About Us 頁面，語言 en，內容：Meet our team.」。核對預覽後輸入 `CANCEL`，不寫入。
 6. 重送完整要求，在獨立的決定提示輸入 `APPROVE v1`。第一份草稿 ID 為 `pg-1001`。
 7. 輸入 `:text`，批准兩筆文字檔資料。再輸入 `:excel`，批准十筆產品。這時應累計 13 筆提交。
@@ -84,7 +137,11 @@ npm run web
 
 ## 選修連網模式
 
-此步驟會將外層訊息、查詢或獲准片段送至 OpenAI，可能產生 API 和儲存費用。先取得授權，僅用合成資料。從同一份教學站下載 `openai-practice.zip`，依該包指引使用一次 `npm run index-guide`。保留該份指南的 Store 與 File ID，切勿套用真實 CMS 索引。
+此步驟會將外層訊息、查詢或獲准片段送至 OpenAI，可能產生 API 和儲存費用。先取得授權，僅用合成資料。若尚未有本機設定，將 `.env.example` 複製為 `.env`，勿將憑證加入版本控制。
+
+Case 0、1 和 2 設定 `OPENAI_API_KEY` 和 `OPENAI_MODEL`，選用 `npm run case:0 -- --live`、`npm run case:1 -- --live` 或 `npm run case:2 -- --live`。Case 1 還需 `OPENAI_EMBEDDING_MODEL`，以同一編碼器重建索引及查詢。這三個練習毋須託管 Store。Case 2 仍只會建立本機草稿。
+
+Case 4 若選擇託管檢索，從同一份教學站下載 `openai-practice.zip`，依該包指引使用一次 `npm run index-guide`。保留該份指南的 Store 與 File ID，切勿套用真實 CMS 索引。
 
 在伺服器環境設定 `OPENAI_API_KEY`、`OPENAI_MODEL`、`TRAINING_STORE_ID`、`TRAINING_FILE_ID`，模型需支援 Responses API 和 Structured Outputs。在本目錄執行 `npm run chat:openai`。`openai.ts` 將外層訊息交給單一 Agent，沒有寫入工具。知識路徑按五個範圍欄位檢索，核對檔案、站點及手冊段落，模型選段後只回傳原文。建頁仍須明確批准，CMS 仍是本機替身。語意是否正確要另外評估。
 
@@ -94,4 +151,4 @@ npm run web
 
 不要公開本機服務、示例旗標或演練憑證。需要替換為真實登入及委派、正式資料權限和批准策略、隔離上傳、可信手冊和來源連結、持久化任務與去重交易、重啟恢復、限流和受保護的稽核紀錄。先由 CMS 團隊確認受限身份、站點、ACL、必填欄位、業務衝突、回執與查詢保證，在沙箱只試一筆。這些練習路徑和限制都不代表公司規格。
 
-參考 [MCP v2 版本選擇](https://ts.sdk.modelcontextprotocol.io/v2/protocol-versions)、[MCP Server](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-server.html)、[MCP Client](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-client.html)、[Agents SDK](https://openai.github.io/openai-agents-js/) 和 [OpenAI Retrieval](https://developers.openai.com/api/docs/guides/retrieval)。
+以下資料連結最後核實於 2026-12-29（香港時間）。參考 [MCP v2 版本選擇](https://ts.sdk.modelcontextprotocol.io/v2/protocol-versions)、[MCP Server](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-server.html)、[MCP Client](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-client.html)、[Agents SDK](https://openai.github.io/openai-agents-js/) 和 [OpenAI Retrieval](https://developers.openai.com/api/docs/guides/retrieval)。

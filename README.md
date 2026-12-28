@@ -1,193 +1,102 @@
-# CMS AI Agent Learning Center
+# AI Agent Engineering Learning Center
 
-Learn how to build AI Agents for our CMS platform.
+給熟悉 HTTP、JSON、資料庫及基本授權的軟件工程師。全課以繁體中文講解，保留英文技術術語。讀者從一次模型請求開始，學習查證答案、執行工具、保存狀態、測試故障，再根據實測結果做技術選型。
 
-[開啟教學中心](https://leads-technologies.github.io/leadstech-cms-docs/) · [統一入口練習](https://leads-technologies.github.io/leadstech-cms-docs/assistant) · [批量建頁實戰](https://leads-technologies.github.io/leadstech-cms-docs/docs/workflow/bulk-page-creation) · [Agent Framework 選型](https://leads-technologies.github.io/leadstech-cms-docs/docs/technology/choosing-agent-framework)
+[第一篇](docs/overview/what-is-ai-agent.mdx) · [完整學習路線](docs/overview/learning-roadmap.mdx) · [154 篇文章目錄](curriculum/catalog.md) · [混合型 CMS 架構導讀](docs/case-studies/hybrid-cms-agent-architecture.mdx) · [實戰程式](examples/cms-ai-agent/README.md) · [工程驗收清單](docs/references/engineering-checklists.mdx)
 
-以繁體中文撰寫的內部技術課程。10 章、68 篇 MDX、22 張 Mermaid 圖與 20 道章末情境題。第一個實戰是 **CMS Bulk Page Creation Agent**。先分辨文件問答與建頁要求，再由一份草稿逐步練習十筆 Excel 匯入、核對、批准、結果確認及故障恢復。
+## 怎樣開始
 
-這個版本可公開閱讀和下載。所有練習使用虛構資料。請勿上傳真實客戶檔案、內部手冊、個人資料或金鑰。GitHub Pages 只提供靜態網站，Node.js、MCP 和測試 CMS 在自己的電腦執行。
-
-## 啟動文件站
-
-使用 Node.js 22.24.0 與 npm，專案的 `.nvmrc` 已指定測試版本。若有 nvm，可先執行 `nvm install` 及 `nvm use`。在本目錄執行以下命令。
+使用 `.nvmrc` 所列的 Node.js 22.24.0 及 npm。若已安裝 nvm，可先執行 `nvm install` 與 `nvm use`。第一次安裝需要 npm registry 或完整快取。
 
 ```bash
 npm install
 npm run start
 ```
 
-在瀏覽器開啟 [本機首頁](http://127.0.0.1:3280/)，頁首應顯示「CMS AI Agent Learning Center」。`npm run start` 和 `npm run serve` 預設只在本機使用 3280 埠。若已開啟此站，直接使用現有網址即可。要臨時換埠，可執行 `npm run start -- --port 3282`，並按終端顯示的網址開啟。開發模式支援熱更新。文件和瀏覽器練習不需要 OpenAI 金鑰、公司帳戶或 CMS 服務。首次安裝需要 npm registry 或完整套件快取。
+開啟[本機首頁](http://127.0.0.1:3280/)。若已用 `npm run serve` 預覽建置版，可直接閱讀，或以 `npm run start -- --port 3282` 開另一個開發服務。文件站和五個實戰的預設路徑都不需要模型金鑰。
 
-| 想先完成的事 | 本機入口 |
-| --- | --- |
-| 從同一個輸入框測試手冊問答、建頁與混合意圖 | [統一入口練習](http://127.0.0.1:3280/assistant) 和 [圖 6](http://127.0.0.1:3280/docs/workflow/unified-entry) |
-| 用網頁實際透過 MCP 呼叫本機測試 CMS | [圖 7 與驗收表](http://127.0.0.1:3280/docs/workflow/integration-workshop) 和下方 `npm run web` |
-| 跑一次有預覽、批准及 MCP 呼叫的完整服務 | [TypeScript 工作坊](http://127.0.0.1:3280/docs/workflow/integration-workshop) 和 [練習包說明](examples/cms-ai-agent/README.md) |
-| 五分鐘內試一次取消與批准 | [從零開始](http://127.0.0.1:3280/docs/introduction/overview) |
-| 按團隊角色選擇閱讀次序 | [學習路線](http://127.0.0.1:3280/docs/introduction/learning-roadmap) |
-| 確認各模組責任 | [架構總覽](http://127.0.0.1:3280/docs/architecture/overview) 及 [About Us 時序圖](http://127.0.0.1:3280/docs/architecture/component-communication) |
-| 看搜尋結果、手冊來源與證據不足 | [RAG 練習](http://127.0.0.1:3280/docs/rag/rag-workflow) |
-| 從指令或 Excel 建立草稿 | [實戰教學](http://127.0.0.1:3280/docs/workflow/bulk-page-creation) 及 [模擬器](http://127.0.0.1:3280/lab) |
-| 選擇 Agent Framework | [OpenAI Agents SDK、LangChain、LangGraph 和多 Agent](http://127.0.0.1:3280/docs/technology/choosing-agent-framework) |
-| 查 SDK、協議與安全指引 | [官方參考](http://127.0.0.1:3280/docs/references/official-documentation) |
+## 主線與專題
 
-## 五句驗收
+[首頁](src/pages/index.tsx)與[側欄](sidebars.ts)共用 [course.json](course.json)。每部分先交代目標和先修，文章提供可驗收的練習及下一篇，章末有兩題情境自測。全程共 12 部分、154 篇 MDX、34 張 Mermaid 圖、24 道章末題。
 
-在「統一入口」逐句試「如何建立多語言頁面？」、「如何上傳圖片？」、「幫我建立一個 About Us 頁面」、「幫我建立 10 個產品頁面」、「幫我更新所有產品頁面的描述」。依次應取得兩份手冊答案、提示補欄、提示補十筆檔案、更新要求已識別但未開放。首次送出全部零寫入。在 `examples/cms-ai-agent` 完成 `npm ci` 後，執行 `npm run evaluate -- --suite=assistant` 可單獨比對這五句的分流、引用、欄位及筆數。詳細方法見[意圖與整合流程](docs/workflow/unified-entry.mdx)及[Framework 選型](docs/technology/choosing-agent-framework.mdx)。
+| 階段 | 依序閱讀 | 交付成果 |
+| --- | --- | --- |
+| Understand | [00 Overview](docs/overview/what-is-ai-agent.mdx) → [01 LLM 應用](docs/fundamentals/what-is-llm.mdx) → [02 工具與 Agent](docs/tool-calling/what-is-tool-calling.mdx) → [03 RAG](docs/rag/what-is-rag.mdx) → [04 工具整合與 MCP](docs/tools/overview.mdx) → [05 工作流程](docs/orchestration/overview.mdx) | 有邊界的模型請求、引用、工具回合及狀態圖 |
+| Design | [06 可靠性、安全與評估](docs/security/authentication.mdx) → [07 系統架構與設計模式](docs/architecture/overview.mdx) | [參考架構](docs/architecture/reference-architecture.mdx)、權限模型、故障測試和可觀測的驗收標準 |
+| Build | [08 架構導讀與五個實戰案例](docs/case-studies/hybrid-cms-agent-architecture.mdx) | 一套可執行的 TypeScript 專案，包含文件問答、工具、MCP 與統一助手 |
+| Decide | [09 技術選型](docs/technology/selection-overview.mdx) → [10 FAQ](docs/faq/general-concepts.mdx) → [11 詞彙與參考](docs/references/glossary.mdx) | [決策矩陣](docs/technology/decision-matrix.mdx)、42 題排障、十類術語及上線檢查 |
 
-## 本機整合實作
+只做文件問答，可從 01 走 **Knowledge Retrieval Track** 進入 03。只做業務整合，可從 02 走 **Tool Integration Track** 進入 04。RAG 與 MCP 彼此獨立，兩條專題都應按風險補上授權、評估和相關架構。完整程式集中在 Part 08。
 
-從網站根目錄另開終端，執行下列指令。Node.js 整合包與文件網站分開安裝。
+按 `⌘ K` 或 `Ctrl K` 開啟本機搜尋。可用「圖 4」、「MCP Client」、「FAQ 429」或「Glossary MRR」直接定位。已讀狀態與實戰自評分開保存在該瀏覽器，不會上傳。舊版已讀紀錄按原文主篇遷移，合併時去重，拆分時只算一次。工程上線檢查只保留當次勾選，另有[可下載的工程驗收表](static/samples/engineering-review.md)。
+
+## Part 08 實戰
+
+Case 0 沒有 CMS 業務依賴。Case 1 至 4 共用一份虛構的編輯指南與教學系統。所有 API、資料、權限、限制和回執均為示例。請只用合成資料，勿輸入客戶內容、個人資料或真實憑證。
+
+先開啟[本機架構導讀](http://127.0.0.1:3280/docs/case-studies/hybrid-cms-agent-architecture)，從前端、意圖分類和分流器追到 RAG 或 MCP，再對照授權、回執和實際程序。導讀內的七組重播取自練習包。進入練習目錄並安裝後，執行 `npm run trace` 即可在本機重新量度。
+
+在另一個終端由網站根目錄進入練習專案。下載 ZIP 的讀者直接進入解壓後的 `cms-ai-agent`。
 
 ```bash
 cd examples/cms-ai-agent
 npm ci
 npm run typecheck
 npm test
-npm run evaluate -- --suite=assistant
+npm run case:0
+```
+
+| 對應文章 | 在練習專案執行 | 如何驗收 |
+| --- | --- | --- |
+| [0 · Basic LLM Application](docs/case-studies/basic-llm-application.mdx) | `npm run case:0` | 三則對話產生建置報告。以 `-- --busy` 測試 429 |
+| [1 · CMS Documentation Q&A Agent](docs/case-studies/cms-documentation-qa-agent.mdx) | `npm run case:1 -- --evaluate` | 四段手冊、向量排名、逐字引文及七條中英文測試，包含拒答 |
+| [2 · CMS Page Creation Agent](docs/case-studies/cms-page-creation-agent.mdx) | `npm run case:2` | 為英文 About Us 補上 `Meet our team.`，批准後才呼叫本機 HTTP 服務建立一份草稿 |
+| [3 · CMS MCP Server 與批量建頁](docs/case-studies/cms-mcp-bulk-page-creation.mdx) | `npm run case:3 -- --lost-receipt` | 用[十行 Excel](static/outputs/cms-agent-lab/products.xlsx) 檢查預覽。批准後核對第 9 行，輸入 `CHECK` 找回回執，總提交數維持 10 |
+| [4 · Unified CMS AI Assistant](docs/case-studies/unified-cms-ai-assistant.mdx) | `npm run case:4` 或 `npm run web` | 先查詢手冊，再補齊單頁及預覽批量任務，分別批准。CLI 輸入 `:metrics` 核對兩份任務及 11 筆提交 |
+
+**批准是獨立的決定。** 在終端核對目前的預覽後，才於專用提示輸入 `APPROVE v1`。可輸入 `CANCEL`，在對話模式以 `:quit` 離開。`npm run evaluate -- --suite=assistant` 只重播五句核心驗收，`npm run evaluate` 重播 40 條分流標註。兩者都不寫入資料，真正的工具及回執另以整合測試驗收。
+
+### 三種執行環境
+
+- [統一入口](http://127.0.0.1:3280/assistant)和[批量模擬器](http://127.0.0.1:3280/lab)在瀏覽器處理預設問法、文字及 Excel。附件留在頁面內，重新整理清除模擬狀態。網頁上的讀權只是教學開關。
+- [主練習包](examples/cms-ai-agent/README.md)使用官方 SDK、合成模型回應、八維教學向量及記憶體索引。Case 2 實際發出本機 HTTP 請求，Case 3、4 另啟動 stdio MCP Server。`npm run web` 提供同一流程的單人本機前端。預設狀態隨程序結束消失，`--checkpoint` 只供跨程序唯讀對帳。
+- [選修練習包](examples/openai-practice/README.md)保留七份伺服器端 SDK 程式。真實 LLM、Embeddings、託管搜尋及檔案上傳可能傳出資料及產生費用。僅在獲准後依各包的 `.env.example` 設定本機環境。測試使用合成回應，沒有量度線上模型品質。
+
+## 建置與驗證
+
+以下在**網站根目錄**執行。先以 `npx playwright install chromium webkit` 安裝本機測試用瀏覽器。CI 使用 `npm ci` 鎖定依賴。
+
+```bash
+npm run typecheck
+npm test
 npm run evaluate
-npm run chat
-```
-
-先問「如何建立一個新頁面？」，再輸入「建立一個 About Us 頁面，語言 en，內容：Meet our team.」。只有在獨立的預覽決定提示才輸入 `APPROVE v1`。用 `:text` 和 `:excel` 驗證兩份指令檔，`:quit` 離開。這個目錄的 `npm run evaluate` 會用 40 條合成訊息跑實際分流，和網站根目錄用六條固定排名驗算公式的命令不同。
-
-若想用瀏覽器代替終端，先以 `:quit` 結束上述練習，留在 `examples/cms-ai-agent`，執行以下指令。
-
-```bash
-npm run web
-```
-
-開啟終端列出的臨時網址。先查手冊，再「建一頁」。核對後批准，應取得 `pg-1001`。按「繼續練習」，分別測試兩行文字檔及十筆 Excel。每次重新啟動都有獨立資料。此網頁透過同源前端服務把附件交給本機 Agent Service，真正使用 MCP SDK 及本機測試 API。只有一個固定的練習身份，沒有登入功能。請只在本機單人使用合成資料，不要公開服務。
-
-## 建置與檢查
-
-```bash
+npm run test:training -- --web
 npm run build
 npm run verify
+npm run test:e2e
 npm run serve
 ```
 
-建置輸出至 `build/`，可用靜態伺服器提供。`npm run serve` 用來在本機檢視建置版。切換使用同一連接埠的服務前，先以 Ctrl+C 關閉上一個服務。CI 可使用 `npm ci` 按根目錄 lockfile 安裝。
+- `typecheck` 與 `test` 檢查網站 TypeScript、側欄、內文順序、遷移、情境題、資料合約及示例。根目錄 `evaluate` 用[六題合成資料](static/samples/evaluation.json)驗算 Hit@3、Recall@3、MRR@3、拒答、分類及寫入次數。
+- `test:training` 重新打包，在臨時目錄解壓、安裝、檢查型別、執行測試，核對 MDX TypeScript、MCP 實驗及五個案例。`--web` 另用 Chromium 和 WebKit 操作本機網頁並驗證遺失回執。
+- `build` 產生 `build/`。`verify` 對照目錄、搜尋段落、上下篇、圖表、錨點、程式碼、下載包及舊網址。`serve` 使用 3280 埠，和 `start` 擇一。
+- `test:e2e` 在 3278 埠啟動建置版，逐篇測試桌面和手機。另可用 `npm run test:e2e -- --browser=webkit`，或用 `npm run test:e2e -- --config playwright.dev.config.ts` 在 3279 埠驗證開發模式。
+- `npm run check:references` 使用 curl 連網重查外部資料，與離線驗證分開。附加 `-- --record` 可更新[外部連結紀錄](curriculum/references-check.md)。更新教材前須閱讀官方內容，核實版本與支援範圍，另更新課文日期。
 
-| 指令 | 涵蓋範圍 |
-| --- | --- |
-| `npm run typecheck` | 文件站、外掛及根目錄測試的 TypeScript 型別 |
-| `npm test` | 課程完整性、程式片段語法、JSON Schema、模擬器、虛構手冊、建頁適配器、權限及回執 |
-| `npm run evaluate` | 以六筆合成資料驗算 Hit@3、Recall@3、MRR@3、意圖分類和寫入數。這些數值不能用作線上模型成績 |
-| `npm run examples` | 只從明列的教材、練習檔及合成手冊建立兩個下載包。啟動及建置前會自動執行 |
-| `npm run verify` | **建置後**核對搜尋索引、分頁次序、錨點、靜態檔、Mermaid SVG、語法高亮、練習包及官方參考清單。外部連結需由維護者逐一查閱 |
-| `npm run test:training` | 在臨時目錄重建兩個下載專案，執行 npm ci、型別檢查、SDK 和回歸測試、逐段檢查 MDX 的 TypeScript、重播工作坊。不會發送模型請求 |
-| `npm run test:training -- --web` | 額外用 Chromium 和 WebKit 對下載包操作同一個真實 HTTP 入口，檢查 MCP、重載、同名衝突及逾時核對 |
-| `npm run build:pages -- --test` | 在 GitHub Pages 專案路徑建置、驗證，並以 Chromium 測試同一份成品 |
-| `npm run test:e2e` | 使用 Playwright 啟動本機建置版，逐篇檢查桌面與手機版面，測試互動、真實 Excel 檔及本機 HTTP 測試服務 |
+## 維護與遷移
 
-### 瀏覽器測試
+[原有盤點](curriculum/audit.md) · [逐篇遷移](curriculum/migration.md) · [文章與新增項目](curriculum/catalog.md) · [圖表對照](curriculum/diagrams.md) · [驗收紀錄](curriculum/validation.md)
 
-首次使用時只需安裝測試要用的瀏覽器。以下在網站根目錄分別執行。開發測試啟動暫時的本機開發服務。測試完成後會關閉對應服務。
+1. 文章位於 `docs/`。先修改 [course.json](course.json) 的章節順序與分組起點，更新 MDX 的標題、側欄短名、描述、先修與下一步，並檢查[章末題庫](src/learning/checks.ts)。執行 `npm run curriculum` 重新產生目錄及遷移表。
+2. [migration.json](curriculum/migration.json) 記錄舊文主篇及其他去向。原有 68 篇中，12 個 ID 沿用，56 個轉址。正式版由 Docusaurus 產生靜態轉址，開發版由同一清單註冊路由。文章內應直接指向新 MDX。
+3. [搜尋外掛](plugins/localSearch.ts) 按需載入索引。[Mermaid 外掛](plugins/diagrams.ts) 在建置時使用[本機發行檔](vendor/README.md)產生 SVG。每幅圖置於獨立二級標題之下，提供 `accTitle`、`accDescr` 和解讀文字。只編譯已審查的 MDX。
+4. [程式碼外掛](plugins/examples.ts) 從 Part 08 的 `example` 圍欄[讀取並追蹤](plugins/example-source.cjs)對應的 TypeScript 原始檔。[打包程式](scripts/pack-example.mjs)只使用[公開檔案清單](examples/public-files.json)。修改手冊、Excel 或文字檔時要同步各包與 `static/`。`npm run examples` 重建兩份 ZIP，`start` 和 `build` 都會先執行。開發服務運行期間若只改動練習包，重新執行 `npm run examples` 同步下載檔。
+5. [官方文件](docs/references/official-documentation.mdx)和[研究論文](docs/references/research-papers.mdx)是課程外部連結的總表。Provider、SDK 和協議修訂應分別記錄，避免用套件版本推斷模型或帳戶支援。
 
-```bash
-npx playwright install chromium webkit
-npm run test:training -- --web
-npm run build
-npm run test:e2e
-npm run test:e2e -- --browser=webkit
-npm run test:e2e -- --config playwright.dev.config.ts
-```
+## 部署
 
-工作坊測試使用本機臨時連接埠。文件站的測試綁定 `127.0.0.1` 的 3278 或 3279 連接埠，預期網站位於根路徑。`test-results/` 會保留測試截圖及失敗時的追蹤檔。測試的範例資料全部為虛構內容。
+`npm run build:pages -- --test` 讀取 `package.json` 的 `homepage`，以 GitHub Pages 子路徑建置、驗證，並用 Chromium 測試同一份成品。**這條本機命令不發佈網站。** 回到根路徑時重跑 `npm run build` 和 `npm run verify`。其他靜態主機可設定 `SITE_URL` 和 `BASE_URL`，後者須以斜線起訖。主機需支援無副檔名文章及轉址目錄的 `index.html`。
 
-## 目錄
+[GitHub Actions 流程](.github/workflows/pages.yml)對送往 `main` 的 Pull Request 執行檢查。指定倉庫的 `main` 推送或手動工作流才可在 `github-pages` 環境部署。部署前確認提交仍是分支最新版本，部署後核對 `revision.txt`、首頁校驗值、深層網址及練習下載。若失敗，先查工作流日誌、Pages 來源及環境分支規則。已發佈的錯誤版本需經新提交及相同檢查回復。
 
-```text
-.
-├── .github/workflows/pages.yml       Pull Request 驗證及主分支部署
-├── course.json                      十章與閱讀順序
-├── docusaurus.config.ts             Docusaurus、導覽、佈景與嚴格連結檢查
-├── sidebars.ts                      從 course.json 建立側欄和分頁
-├── docs/                            教學 MDX
-│   ├── introduction/   fundamentals/   architecture/   technology/
-│   ├── rag/            mcp/            workflow/
-│   ├── security/       testing/        roadmap/
-│   └── glossary/       references/     faq/
-├── src/
-│   ├── pages/                       首頁、/assistant 統一入口與 /lab 模擬器
-│   ├── components/                  首頁插圖、知識練習與情境題
-│   ├── learning/                    章末題庫和重溫文章
-│   ├── lab/                         引入 Node.js 練習包共用的分流、Excel 和問答規則
-│   ├── theme/                       搜尋欄、圖表縮放和已讀進度
-│   └── css/                         全站字體與響應式樣式
-├── plugins/                         本機索引與建置期 Mermaid 渲染
-├── static/
-│   ├── outputs/cms-agent-lab/        products.xlsx 教學範本
-│   └── samples/                      手冊、預覽 Schema、評估資料及下載包
-├── examples/
-│   ├── cms-ai-agent/                 統一入口、Agent Service、MCP、合約與測試 API
-│   └── openai-practice/              七份 MDX 程式共用的鎖檔、測試及使用指引
-├── vendor/                          Mermaid 官方發行檔與授權
-├── scripts/                         打包、評估與網站驗證
-└── tests/                           unit 和 browser 測試
-```
-
-## 三種練習的界線
-
-**網站內練習**　[三欄 Excel](static/outputs/cms-agent-lab/products.xlsx) 只有一張工作表，依次為 `title`、`language`、`content`。模擬器只在瀏覽器讀取最多 10 筆純文字，拒絕公式、合併及隱藏資料。指令遵循畫面範例格式。試一次衝突，核對第 5 行需要改名，另一次逾時應核對第 9 行。重新整理會移除任務資料。知識練習採用預設問法、關鍵字和虛構手冊，沒有使用模型或真實 ACL。
-
-**MCP 程式練習**　下載包對應 [examples/cms-ai-agent](examples/cms-ai-agent/README.md)。`npm start` 先以固定 About Us 資料單獨驗證工具。`npm run chat` 和 `npm run web` 分別用終端及前端網頁從統一入口跑問答與任務兩條路徑。實際安裝的 MCP SDK v2.6.0 在主線指定 2026-07-28 修訂，使用 stdio 與本機測試 CMS。另有 Streamable HTTP 的 Fetch 邊界測試。預設分類及檢索使用固定規則。`npm run chat:openai` 和 `npm run evaluate:openai` 是另外的連網選修，請先閱讀資料與費用限制。
-
-**OpenAI 程式練習**　[使用指引](examples/openai-practice/README.md) 說明如何安裝及執行七個 TypeScript 練習。下載包由文章產生，在 `static/samples/openai-practice.zip`。只在已獲准的伺服器端環境執行。真實 API 及向量儲存可能收費，須核對資料政策、追蹤設定及清理練習資源。
-
-## 維護課程
-
-- 以 [course.json](course.json) 管理正式閱讀次序。新增文章時提供 title、sidebar_label、description、學習目標、注意事項、總結及延伸閱讀。同步調整篇數測試與 [章末題庫](src/learning/checks.ts)。
-- 本站採用 Docusaurus 3.10.2 的 docs、pages 與 classic theme。`⌘ K` 或 `Ctrl K` 開啟本機搜尋，會按需讀取文章索引。已讀進度只在同一瀏覽器的 localStorage 保留文章識別碼。
-- 可按圖號或圖名直達架構圖。試搜「圖 6」、「圖２」、「知識查詢流程」或「Knowledge Query Flow」。搜尋索引包含 Mermaid 的單行 `accTitle` 和 `accDescr`。每個二級標題下放一張圖，建置後由 `npm run verify` 核對標題與錨點。
-- 直接使用 Mermaid 程式碼圍欄。建置外掛使用 [Mermaid 13.0.0](vendor/README.md) 產生 SVG，失敗會中止建置。只允許受信任及經審查的 MDX 進入文件庫，禁止把使用者輸入交給這個建置流程。
-- 更新外部連結前逐一打開對應官方技術頁，核實內容、支援版本及套件名稱，在 [官方參考頁](docs/references/official-documentation.mdx) 更新紀錄。核對 SDK 範例後重新建置。
-- 若更改練習包的源檔，執行 `npm run examples` 重新產生下載內容。共用規則位於 `examples/cms-ai-agent/packages/learning`。修改合成檔案時同步調整練習包 `fixtures` 及 `static` 版本。修改過的 MDX 需重新建置並核對生成結果。
-
-## GitHub Pages 自動部署
-
-維護者只需更新 `main`。在 [Actions](https://github.com/Leads-Technologies/leadstech-cms-docs/actions/workflows/pages.yml) 查看進度。網站使用 [Learning Center CI/CD](.github/workflows/pages.yml) 發佈，不用自行提交 `build/`。舊的 `gh-pages` 分支保留上一次手動發佈的快照。
-
-| GitHub 事件 | 自動檢查 | 發佈條件 |
-| --- | --- | --- |
-| 向 `main` 提交或更新 Pull Request | 執行型別、單元、練習包、建置及 Chromium 測試 | 只驗證，沒有部署權限 |
-| 合併或直接推送到 `main` | 重跑同一套檢查 | 公司倉庫的最新 `main` 通過後，發佈這次測試過的 `build/` |
-| 在 Actions 選擇 Run workflow | 重新執行流程 | 選擇 `main` 可重建並發佈，其他分支只驗證 |
-
-### 部署如何運作
-
-1. **Test and build** 按 `.nvmrc` 和三份 npm lockfile 安裝相依套件，驗證兩個下載包及本機 MCP 工作坊。測試使用合成資料，不依賴公司 CMS、付費 API 或其金鑰。
-2. `npm run build:pages -- --test` 依 `package.json` 的 `homepage` 在 `/leadstech-cms-docs/` 路徑建置，檢查文章、導覽、圖表與連結。Chromium 直接測試這個版本，包含手機版面、五句分流、Excel、審批及練習包下載。
-3. **Deploy to GitHub Pages** 在 `github-pages` 環境執行。先核對提交仍是 `main` 最新版本，再發佈已測試的靜態成品。這個工作不會再安裝相依套件或執行專案程式碼。使用 GitHub 提供的短期憑證，只有此工作取得 `pages: write` 與 `id-token: write`。
-4. 發佈後核對 [線上版本](https://leads-technologies.github.io/leadstech-cms-docs/revision.txt) 和首頁 SHA-256，再請求統一入口、建頁模擬器、深層文章、兩個練習包及 Excel 範本。可以把線上版本與 `git rev-parse origin/main` 比較，先執行 `git fetch origin main` 更新本機記錄。
-
-### 本機重現 CI
-
-在原始碼根目錄執行。首次測試請安裝 Chromium。Linux 環境若缺系統相依套件，可使用 `npx playwright install --with-deps chromium`。
-
-```bash
-npm ci
-npm run typecheck
-npm test
-npm run test:training
-npx playwright install chromium
-npm run build:pages -- --test
-```
-
-`npm run build:pages` 可以只建置和驗證靜態檔案。這些本機指令均不發佈。若要回到根路徑測試，重新執行 `npm run build` 後再執行 `npm run test:e2e`。
-
-### 失敗處理與回復
-
-- **檢查失敗**　開啟失敗的步驟，按上列命令重現。修正後再提交，現有網站仍可使用。Pull Request 的結果供審查使用，是否強制阻止合併由倉庫的規則決定。
-- **發佈失敗**　在 [Pages 設定](https://github.com/Leads-Technologies/leadstech-cms-docs/settings/pages) 核對 Source 是 GitHub Actions，確認 `github-pages` 環境允許 `main`。若提交已過時，使用最新的 `main`。成品只保留一天，過期時以 Run workflow 重新建置。
-- **上線核對失敗**　新版可能已經公開。先比對 `revision.txt`、Actions 日誌及失敗的網址。要回復內容，在新分支以 `git revert` 撤回有問題的內容提交，通過檢查再合併回 `main`。流程會發佈新的回復提交，不會自動回滾。
-
-## 公司內部部署與真實 CMS 整合
-
-本機預設站點是 `http://127.0.0.1:3280`，根路徑為 `/`。正式建置時可設定 `SITE_URL` 為站點來源，以及 `BASE_URL` 為以斜線開始及結束的服務路徑。若設定子路徑，請在相同環境下執行 `npm run build` 和 `npm run verify`。靜態主機要支援將無副檔名的深層網址解析至對應的 `.html`。
-
-文件站本身沒有登入功能。若要加入只限公司查閱的材料，請另設私有原始碼倉庫與受保護的部署環境，以公司現有 SSO 或內網閘道保護整個站點，包括 HTML、搜尋索引、JavaScript、Excel 及下載包。不要將金鑰、客戶資料或未批准的內部文件放入公開倉庫或建置。
-
-接入實際 CMS 前需確認建頁 API、必填欄位、父頁與語言規則、草稿回執、身份委派、站點和租戶權限、冪等與操作查詢、手冊版本及閱讀權、檔案處理政策、模型和資料地區、監控與 Audit Log 保存政策。詳見 [Phase 6](docs/roadmap/phase-6-production-readiness.mdx)。
+文件站沒有登入功能，搜尋索引和下載物同屬靜態公開內容。接入其他企業系統前，按[工程驗收清單](docs/references/engineering-checklists.mdx)重新設計真實授權、資料生命週期、冪等與復原、成本和可觀察性。練習服務僅供本機使用。

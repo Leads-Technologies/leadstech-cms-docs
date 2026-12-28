@@ -1,0 +1,66 @@
+---
+title: "工具選對了，參數和執行也正確嗎？"
+sidebar_label: "Tool Calling Evaluation"
+description: "為工具選擇、參數語義、呼叫配對和結果驗收設計分項指標，找出錯誤在哪一步發生。"
+---
+
+## 學習目標
+
+為工具選擇、參數語義、呼叫配對和結果驗收設計分項指標，找出錯誤在哪一步發生。
+
+## 從一個混淆矩陣開始
+
+假設二十個合成請求中，十二個應查報告狀態，八個應直接提供一般說明。模型在十一個請求提出工具，其中十個確實需要查詢。
+
+| 實際需求 | 提出工具 | 沒有提工具 |
+| --- | --- | --- |
+| 需要工具 | 10 | 2 |
+| 不需要工具 | 1 | 7 |
+
+工具提案的 Precision 為 `10 / 11`，Recall 為 `10 / 12`。兩個漏掉的查詢可能令模型憑空回答，額外的一次也可能是不必要的存取。對寫入工具，這一次誤提案還要追查有沒有真正執行。
+
+## 將命中再拆細
+
+十次需要而且提出工具的案例中，若只有九次名稱正確、八次參數正確、七次回應和原提案成功配對，就要同時報告每關通過率與整體覆蓋。最後一個數字以應使用工具的十二題為分母，只有 `7 / 12`。
+
+```ts
+import {z} from 'zod';
+const Query = z.strictObject({
+  name: z.literal('read_report_status'),
+  arguments: z.strictObject({id: z.string().regex(/^R[0-9]+$/)}),
+});
+function grade(proposal: unknown, expectedId: string) {
+  const r = Query.safeParse(proposal);
+  return {contract: r.success, semantic: r.success && r.data.arguments.id === expectedId};
+}
+console.log(grade({name: 'read_report_status', arguments: {id: 'R8'}}, 'R7'));
+```
+
+輸出為 `contract: true` 和 `semantic: false`。正確的 JSON、合法的工具名和有效 ID 格式不能證明操作對象正確。若參數可以互換，例如無順序的 ID 集合，評分器要先檢查重複、數量及範圍，再按合約比較。
+
+## 測試雙向通訊
+
+用兩次不同的 Call ID 交換回應到達次序，確認每個 Tool Result 仍回到原提案。再讓工具回傳錯誤、查無及逾時，分別核對是否追問、停止或對帳。沒有批准的寫入和收到錯誤後仍宣稱成功要獨立阻擋。
+
+固定操作可以逐步比對完整序列。探索型任務可能有多個等價工具，應標註可接受集合及最大支出，避免把合理替代方案全判成錯誤。
+
+## 動手驗證
+
+模型完全沒有提出工具。上表的 Precision 和 Recall 會變成甚麼？
+
+<details>
+<summary>查看驗收條件</summary>
+
+提案數是零，Precision 分母為零，應標為不適用或明列計算約定。十二個必要查詢全數漏掉，Recall 為零。不能只展示「沒有多餘工具」。
+
+</details>
+
+## 本章總結
+
+分別量度應否呼叫、呼叫哪一個、傳入甚麼及如何使用結果。每一關都保留分母，才能知道要改描述、驗證還是結果配對。
+
+## 先修與下一步
+
+- 先修　[Agent Evaluation](../evaluation/agent-evaluation.mdx)
+- 相關課題　[工具選擇](../tool-calling/tool-selection.mdx)、[處理 Tool Result](../tool-calling/tool-result-handling.mdx)、[Tool Security](../security/tool-security.mdx)
+- 主線下一篇　[Test Dataset Design](../evaluation/test-dataset-design.mdx)

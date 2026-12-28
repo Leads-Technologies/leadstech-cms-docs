@@ -1,0 +1,67 @@
+---
+title: "讓本機、REST、MCP 共用同一份業務結果"
+sidebar_label: "Tool Integration Layer"
+description: "以領域操作包裝傳輸差異，保留執行結果的確定程度，避免工具適配器接管業務權限。"
+---
+
+## 學習目標
+
+以領域操作包裝傳輸差異，保留執行結果的確定程度，避免工具適配器接管業務權限。
+
+## 一個工具可以有多條連接路徑
+
+Runtime 要求「按已批准的清單啟動匯出」。它不應在每個分支中判斷特定狀態碼、解析 JSON-RPC 或管理子程序。讓上層呼叫一個具體的領域介面，再由適配器將結果映射到工作流程，便可以在連接方式改變時保留同一套狀態轉移。
+
+```ts
+type ExportCommand = {approvedItem: string; operation: string};
+type ExportResult =
+  | {kind: 'accepted'; jobId: string}
+  | {kind: 'ready'; fileId: string}
+  | {kind: 'denied' | 'conflict' | 'invalid'}
+  | {kind: 'uncertain'; operation: string};
+interface ExportPort {
+  submit(c: ExportCommand, signal: AbortSignal): Promise<ExportResult>;
+  check(operation: string, signal: AbortSignal): Promise<ExportResult>;
+}
+```
+
+範例將 `ExportPort` 綁定已驗證的身份。命令只攜帶批准項目參照及操作鍵，適配器從可信狀態取得真正的目標。若服務無法按操作鍵查詢，不能假裝 `check` 有確定結果，應回覆未決並安排人工處理。
+
+## 從底層訊號映射為決定
+
+| 路徑 | 已觀察結果 | 可交給 Runtime 的狀態 |
+| --- | --- | --- |
+| 本機領域服務 | 交易確認，回執與目標相符 | ready |
+| 直接 REST | 202 及有效受理編號 | accepted |
+| MCP | 完整 Tool Result，業務明確拒絕且無提交 | denied 或 conflict |
+| 任一路徑 | 寫入已送出，沒有可驗證的回執 | uncertain |
+
+在送出前就發生的連線準備錯誤可以另設 `not_sent`，避免不必要的對帳。合約要有足夠的分類支持決定。缺乏可靠資訊時應採保守狀態，不能把所有例外都列作可立即重試。
+
+## 切換方式時保留政策
+
+測試同一組已批准、無權、重覆鍵、變更內容及回應遺失的案例。切換到 MCP 時另驗證發現與協議相容性。切回 REST 時仍要檢查下游授權和去重。若領域服務與應用在同一程序，可由函式實作這個介面，減少序列化及網絡成本。
+
+適配器負責翻譯及限制請求。只有業務服務能根據最新資料決定可否提交。把業務規則只寫在其中一個 Adapter，會令其他入口產生不同結果。
+
+## 動手驗證
+
+新的 REST Adapter 收到 200 和純文字「已處理」，但合約要求檔案 ID。應如何映射？
+
+<details>
+<summary>查看驗收條件</summary>
+
+如果寫入可能發生，映射為 uncertain 並使用原操作鍵查核。缺少可信檔案 ID 時不能標示為 ready，也不能直接建立第二份。
+
+</details>
+
+## 本章總結
+
+工具層將傳輸差異轉為業務可以採取行動的結果。保留未確定性，讓所有入口共用最終授權和交易規則。
+
+## 先修與下一步
+
+- 先修　[Retrieval Layer](../architecture/retrieval-layer.mdx)
+- 相關課題　[三種整合方式](../tools/overview.mdx)、[MCP 錯誤處理](../mcp/mcp-error-handling.mdx)、[Idempotency](../reliability/idempotency.mdx)
+- 實戰對照　[批准後的跨層調用與回程](../case-studies/hybrid-cms-agent-architecture.mdx#批准後的通訊時序)
+- 主線下一篇　[State 與 Persistence](../architecture/state-and-persistence.mdx)

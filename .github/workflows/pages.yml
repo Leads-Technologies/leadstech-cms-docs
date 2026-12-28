@@ -115,7 +115,7 @@ jobs:
                [[ "$(cat revision.txt)" == "$GITHUB_SHA" ]] &&
                curl -fsS --max-time 10 --proto '=https' "$base$query" -o index.html &&
                echo "$EXPECTED_HASH  index.html" | sha256sum --check --status; then
-              for path in assistant lab docs/workflow/unified-entry samples/cms-ai-agent.zip samples/openai-practice.zip outputs/cms-agent-lab/products.xlsx; do
+              for path in assistant lab docs/overview/what-is-ai-agent docs/case-studies/unified-cms-ai-assistant samples/cms-ai-agent.zip samples/openai-practice.zip outputs/cms-agent-lab/products.xlsx; do
                 curl -fsSL --retry 2 --max-time 15 --proto '=https' "$base$path$query" -o /dev/null
               done
               echo "Verified $GITHUB_SHA at $base" >> "$GITHUB_STEP_SUMMARY"

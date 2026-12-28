@@ -1,0 +1,57 @@
+---
+title: "HTTP MCP 的 Token 應由哪個服務接受？"
+sidebar_label: "MCP 身份與授權"
+description: "辨認 Client、授權服務、MCP Server 和下游 API 的身份邊界，為遠端工具設計可撤銷的存取路徑。"
+---
+
+## 學習目標
+
+辨認 Client、授權服務、MCP Server 和下游 API 的身份邊界，為遠端工具設計可撤銷的存取路徑。
+
+## 多個服務有不同收件人
+
+使用者已登入 Host，準備透過 MCP 查閱一份受限報告。登入 Session 可以讓 Host 辨認使用者，遠端 MCP Server 仍需要為自身資源而簽發的存取憑證。報告 API 又有自己的權限。單靠模型送來的姓名或 MCP `clientInfo` 無法證明身份。
+
+```text
+Host / Client → 授權服務 → 供 MCP 資源使用的 Access Token
+Host / Client → MCP Server 驗證 → 對指定報告重新授權
+MCP Server    → 以適用於下游的憑證 → 報告 API 再檢查範圍
+```
+
+## HTTP 受保護資源的處理
+
+依 [MCP Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) 的 OAuth 流程實作時，重點有四個。
+
+1. Client 使用 Protected Resource Metadata 了解授權服務。僅接受符合部署信任政策的來源，按照授權服務的 metadata 選用相容流程。
+2. 使用受維護的 OAuth Client，依規格驗證重新導向、發行方和授權流程。授權及換取 Token 的請求均用 `resource` 指出目標 MCP 資源，僅申請所需 Scope。
+3. Client 逐次在 HTTPS 的 Authorization 標頭提交 Access Token。Server 驗證有效性、發行來源、期限、目標受眾及權限。避免把憑證放入 URI、工具參數、模型 Context 或普通日誌。
+4. 若要呼叫另一個 API，使用下游認可的獨立憑證或受支援的委派機制，保留實際操作人的權限。禁止原樣轉送收到的 Token。詳見 [MCP 安全實務](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)。
+
+## 對照兩種失敗
+
+過期或無效的 Token 通常得到 401，交由身份層處理，限制重新認證次數。身份有效但缺少 Scope 時要處理 403 及相關挑戰，不能偷偷換用管理員身份。即使有讀取報告的 Scope，仍要檢查是否能讀指定報告。
+
+本機 stdio 的信任來自程序啟動、帳戶與受控環境，通常無需套上上述 HTTP 授權流程。仍要限制子程序能取得的秘密。本機的成功測試不能證明 OAuth 流程正確。
+
+## 動手驗證
+
+用僅發給報告 API 的測試憑證呼叫 MCP Server。預期應在哪裏停止？
+
+<details>
+<summary>查看驗收條件</summary>
+
+在 MCP Server 驗證目標受眾時拒絕，沒有任何下游呼叫。確認日誌只記失敗分類及關聯 ID，不能含該憑證。
+
+</details>
+
+## 本章總結
+
+逐個資源驗證身份和範圍，保留使用者至下游的責任鏈。能取得一個 Token 不代表能把它轉交所有系統。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[工具 Schema 設計](../mcp/tool-schema-design.mdx)
+- 相關課題　[Authentication](../security/authentication.mdx)、[Authorization](../security/authorization.mdx)、[Least Privilege](../security/least-privilege.mdx)
+- 主線下一篇　[MCP 錯誤處理](../mcp/mcp-error-handling.mdx)

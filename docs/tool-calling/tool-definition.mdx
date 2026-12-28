@@ -1,0 +1,69 @@
+---
+title: "一個好用的 Tool Definition 應該寫甚麼？"
+sidebar_label: "工具定義與 Schema"
+description: "把一個模糊的「管理工作」能力，縮小成名稱、說明、參數、結果及副作用都清楚的合約。"
+---
+
+## 學習目標
+
+把一個模糊的「管理工作」能力，縮小成名稱、說明、參數、結果及副作用都清楚的合約。
+
+## 名稱會影響模型的選擇
+
+`manage_jobs` 同時接受查詢、取消和重新執行。模型若把查詢選成取消，兩者可能共用同一份身分和路由。將唯讀 `read_job` 拆出來，可以在問答階段只提供查詢能力。工具名稱採動詞和對象，描述寫明適用範圍、何時不適用和有沒有副作用。
+
+## 先定義可由模型提供的參數
+
+以下是應用層的函式定義。`parameters` 使用 JSON Schema。不同 API 對包裝欄位及 Schema 關鍵字的支援有別。
+
+```json
+{
+  "name": "read_job",
+  "description": "以已知工作編號查詢當前狀態。唯讀，不能列出全部工作、取消或重跑。沒有編號先追問。",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "jobId": {"type": "string", "pattern": "^E[0-9]{1,8}$"}
+    },
+    "required": ["jobId"],
+    "additionalProperties": false
+  }
+}
+```
+
+`E17` 符合格式，`E17, E18` 不符合。若供應商不能約束 pattern，伺服器仍要執行相同驗證。模型不應提供 owner、tenant、API URL 或存取憑證。這些由已驗證的請求和受控設定注入。
+
+## 為呼叫端補齊另外半份合約
+
+```ts
+type JobResult =
+  | {ok: true; id: string; state: 'queued' | 'running' | 'done'; observedAt: string}
+  | {ok: false; code: 'UNAVAILABLE' | 'NOT_VISIBLE' | 'INVALID_ID'};
+```
+
+成功時回傳觀察時間，讓使用者知道狀態可能已改變。失敗時用有限錯誤碼，避免把內部例外暴露給模型。若資源存在與否也受保護，讀不到及查無資料都可統一為 NOT_VISIBLE。型別是呼叫端合約，網絡資料仍需執行期驗證。
+
+## 避免另一個極端
+
+把每個欄位拆成一個工具，查狀態也要多輪請求。對同權限、同時需要的欄位，合成一個最小回應可降低延遲。先看各個工具是否有共同的授權、交易和失敗語意，再決定粒度。測試時同時記錄選對工具的比率和每個已完成任務所需呼叫數。
+
+## 動手驗證
+
+想加入「取消 E17」時，能否在 read_job 增加一個可選的 cancel 布林值？
+
+<details>
+<summary>查看驗收條件</summary>
+
+這會改變原本唯讀的能力。另設受限的取消操作，定義合法狀態、批准條件和回執，並確認查詢情境拿不到該工具。
+
+</details>
+
+## 本章總結
+
+工具定義把可選行動縮小到需要的範圍。描述協助模型選擇，服務端合約約束實際行為。
+
+## 先修與下一步
+
+- 先修　[Function Calling](../tool-calling/function-calling.mdx)
+- 相關課題　[API Contracts 與版本](../tools/api-contracts.mdx)、[Input Validation](../tools/input-validation.mdx)
+- 主線下一篇　[工具選擇](../tool-calling/tool-selection.mdx)

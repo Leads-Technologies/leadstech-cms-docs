@@ -1,0 +1,62 @@
+---
+title: "一次 Agent 請求有多少時間可以等待？"
+sidebar_label: "Timeout Handling"
+description: "把整體期限分配給排隊、模型、工具及交付，辨認逾時能證明和不能證明的事。"
+---
+
+## 學習目標
+
+把整體期限分配給排隊、模型、工具及交付，辨認逾時能證明和不能證明的事。
+
+## 每一跳都設五秒會怎樣
+
+應用希望在五秒內回覆。若模型、檢索和兩次工具呼叫逐一等候五秒，整體時間可以遠超用戶端期限。即使每一層都沒有超過自己的限制，最外層仍可能先中止。應由入口設定 Deadline，跨步驟傳遞剩餘時間。
+
+## 分配一個具體預算
+
+假設整體 5000 毫秒，排隊及驗證用了 400，模型已用 1900，最終摘要及回應保留 900。工具階段合計只餘 1800。若單次呼叫上限為 1200，第一次用足後第二次最多剩 600，還要扣除轉換及排程時間。
+
+```ts
+function allowance(deadline: number, now: number, reserve: number, max: number) {
+  return Math.max(0, Math.floor(Math.min(max, deadline - now - reserve)));
+}
+async function readWithin(url: URL, end: number, upstream: AbortSignal) {
+  const ms = allowance(end, performance.now(), 900, 1200);
+  if (ms < 1) throw Error('no budget');
+  const signal = AbortSignal.any([upstream, AbortSignal.timeout(ms)]);
+  const reply = await fetch(url, {signal, redirect: 'error'});
+  if (!reply.ok) throw Error('upstream ' + reply.status);
+  return await reply.json() as unknown;
+}
+```
+
+`url` 是受控的讀取端點。`end` 使用同一程序內的單調時鐘計算，例如 `performance.now() + 5000`。不同程序不能直接比較該數值，跨服務應按協議傳遞期限或剩餘時間並考慮延誤。實際使用還須限制正文大小及驗證回應。
+
+## 分開連接、等待與完成
+
+記錄連接、首個位元組、完整正文和解析時間。串流持續產生片段可以避開閒置逾時，仍可能超過整體期限。長時間任務適合先保存狀態再回覆受理。唯讀操作可中止等待，寫入一旦送出，取消本地等待不會保證遠端交易取消。
+
+設定太短會放大不必要的重試，太長則會佔用連線及記憶體。以實測的延遲分佈及可接受的錯誤率調整，另測冷啟動、排隊和首次連線。參閱 [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。
+
+## 動手驗證
+
+任務時限為 5000 毫秒，已用 4250，仍要保留 900。是否應嘗試一次平均 100 毫秒的工具？
+
+<details>
+<summary>查看驗收條件</summary>
+
+不應。allowance 會回傳零。按已核實結果交付可用部分或說明仍需時間，只有另有明確的長工作流程才可持續處理。
+
+</details>
+
+## 本章總結
+
+每一層都要遵守整體剩餘預算。逾時表示本地等待已到期，實際業務結果仍需按操作紀錄判斷。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[批准與防重播](../security/human-approval.mdx)
+- 相關課題　[深入 Agent Loop](../orchestration/agent-loop-in-depth.mdx)、[Long-running Tasks](../orchestration/long-running-tasks.mdx)、[Latency Monitoring](../observability/latency-monitoring.mdx)
+- 主線下一篇　[Retry Strategy](../reliability/retry-strategy.mdx)

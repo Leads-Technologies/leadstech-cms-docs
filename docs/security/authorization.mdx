@@ -1,61 +1,68 @@
 ---
-title: "Authorization 如何落實最小權限？"
-sidebar_label: "權限判斷"
-description: "按租戶、站點、使用者、動作及物件判斷授權，確保權限變更後，已預覽的草稿不能繼續越權執行。"
+title: "把主體、動作與資源寫成授權矩陣"
+sidebar_label: "Authorization"
+description: "設計預設拒絕的資源層政策，找出只靠角色、隱藏按鈕或模型判斷會遺漏的檢查。"
 ---
 
 ## 學習目標
 
-按租戶、站點、使用者、動作及物件判斷授權，確保權限變更後，已預覽的草稿不能繼續越權執行。
+設計預設拒絕的資源層政策，找出只靠角色、隱藏按鈕或模型判斷會遺漏的檢查。
 
-<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+## 登入後仍不能存取所有報告
 
-## 從一句具體問題開始
+一位分析員可以閱讀自己負責的報告，卻未必有權匯出檔案。兩位分析員即使角色相同，負責的報告也可能不同。Authorization 必須把已驗證的主體、具體動作、目標資源及當前條件一起交給政策判斷。
 
-「這位編輯現在能否在 training 站點的英文產品欄目建立一份草稿？」比「他是不是編輯」更接近真正的授權問題。角色可作起點，還要考慮資源、語言和操作範圍。
+## 先寫一份可逐格測試的政策
 
-| 教學身份 | 讀可見手冊 | 建立本欄目草稿 | 發佈 | 跨租戶存取 |
-| --- | --- | --- | --- | --- |
-| Reader | 可 | 拒絕 | 拒絕 | 拒絕 |
-| Editor | 可 | 依站點、語言與欄目決定 | 此工具不提供 | 拒絕 |
-| 只有服務身份，缺少代辦範圍 | 依專門政策 | 拒絕 | 拒絕 | 拒絕 |
+假設以下是虛構報告服務的需求。系統先要求同一租戶，另需在讀取名單中。匯出再要求有相應權限且報告已結案。
 
-以上只用來建立測試矩陣。實際角色、繼承、群組及權限服務由公司定義。即使管理員在傳統 CMS 可以發佈，本版 Agent 也沒有該工具。
-
-## 在三層檢查同一項操作
-
-1. Agent Service 在展示預覽前判斷操作資格。批准和從暫停恢復時重新查詢。
-2. MCP Server 每次接到 `create_page` 都檢查受信任主體、目標及授權範圍。即使工具被列舉過，仍可拒絕。
-3. CMS Backend 用當前業務規則和有效身份檢查目標資料。最後一次判斷保護所有不同的寫入入口。
-
-## 把權限政策變成測試
-
-以下純函式展示授權判斷的一部分。參數來自權威身份系統和已核實的目標，缺少任何必要權限就拒絕。
+| 主體與資源 | read | export | 原因 |
+| --- | --- | --- | --- |
+| 在名單內，有匯出權，已結案 | 允許 | 允許 | 所有條件成立 |
+| 在名單內，有匯出權，未結案 | 允許 | 拒絕 | 狀態不符 |
+| 在名單內，無匯出權 | 允許 | 拒絕 | 動作不符 |
+| 不在名單內或不同租戶 | 拒絕 | 拒絕 | 範圍不符 |
 
 ```ts
-type Scope = {tenant:string; site:string; locales:string[]; grants:string[]};
-type Target = {tenant:string; site:string; language:string};
-function canCreate(scope: Scope, target: Target) {
-  return scope.tenant === target.tenant && scope.site === target.site
-    && scope.locales.includes(target.language)
-    && scope.grants.includes('page:create');
+type Actor = {id: string; tenant: string; canExport: boolean};
+type Report = {tenant: string; readers: ReadonlySet<string>; closed: boolean};
+function allow(a: Actor, action: string, r: Report): boolean {
+  if (a.tenant !== r.tenant || !r.readers.has(a.id)) return false;
+  switch (action) {
+    case 'read': return true;
+    case 'export': return a.canExport && r.closed;
+    default: return false;
+  }
 }
 ```
 
-可在[整合工作坊](../workflow/integration-workshop.mdx)的 `tests/ingress.test.ts` 找到 `locales`、`canCreate` 及 `canApprove`。試把測試主體的可用語言收窄至一種。練習採取整批政策，只要本次預覽有一種語言未獲准，便不產生可批准的任務。若執行途中失去其中一種語言的權限，停止餘下整批。
+`Report` 應由受範圍限制的權威服務讀取，`Actor` 來自可信身份層。此函式只涵蓋表內政策。若匯出還需批准，執行層必須再檢查批准內容和版本。權限查詢失敗時，不能把空政策視為全部開放。
 
-準備一個只獲准 `zh-HK` 的編輯。先送繁中任務再送相同內容的英文任務，預期後者被拒絕。增加一個測試，在第 3 筆完成後撤回建頁權。第 4 筆不得寫入，剩餘項目應標明未執行。
+## 在真正讀寫的位置執行
 
-## 常見錯誤與注意事項
+入口先篩選可用工具可以減少錯誤提案，後端仍需在每次讀取、匯出、查狀態和下載時重驗。預覽完成後報告若重新開啟，舊的 `closed=true` 快照便不足夠。提交時要在一致的資料視圖內查核條件，避免檢查後資料立刻改變。
 
-不可相信模型提供的 `role` 或 `canPublish`。前端隱藏按鈕只是體驗優化。權限服務逾時時，未獲確證的敏感操作應停止，不能沿用無期限的舊決定。
+固定少量動作可從清楚的函式開始。跨服務共用政策時，可集中管理規則版本，但要設計快取失效、拒絕原因和政策服務不可用時的行為。參閱 [OWASP Authorization 指引](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)。
+
+## 動手驗證
+
+使用者能列出 t-42，就一定可以下載由它產生的檔案嗎？
+
+<details>
+<summary>查看驗收條件</summary>
+
+不能推論。查任務和讀檔是兩個動作，下載時要檢查檔案歸屬、當前讀取權及有效期。測試撤權後原有連結不能繼續取得受限資料。
+
+</details>
 
 ## 本章總結
 
-將權限表落實為逐項、逐次的服務端檢查。人的批准只表達意願，仍受當前身份及政策約束。
+授權以主體、動作、資源和當前狀態共同決定。將矩陣中的每個拒絕格子都變成可回歸測試的條件。
 
-## 延伸閱讀
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
 
-- [OWASP 授權檢查](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
-- [OWASP Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)
-- [每次工具操作的驗權](../security/tool-permissions.mdx)
+## 先修與下一步
+
+- 先修　[Authentication](../security/authentication.mdx)
+- 相關課題　[Conditional Execution](../orchestration/conditional-execution.mdx)、[Tenant Isolation](../security/tenant-isolation.mdx)
+- 主線下一篇　[Least Privilege](../security/least-privilege.mdx)

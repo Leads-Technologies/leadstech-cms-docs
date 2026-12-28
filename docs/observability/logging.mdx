@@ -1,0 +1,66 @@
+---
+title: "Tool Call Log 應記錄甚麼，應刪去甚麼？"
+sidebar_label: "Logging"
+description: "為一次工具嘗試設計可查詢、少敏感資料的結構化事件，區分維運日誌和不可缺少的業務證據。"
+---
+
+## 學習目標
+
+為一次工具嘗試設計可查詢、少敏感資料的結構化事件，區分維運日誌和不可缺少的業務證據。
+
+## 「匯出失敗」還少哪些線索
+
+維運人員需要知道是哪一層失敗、是否送出、曾否重試、是否需要查核副作用，以及如何找到同一個任務的其他事件。整段 Prompt 或完整 HTTP 正文既難查詢，也可能帶出私人內容。先從實際排錯問題推導欄位。
+
+## 一個提交結果未明的事件
+
+```json
+{
+  "at": "2026-11-04T10:12:08.182Z",
+  "event": "tool.attempt.finished",
+  "taskRef": "t-42",
+  "itemRef": "b",
+  "traceRef": "trace-demo-8",
+  "tool": "export_report",
+  "attempt": 2,
+  "phase": "waiting_response",
+  "elapsedMs": 1200,
+  "outcome": "unknown",
+  "errorClass": "timeout",
+  "next": "reconcile"
+}
+```
+
+`phase` 指出請求已進入等候回應的階段。`outcome` 說明提交結果未明，`next` 說明應查核。一次失敗可以產生多行底層日誌，應以事件識別及嘗試序號對齊，不要把行數當成失敗任務數。
+
+## 設計輸出邊界
+
+1. 定義固定的事件、錯誤種類、時間和單位。關聯代號只使用必要的受控識別，不存放可用於登入的資料。
+2. 建立明列欄位的事件。禁止直接展開模型回應、任務物件、Cookie、授權標頭或帶私人參數的 URL。限制來自外部的文字長度並安全編碼，避免日誌被誤解析成多個事件。
+3. 為蒐集、查詢、匯出及保存設定權限和期限。用合成標記測試正常、例外及除錯路徑，另測記錄服務中斷。
+4. 高頻正常讀取可以抽樣，批准、提交及回執等業務證據要存於可持久查核的專用紀錄。若規則要求稽核必須成功，無法保存時應停止相關操作。
+
+一般日誌有助修復故障，但可能延遲、遺失或受抽樣影響。對帳時依業務服務的權威紀錄，不能因查不到日誌就重送。參閱 [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)。
+
+## 動手驗證
+
+同一任務有兩行 timeout 和一行成功，能否判斷共建立三份檔案？
+
+<details>
+<summary>查看驗收條件</summary>
+
+不能。先按 itemRef 和嘗試序號分組，再以操作鍵查權威回執。三次請求可以只發生一次提交，也可能仍有待核對的操作。
+
+</details>
+
+## 本章總結
+
+每個事件應記下階段、結果及關聯線索，讓人可以進一步查核。業務證據和敏感資料則各自留在適當的受控儲存。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Testing Strategy](../evaluation/testing-strategy.mdx)
+- 相關課題　[Data Leakage 與秘密管理](../security/data-leakage.mdx)、[Tracing](../observability/tracing.mdx)
+- 主線下一篇　[Tracing](../observability/tracing.mdx)

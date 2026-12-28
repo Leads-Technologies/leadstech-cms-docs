@@ -1,61 +1,59 @@
 ---
-title: "MCP 解決了哪個整合問題？"
+title: "Model Context Protocol 約定了甚麼？"
 sidebar_label: "甚麼是 MCP"
-description: "用同一個建頁要求比較自訂函式、REST API 和 Model Context Protocol，了解 Tools、Resources 及 Prompts 的使用時機。"
+description: "說清 MCP 的角色及通訊邊界，分辨協議、SDK、模型的 Tool Calling 和應用架構。"
 ---
 
 ## 學習目標
 
-用同一個建頁要求比較自訂函式、REST API 和 Model Context Protocol，了解 Tools、Resources 及 Prompts 的使用時機。
+說清 MCP 的角色及通訊邊界，分辨協議、SDK、模型的 Tool Calling 和應用架構。
 
-<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+## 兩個程式怎樣互相了解
 
-## 多個應用要使用同一個 CMS
+一個技術支援助手和一個編輯器都想查閱錯誤碼字典。字典服務可以為每個應用提供專屬整合，也可以提供共同的描述和呼叫方式。Model Context Protocol（MCP）定義 Client 與 Server 如何交換訊息，讓 Host 可以發現、取用和組合支援的能力。
 
-假設聊天面板和開發者工具都要建立草稿。各自撰寫一套欄位說明、呼叫方式和錯誤解析，很容易在 API 變更時出現差異。MCP 讓應用透過共同協議發現外部能力、取得輸入定義及接收結果。
+先設想一個沒有模型的診斷畫面。工程師按「列出工具」，程式向 Server 查詢工具清單。選擇查錯誤碼，填入 E410，便可讀回說明。將按鈕換成模型提案時，中間仍需要程式驗證並傳送請求。這個實驗能分辨協議提供和應用提供的部分。
 
-Agent 仍需決定何時請求幫助。MCP 不負責理解「請建立英文頁」，也不判斷業務上能否發佈。它為已選定的能力提供一致的通訊方式。
+## 四層各解決一個問題
 
-## 三種能力如何使用？
-
-| 能力 | 如何取得 | CMS 的可能用途 |
+| 層 | 例子 | 驗收方法 |
 | --- | --- | --- |
-| Tools | Client 列出並呼叫具名操作 | `create_page` 提交草稿 |
-| Resources | 以 URI 讀取受控資料 | 讀取已授權的範本說明，未在本版提供 |
-| Prompts | 取得預先定義的提示模板 | 內容校對提示，留待日後評估 |
+| 應用設計 | 哪些任務可查字典 | 無權任務看不到受限結果 |
+| 模型介面 | 產生帶參數的函式呼叫提案 | 驗證名稱、參數和配對 ID |
+| MCP 協議 | `tools/list`、`tools/call` | 兩端理解相同訊息及錯誤 |
+| SDK 與 Transport | TypeScript Client 透過 stdio 發送 | 能啟動程序、讀取結果及釋放資源 |
 
-工具也可以是唯讀操作。選擇 Tool 或 Resource 時先問「要請服務做一次運算，還是讀取一份可識別的內容？」。無論用哪一種，都要執行資料授權。
+MCP 在 JSON-RPC 之上定義方法和資料形狀，並規定標準 Transport 的行為。SDK 實作這些規則。換掉程式語言時，應檢查協議修訂與支援能力，毋須強求兩端套件版本相同。
 
-## 比較同一個請求
+## 除了工具還可公開甚麼
 
-- **本地函式**透過函式名稱及參數傳遞，適合單一程序內的簡單功能。
-- **REST** 對教學資源 `/cms/pages` 送出 POST，後端依合約建立頁面，回應 HTTP 狀態和業務資料。
-- **MCP** 由 Client 呼叫 `tools/list` 取得工具定義，再以 `tools/call` 指定 `create_page` 和參數。Server 在內部沿用上一項 REST 請求。
+- **Tools** 可執行具名操作，例如帶參數查詢 E410。
+- **Resources** 可由 URI 辨識及讀取，例如一份已核准的版本手冊。
+- **Prompts** 可取得訊息範本，例如使用者主動選擇「整理診斷報告」。
 
-以下只展示 `tools/call` 的業務參數，完整 JSON-RPC 信封、版本及傳輸資訊由 SDK 構造。
+Server 可以只提供所需能力。若文件問答已在應用中直接查詢索引，沒有額外共享需求，RAG 可以完全獨立運作。反過來，一個只提供計算工具的 MCP Server 也毋須索引任何文件。
 
-```json
-{
-  "name": "create_page",
-  "arguments": {"title":"About Us","language":"en","content":"Meet our team."}
-}
-```
+參閱 [MCP 基礎協議](https://modelcontextprotocol.io/specification/2026-07-28/basic) 的必要部分及可選功能。
 
-## 技術取捨
+## 動手驗證
 
-如果只有一個固定呼叫，MCP 多了一個協議邊界，需要連線管理和相容性測試。這個專案選擇先做一項工具，便於讓後續應用共用定義、限制暴露的能力，並清楚區分模型端和 CMS 的業務實作。
+假設字典服務只實作 Tools，應用能否讓使用者按按鈕查詢？是否必須先選擇 Agent Framework？
 
-## 常見錯誤與注意事項
+<details>
+<summary>查看驗收條件</summary>
 
-MCP 不會自動替公司完成使用者授權，亦不會提供 RAG 索引。不要把所有 Backend 路由自動映射成工具，應逐一審查可產生的副作用。
+只要 Server 支援該工具，Client 完成發現和呼叫，應用即可用按鈕觸發。此路徑不需要模型或 Agent Framework。
+
+</details>
 
 ## 本章總結
 
-MCP 把工具發現和呼叫標準化，REST 保留既有業務介面。首版只需要建頁工具，其他能力按需求加入。
+MCP 統一能力交換的方式。應用仍須決定誰能使用、何時使用、要帶入哪些資料，以及怎樣驗收結果。
 
-## 延伸閱讀
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
 
-- [MCP 官方架構](https://modelcontextprotocol.io/docs/learn/architecture)
-- [MCP Tools 規格](https://modelcontextprotocol.io/specification/latest/server/tools)
-- [MCP Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources)
-- [MCP 架構](../mcp/mcp-architecture.mdx)
+## 先修與下一步
+
+- 先修　[Tool Errors](../tools/tool-errors.mdx)
+- 相關課題　[Function Calling](../tool-calling/function-calling.mdx)、[甚麼是 RAG](../rag/what-is-rag.mdx)
+- 主線下一篇　[導入 MCP 的條件](../mcp/why-mcp.mdx)

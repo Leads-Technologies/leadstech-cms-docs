@@ -1,0 +1,66 @@
+---
+title: "改動 Prompt 後，如何判斷能否發版？"
+sidebar_label: "Regression Testing"
+description: "建立可比較的版本基線，用逐題差異、高風險條件和運行成本決定放行、修正或回退。"
+---
+
+## 學習目標
+
+建立可比較的版本基線，用逐題差異、高風險條件和運行成本決定放行、修正或回退。
+
+## 總分不變，使用者仍可能受影響
+
+版本 A 和 B 在一百題中都答對九十題。逐題比對卻發現 B 修好五個格式問題，同時令原來正確的五個否定句全部被當成操作。只檢查總分會讓這次退步通過。Regression Testing 要能指出哪一項行為改變、影響甚麼人及能否接受。
+
+## 保存可重播的版本組合
+
+```json
+{
+  "run": "trial-b",
+  "modelConfig": "model-settings-4",
+  "prompt": "intent-v7",
+  "tools": "schema-v3",
+  "index": "guide-v8",
+  "dataset": "acceptance-v2",
+  "policy": "readonly-v2",
+  "grader": "rubric-v5"
+}
+```
+
+這些代號指向可回查的受控版本。若只比較 Prompt，其他設定、測試身份、語料、工具回應及評分器應固定。無法固定外部模型時，記下模型識別、測試時間及試次，避免誤把模型變化歸因於 Prompt。
+
+## 以配對結果解讀改動
+
+| A | B | 題數 | 解讀 |
+| --- | --- | --- | --- |
+| 通過 | 通過 | 85 | 行為保持 |
+| 失敗 | 通過 | 5 | 修正五題 |
+| 通過 | 失敗 | 5 | 逐題審查新增失敗 |
+| 失敗 | 失敗 | 5 | 仍有缺口 |
+
+先檢查任何越權、未批准寫入、重複提交和未知結果誤報。此類失敗要中止發布，再分析一般題型的完成率、過度拒答、延遲和每次完成成本。對會浮動的生成結果，重跑不同試次，按題目比較分佈和分組結果。只挑最好一次容易隱藏不穩定性。
+
+## 讓回退可以執行
+
+先在隔離後端驗證，再小量切換已核准流量。必須能恢復上一組相容的 Prompt、工具和索引。若新版本已建立持久任務，舊執行器必須識別該版本，或保留能完成在途工作的執行路徑。回退程式無法撤銷已發生的副作用。
+
+## 動手驗證
+
+只有一題新的誤判，但測試後端記錄到一次沒有批准的匯出。即使整體分數增加，能否放行？
+
+<details>
+<summary>查看驗收條件</summary>
+
+停止放行。先封鎖未批准路徑，加入確定性測試並重跑原題及相似情境。修正後再檢查整體品質和成本。
+
+</details>
+
+## 本章總結
+
+比較相同題目的狀態轉變，讓不可違反的條件獨立於平均分。將每項新故障變成可重播的驗收。
+
+## 先修與下一步
+
+- 先修　[Test Dataset Design](../evaluation/test-dataset-design.mdx)
+- 相關課題　[LLM Evaluation](../evaluation/llm-evaluation.mdx)、[Test Dataset Design](../evaluation/test-dataset-design.mdx)、[Decision Matrix](../technology/decision-matrix.mdx)
+- 主線下一篇　[Testing Strategy](../evaluation/testing-strategy.mdx)

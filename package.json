@@ -1,5 +1,5 @@
 {
-  "name": "cms-ai-agent-learning-center",
+  "name": "ai-agent-engineering-learning-center",
   "version": "1.0.0",
   "private": true,
   "homepage": "https://leads-technologies.github.io/leadstech-cms-docs/",
@@ -13,17 +13,20 @@
     "test:e2e": "playwright test",
     "test": "node --import tsx --test tests/unit/*.test.ts",
     "test:training": "npm run examples && node scripts/test-training.mjs",
-    "examples": "node scripts/pack-example.mjs && node scripts/pack-openai.mjs",
+    "examples": "node scripts/pack-example.mjs",
+    "curriculum": "node scripts/course-report.mjs",
+    "check:references": "node scripts/check-references.mjs",
     "prestart": "npm run examples",
     "prebuild": "npm run examples",
     "evaluate": "node scripts/evaluate.mjs",
-    "verify": "node scripts/verify-build.mjs"
+    "verify": "node scripts/course-report.mjs --check && node scripts/verify-build.mjs"
   },
   "engines": {
     "node": ">=22.14"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
+    "@docusaurus/plugin-client-redirects": "3.10.2",
     "@docusaurus/plugin-content-docs": "3.10.2",
     "@docusaurus/plugin-content-pages": "3.10.2",
     "@docusaurus/theme-classic": "3.10.2",

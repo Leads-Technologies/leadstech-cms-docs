@@ -1,0 +1,64 @@
+---
+title: "如何合併關鍵字與向量搜尋的排名？"
+sidebar_label: "Hybrid Search"
+description: "用 Reciprocal Rank Fusion 合併兩條檢索路徑，辨認何時應採用精確過濾。"
+---
+
+## 學習目標
+
+用 Reciprocal Rank Fusion 合併兩條檢索路徑，辨認何時應採用精確過濾。
+
+## 同一題有兩種信號
+
+「E410 取不回報表，要重新產生嗎？」包含精確錯誤碼和自然語言。以 BM25 等字面檢索方式搜尋，稀有字詞和出現頻率有助定位代碼，卻可能漏掉「重新匯出」的同義說法。向量搜尋能捕捉不同措辭，也可能把另一個編號的過期問題排前。
+
+## 不同分數怎樣排在一起
+
+字面分數和 cosine similarity 的尺度不同。直接相加可能令其中一組完全主導。可以先各自排名，再按同一個片段 ID 併合。**Reciprocal Rank Fusion（RRF）** 對每個出現的名次 r 加上 `1 / (k + r)`，未出現的路徑貢獻零。r 從 1 開始，k 是平滑常數，與取幾個結果的 Top-k 無關。
+
+| 片段 | 文字排名 | 向量排名 | 示範 k = 10 的融合分數 |
+| --- | ---: | ---: | ---: |
+| A 代碼表 | 1 | 未入榜 | 1/11 ≈ 0.091 |
+| B 到期後重新匯出 | 2 | 2 | 2/12 ≈ 0.167 |
+| C 下載疑難 | 未入榜 | 1 | 1/11 ≈ 0.091 |
+
+B 兩路都出現，排第一。A 和 C 同分，可設穩定次排序。若業務合約指明 E410 的說明是唯一適用依據，應先鎖定該代碼，再以語意搜尋補充解說，無須讓融合演算法重新猜測。
+
+## 實作一個最小排名融合
+
+```ts
+function fuse(lists: string[][], k = 10) {
+  if (!Number.isFinite(k) || k < 0) throw Error('非預期的 k');
+  const scores = new Map<string, number>();
+  for (const list of lists) {
+    [...new Set(list)].forEach((id, i) => {
+      scores.set(id, (scores.get(id) ?? 0) + 1 / (k + i + 1));
+    });
+  }
+  return [...scores].sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+}
+console.log(fuse([['A','B'], ['C','B']]));
+```
+
+兩組候選必須使用同一授權範圍、版次和片段識別碼。某一路徑失效時，可在仍能滿足安全和品質要求的情況下降級，明確記錄所走路徑。多一條搜尋會增加查詢及索引維護成本，以純代碼、同義詞及混合問題分組量度收益。
+
+## 動手驗證
+
+若同一文字路徑重複回傳 A 三次，應怎樣影響名次？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先在該路徑去重，A 只按首次出現的有效名次貢獻一次。不能把重複索引誤當作三個獨立信號。
+
+</details>
+
+## 本章總結
+
+混合搜尋的價值在於互補。保留各路徑原始排名，才能解釋某段資料為甚麼進入候選。
+
+## 先修與下一步
+
+- 先修　[Semantic Search](../rag/semantic-search.mdx)
+- 相關課題　[Semantic Search](../rag/semantic-search.mdx)、[Reranking](../rag/reranking.mdx)
+- 主線下一篇　[Retrieval 與 Filtering](../rag/retrieval.mdx)

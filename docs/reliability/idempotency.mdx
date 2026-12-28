@@ -1,0 +1,66 @@
+---
+title: "同一份操作送達兩次，如何只提交一次？"
+sidebar_label: "Idempotency"
+description: "設計冪等鍵、輸入比對、原子交易及回執重播，指出跨服務去重的保證範圍。"
+---
+
+## 學習目標
+
+設計冪等鍵、輸入比對、原子交易及回執重播，指出跨服務去重的保證範圍。
+
+## 先分辨重試和新要求
+
+使用者昨天匯出 R7，今天明確要求再匯出一份。兩個請求的輸入可以完全相同，卻是不同的業務意圖。相反，今天第一次請求失去回應，第二次送出應沿用同一操作。**Idempotency** 的目標是在合約範圍內重覆同一操作，業務效果與完成一次一致。
+
+## 從第一次送出前就記住操作
+
+```http
+POST /exports HTTP/1.1
+Content-Type: application/json
+Idempotency-Key: t-42.v2.a
+
+{"report":"R7","revision":3,"format":"pdf","target":"private"}
+```
+
+這是虛構的 HTTP 合約。由應用先分配並保存操作鍵，後端以已驗證的租戶、主體、動作及鍵共同識別。若同一鍵可被不同人重用，必須防止他人讀到先前的結果。單靠增加標頭無法讓不支援去重的 API 產生這種保證。
+
+## 在擁有副作用的服務內實作
+
+1. 重新核實身份、資源及授權，將輸入按明確規則正規化。
+2. 以唯一約束和交易取得操作紀錄。相同鍵而內容不同，回覆衝突。相同內容且已有結果，核實權限後回傳原回執。
+3. 若是新操作，在同一交易寫入匯出工作及受理回執，再提交。若已有另一個程序處理中，依合約等待或回覆處理中，不能再建一個工作。
+4. 背景工作真正建立檔案時另有副作用，也要以穩定識別防止重複，並提供終局結果的查詢。
+
+```sql
+CREATE UNIQUE INDEX operations_once
+ON operations (tenant, actor, action, operation_key);
+```
+
+這段 PostgreSQL 示意假設四欄均為非空。唯一索引只能阻止同鍵的重複紀錄，交易邊界以外的服務仍需另行協作。參閱 [PostgreSQL INSERT 與衝突處理](https://www.postgresql.org/docs/current/sql-insert.html)。
+
+## 說明保證何時到期
+
+去重紀錄要保留多久，取決於最遲重送時間、佇列重播及人工恢復窗口。若鍵已被清理，不能再假設重送安全。儲存完整輸入有私隱成本，應保護快照、限制可見範圍和清理期限。對無法查詢且不支援去重的寫入，遇到未知結果就保留人工核對。
+
+## 動手驗證
+
+同一身份、同一鍵同時送出兩份相同資料。之後再用同鍵改為 CSV，最後撤權再讀原結果。驗收甚麼？
+
+<details>
+<summary>查看驗收條件</summary>
+
+只建立一份原工作，前兩次最終指向同一回執。更改格式應得到衝突，撤權後不能披露原結果。分開統計請求次數及實際提交次數。
+
+</details>
+
+## 本章總結
+
+冪等是持有業務狀態的服務對特定操作作出的保證。穩定鍵、內容比對、原子寫入與回執保留需要一同設計。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Retry Strategy](../reliability/retry-strategy.mdx)
+- 相關課題　[重試與恢復](../orchestration/retry-and-recovery.mdx)、[Concurrency](../reliability/concurrency.mdx)、[State 與 Persistence](../architecture/state-and-persistence.mdx)
+- 主線下一篇　[Rate Limiting](../reliability/rate-limiting.mdx)

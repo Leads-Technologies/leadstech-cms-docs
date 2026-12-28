@@ -1,0 +1,80 @@
+---
+title: "REST、SSE、Queue 和 MCP 如何傳遞不同訊息？"
+sidebar_label: "Communication Patterns"
+description: "按命令、查詢、事件和工具呼叫選擇通訊方式，定義相關識別及中途中斷的處理。"
+---
+
+## 學習目標
+
+按命令、查詢、事件和工具呼叫選擇通訊方式，定義相關識別及中途中斷的處理。
+
+## 先問接收方需要承諾甚麼
+
+使用者按下批准，介面希望知道決定是否被接受。Worker 希望領取經核實的工作。畫面需要收到進度。三者都可以經過網絡，對可靠性的要求並不相同。命令請求某個效果，查詢取得目前事實，事件描述已發生的改變。
+
+## 沿一次批准看通訊
+
+```mermaid
+sequenceDiagram
+  accTitle: 從使用者決定到背景工作的結果查詢
+  accDescr: 應用接收決定並原子保存狀態及派工意圖，派送器送出訊息，Worker 經工具提交並保存回執，畫面收到進度後讀取快照。
+  participant F as Frontend
+  participant A as API
+  participant S as State Store
+  participant Q as Relay / Queue
+  participant W as Worker
+  participant B as 業務服務
+  F->>A: POST 批准 t-42 v2
+  A->>S: 核對並保存決定及待派工事件
+  S-->>A: 已提交
+  A-->>F: 202 及任務位置
+  Q->>S: 領取待送事件
+  Q->>W: 派送 evt-901
+  W->>S: 查批准範圍並領取項目
+  W->>B: 經 Adapter 提交操作 K
+  B-->>W: 受核實的回執
+  W->>S: 保存結果及事件序號
+  A->>S: 讀取可見進度
+  A-->>F: SSE 或輪詢回覆
+  F->>A: GET 最新狀態
+  A-->>F: 已核實的項目結果
+```
+
+即使第一個 202 在途中遺失，決定也可能已經保存。UI 應透過原任務查詢。若 Worker 在提交後失聯，應依 K 查業務服務。兩個中斷在圖上位置不同，不能用同一個「重送上一個請求」策略處理。
+
+## 按訊息挑選機制
+
+| 方式 | 適合 | 需要負責的部分 |
+| --- | --- | --- |
+| HTTP Request / Response | 送出決定、查快照 | 身份、版本、期限、操作鍵 |
+| SSE | 單向通知畫面有更新 | 授權、序號、重連、代理緩衝 |
+| Queue | 非同步派工及削平突發流量 | 去重、租約、重送、積壓及失敗隔離 |
+| MCP | 跨 Host 發現及調用工具 | 協議修訂、能力篩選及結果驗證 |
+
+MCP 仍需 Transport，可以使用 HTTP。Queue 傳送事件也可由 Worker 最後使用 REST。術語分別描述不同層次。若只需偶爾讀進度，短輪詢比長連線簡單。只有需要雙向即時互動及能處理重連時，才評估 WebSocket 等方式。
+
+## 記下這次交接
+
+以 Task ID 連接整個工作，以事件 ID 辨認一次派送，以操作鍵識別唯一副作用。另帶 Trace 參照定位每一次嘗試。Relay 重送可以改變追蹤識別，不能因而改變操作鍵。
+
+## 動手驗證
+
+前端已收到 finished 事件，查快照卻停在較早的序號。應否直接標示成功？
+
+<details>
+<summary>查看驗收條件</summary>
+
+維持已知狀態，等候可核實的新快照或查詢權威讀取路徑。finished 表示應重新讀取，可能是失敗或部分完成，不能直接推論成功。
+
+</details>
+
+## 本章總結
+
+通訊方式服務於不同承諾。沿每條線問清送達、受理和完成的證據，才能設計正確的恢復路徑。
+
+## 先修與下一步
+
+- 先修　[State 與 Persistence](../architecture/state-and-persistence.mdx)
+- 相關課題　[Streamable HTTP](../mcp/streamable-http.mdx)、[Tracing](../observability/tracing.mdx)、[Application Layer](../architecture/application-layer.mdx)
+- 實戰對照　[從 HTTP 批准追到工具與後端](../case-studies/hybrid-cms-agent-architecture.mdx#批准後的通訊時序)
+- 主線下一篇　[同步與非同步](../architecture/synchronous-vs-asynchronous.mdx)

@@ -1,61 +1,60 @@
 ---
-title: "Authentication 要從哪裏取得可信身份？"
-sidebar_label: "身份驗證"
-description: "追蹤從 CMS 登入到 MCP 與 CMS API 的身份傳遞，區分使用者、應用身分與各服務所需的憑證。"
+title: "Agent 代人工作時，系統要核實哪些身份？"
+sidebar_label: "Authentication"
+description: "分開登入使用者、服務及委派操作的身份，辨認憑證應出現在哪一跳，避免將模型輸入當成身份證明。"
 ---
 
 ## 學習目標
 
-追蹤從 CMS 登入到 MCP 與 CMS API 的身份傳遞，區分使用者、應用身分與各服務所需的憑證。
+分開登入使用者、服務及委派操作的身份，辨認憑證應出現在哪一跳，避免將模型輸入當成身份證明。
 
-<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+## 「我是管理員」只是文字
 
-## 一句「我是管理員」能證明甚麼？
+使用者在對話中聲稱自己是報告擁有人。這句話可以表達意圖，卻不能改變已登入的主體。Authentication 要回答「這次請求可驗證的呼叫者是誰」。模型不知道伺服器是否驗證過 Session，也不應接觸用於證明身份的秘密。
 
-它只能表示有人提交了這段文字。身份驗證要回答誰控制目前的登入狀態，應由公司認可的登入系統及服務端驗證機制完成。身份成立後，仍要另外決定該身份可以做甚麼。
+## 畫出憑證的收件人
 
-## 逐段建立信任
-
-| 邊界 | 如何取得身份 | 要防止甚麼 |
-| --- | --- | --- |
-| CMS Frontend 到 Agent Service | 沿用受信登入 Session，或驗證給 Agent 的 Access Token | 只相信可修改的 actor 或 tenant 欄位 |
-| Agent Service 到 MCP Server | 本機限制程序及環境。遠端驗證供 MCP 使用的憑證 | 用其他服務的 Token 冒充合法呼叫 |
-| MCP Server 到 CMS Backend | 按公司支援的委派機制取得適用 CMS 的受限憑證 | 直接轉送收到的 Bearer Token 或以管理員代辦所有人 |
-| Agent Service 到模型供應商 | 後端秘密管理，僅在授權的 API 客戶端注入 | 將 API key 寫入瀏覽器、System Prompt 或 Trace |
-
-若使用 JWT，依發行者的設定與受信函式庫驗證簽章、允許演算法、issuer、audience、有效期及必要欄位。若使用 opaque token，交由組織支援的驗證服務處理。解碼或讀到 claims 不能取代驗證。
-
-## 可信 Context 怎樣進入服務？
-
-```ts
-type Principal = Readonly<{
-  userId: string; tenantId: string; siteId: string;
-}>;
-
-// 在身份中介層完成驗證之後，只將必要資料交給任務服務。
-function taskOwner(p: Principal) {
-  return {owner: p.userId, tenant: p.tenantId, site: p.siteId};
-}
+```text
+瀏覽器 → 應用 API        登入 Session 或供該 API 使用的存取憑證
+應用   → 模型服務        專屬服務憑證，只供模型請求
+Worker → 報告服務        服務身份及可驗證的委派範圍
 ```
 
-這段只展示資料最小化，沒有實作登入。若使用者可以切換站點，站點 ID 只是請求的目標，需經成員關係檢查才能放入 `Principal`。瀏覽器採用 Cookie 時，批准和取消等改變狀態的請求應配合公司的 CSRF 防護策略。
+後台需要同時記錄「哪個工作程序發起請求」和「為哪位使用者執行」。若只記錄共用服務帳戶，出現錯誤時很難還原責任。若直接保存登入憑證到工作佇列，任務等待期間可能過期，也增加秘密外洩風險。
 
-## 實作演練
+## 建立可信的執行上下文
 
-建立預覽後登出，再從原分頁送出批准。預期不會進入工具執行。登入另一個測試帳戶重試舊任務 ID，亦不能取得原預覽或其 SSE 事件。只有重新核實的身份、授權及仍有效的任務版本才能恢復。
+1. 入口交由受維護的身份中介層驗證 Session 或 Token。依憑證類型核實有效性、發行來源、受眾和期限。僅解碼欄位不足以證明有效。
+2. 從已驗證的身份衍生 `subject`、允許的租戶及委派關係。使用者可選擇已加入的範圍，必須先查成員資格。
+3. 派工只保存受限的任務及操作人參照。執行前以服務身份載入任務、核實當前資格和委派，再取得適用於下游的短期憑證。
 
-## 常見錯誤與注意事項
+| 測試 | 預期 |
+| --- | --- |
+| Session 已失效，但訊息帶有效的任務編號 | 在入口停止，無模型和工具呼叫 |
+| 用於其他服務的 Token | 目標服務拒收，不回傳資料 |
+| 工作等候期間委派被撤銷 | 不再啟動新操作，保留審計事實 |
 
-不要把管理員 Token 放入對話、上傳檔案、查詢字串或錯誤訊息。MCP 憑證和 CMS 憑證的受眾不同。若尚無合適的身份委派方式，限制在合成測試環境。
+公開的無個人化查詢可能不需要登入，仍需流量和成本控制。涉及受限資料或寫入時，不能因服務帳戶已經登入便省略原使用者的邊界。參閱 [OAuth 安全最佳實務 RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) 及 [OWASP Agent 安全指引](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html)。
+
+## 動手驗證
+
+模型產生了格式正確的 userId，與登入身份不同。哪個值可作為目前操作人？
+
+<details>
+<summary>查看驗收條件</summary>
+
+只可使用身份中介層核實的主體。若業務確實需要指定另一個人，該人屬於操作目標，仍要另行授權。工具不應接納自行指定的操作人。
+
+</details>
 
 ## 本章總結
 
-從可信登入建立 Principal，按每一段通訊重新核對憑證用途。模型和使用者提交的文字都不能宣告身份。
+先核實每一跳的實際呼叫者及代表關係，再讓授權層判斷能做甚麼。憑證應留在各自的傳輸和執行邊界。
 
-## 延伸閱讀
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
 
-- [OWASP 身份驗證](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
-- [OWASP REST 安全](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
-- [MCP Authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
-- [MCP 安全實務](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
-- [OWASP 防止跨站請求偽造](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+## 先修與下一步
+
+- 先修　05 的狀態機及所選專題路線
+- 相關課題　[MCP 身份與授權](../mcp/mcp-authentication.mdx)、[Application Layer](../architecture/application-layer.mdx)
+- 主線下一篇　[Authorization](../security/authorization.mdx)

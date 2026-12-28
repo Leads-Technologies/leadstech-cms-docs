@@ -1,0 +1,65 @@
+---
+title: "原始碼邊界是否需要跟部署邊界一致？"
+sidebar_label: "Monorepo 與多個 Repository"
+description: "按改動頻率、合約擁有權、存取限制與發版流程，選擇原始碼儲存庫及相依管理方式。"
+---
+
+## 學習目標
+
+按改動頻率、合約擁有權、存取限制與發版流程，選擇原始碼儲存庫及相依管理方式。
+
+## 一次合約改動要跨過幾道門
+
+假設報告工具新增 `revision`。UI 要展示版本，Runtime 要拒絕舊批准，Adapter 要傳遞新欄位，後端要檢查實際資源。這四個地方可以一起放在同一個 Repository，也可以由不同團隊維護。影響日常效率的關鍵是誰有權修改、誰要一起測試、哪些舊版本仍在線上。
+
+## 讓協作方向可見
+
+```text
+learning-system/
+  apps/
+    web/              介面及瀏覽器合約
+    api/              任務與查詢入口
+    worker/           背景執行入口
+  packages/
+    contracts/        可公開的型別、Schema 和測試資料
+    orchestration/    決策與狀態轉移
+    adapters/         模型、檢索與工具實作
+```
+
+這是通用 Monorepo 示意。`web` 只需公開的資料合約，不能因程式碼在同一儲存庫就匯入伺服器憑證或私有實作。API 和 Worker 可以在不同時間部署，仍要測滾動更新時的相容性。
+
+## 比較兩種協作方式
+
+| 問題 | Monorepo | Multiple Repositories |
+| --- | --- | --- |
+| 多模組同步修改 | 同一份變更可驗證所有受影響模組 | 先發布合約，再安排消費者升級 |
+| 原始碼權限 | 需確認平台能否滿足必要的讀取隔離 | 可分開成員及審核權 |
+| 建置成本 | 需辨認相依和受影響的測試 | 個別建置直接，跨庫整合另需協調 |
+| 跨語言使用 | 共用 Schema 和測試 fixture | 同樣可透過版本化套件或規格共用 |
+
+不同團隊、語言或權限邊界明顯時，保留現有 Repository 並發布合約可能較便宜。重覆搬遷成熟系統往往牽動發版、歷史紀錄及部署金鑰。新模組由同一小組共同調整時，單一儲存庫能縮短變更回饋。
+
+## 做一次相容發版
+
+先令後端和新消費者能讀懂包含 revision 的版本，測試舊輸入仍依既有合約處理。新動作要求版本時只開放支援該欄位的路徑。等舊 Client 退出後才收緊必填條件。若舊路徑已無法安全驗證，應停用它，不要用一個猜測版本繞過限制。
+
+## 動手驗證
+
+新欄位在同一份 Pull Request 全部改好，是否仍要測舊 Worker？
+
+<details>
+<summary>查看驗收條件</summary>
+
+需要。部署順序、回退及佇列中的舊工作都可能令兩個版本同時存在。用實際傳輸格式驗證相容，不能只靠共用型別編譯成功。
+
+</details>
+
+## 本章總結
+
+Repository 決定原始碼如何協作，部署決定程式何時及在哪裏運行。兩者可以獨立設計，以合約與版本測試連接。
+
+## 先修與下一步
+
+- 先修　[Modular Monolith 與 Microservices](../architecture/modular-monolith-vs-microservices.mdx)
+- 相關課題　[Modular Monolith 與 Microservices](../architecture/modular-monolith-vs-microservices.mdx)、[TypeScript、Python、Java](../technology/programming-language-comparison.mdx)
+- 主線下一篇　[Deployment Architecture](../architecture/deployment-architecture.mdx)

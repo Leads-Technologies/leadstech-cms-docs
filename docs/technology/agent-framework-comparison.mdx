@@ -1,0 +1,72 @@
+---
+title: "從直接 API 到 Agents SDK、LangGraph 和 LangChain"
+sidebar_label: "Agent Framework 比較"
+description: "按迴圈控制、恢復位置、工具介面和維護成本挑選 Framework，設計能推翻原先選擇的實驗。"
+---
+
+import FrameworkGuide from '@site/src/components/FrameworkGuide';
+
+## 學習目標
+
+按迴圈控制、恢復位置、工具介面和維護成本挑選 Framework，設計能推翻原先選擇的實驗。
+
+## 先畫出要交給框架的責任
+
+若應用只有一次分類和一個固定 API，額外的 Agent Loop 會引入狀態、重試和追蹤設定。另一端，若多條流程都在重寫工具選擇、暫停和恢復，自己保養每一份控制程式的成本也會累積。
+
+```text
+一次請求 → 供應商 SDK
+候選工具與回合 → Agent 執行器
+節點、分支與中斷 → 狀態圖
+跨日排程與外部交易 → 持久化工作系統及業務資料庫
+```
+
+這張圖把責任拆開。產品可以採用其中一層，或只把模型工作委派給框架而由原有後端持有業務狀態。
+
+## 比較同一條「查證再提報告」流程
+
+| 選擇 | 它能減少的程式 | 團隊仍須承擔的代價 |
+| --- | --- | --- |
+| 直接 API 或模型 SDK | 一次呼叫、串流及型別轉換 | 多輪配對、停止條件、測試及追蹤需自行處理。步驟少時控制流較直接 |
+| [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/guides/running-agents/) | 執行回合、工具與 Handoff，支援[工具批准中斷](https://openai.github.io/openai-agents-js/guides/human-in-the-loop/) | 要管理 Run State、恢復所需依賴和追蹤資料。不同 [ModelProvider](https://openai.github.io/openai-agents-js/guides/models/) 的能力仍要個別測試 |
+| [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) | 以節點、邊、共用狀態、Checkpoint 和中斷表達明確分支 | 需維護狀態合併及遷移、Thread 身份與持久化層，簡短請求可能不值得建圖 |
+| [LangChain Agents](https://docs.langchain.com/oss/javascript/langchain/agents) | 以 `createAgent`、模型介面和 Middleware 快速組合工具 | 需追蹤整合套件版本及實際請求內容，對特定 API 特性的控制有時需要回到適配器 |
+
+[LangChain 與 LangGraph](https://docs.langchain.com/oss/javascript/langchain/overview) 處於不同抽象層。從高階 Agent 開始後，團隊仍可把需要固定控制的步驟放在較低層的圖中。
+
+## 中斷點能揭示甚麼
+
+先把批准前的「產生預覽」和批准後的「提交報告」分開。程式在產生預覽後暫停，關閉 Worker，換一個新 Worker 恢復。測試要檢查還原了哪個提案、版本和身份，以及下游提交次數。
+
+以 [LangGraph interrupt](https://docs.langchain.com/oss/javascript/langgraph/interrupts) 為例，恢復時相應節點由開首再執行。在中斷前寫入的非冪等通知可能重送。應把通知分成具操作鍵的步驟，或把它排在明確的授權判定之後。其他框架也要按實際恢復語義注入相同故障。
+
+## 先選一個要驗證的假設
+
+<FrameworkGuide />
+
+本練習按需求提示應比較的基線。請為勾選的每個條件補一條目前實作無法達標的測試。若只是希望不同角色有不同說明文字，先試單一 Agent 的工具範圍及 Context 切分。
+
+2026-12-28 的 npm 發行快照為 `@openai/agents 0.25.0`、`@langchain/langgraph 1.8.2`、`langchain 1.6.14`。只有第一個套件在選修練習中做過離線 SDK 測試。選擇前要在自己的鎖定版本重跑中斷、取消、恢復及敏感資料遮蔽。
+
+## 動手驗證
+
+一條指令只需抽取三個欄位，但工程師希望三個專家各自抽取一個。應先準備甚麼證據？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先以單次結構化輸出量度欄位正確率、缺值行為、延遲及成本。只有固定提示或切分 Context 仍無法修正相互干擾，才測多次呼叫。比較最後合併的正確率，並記錄額外失敗機會。
+
+</details>
+
+## 本章總結
+
+框架值得引入的證據，是它減少了實際需要維護的控制程式，並保留可驗證的失敗與恢復語義。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[LLM Provider 比較](../technology/llm-provider-comparison.mdx)
+- 相關課題　[Agent Loop](../agents/agent-loop.mdx)、[Advanced · Multi-Agent](../orchestration/multi-agent-systems.mdx)、[Workflow Engine 比較](../technology/workflow-engine-comparison.mdx)
+- 主線下一篇　[Managed 或 Self-managed RAG](../technology/rag-solution-comparison.mdx)

@@ -1,0 +1,71 @@
+---
+title: "怎樣追查一個欄位去了哪些系統？"
+sidebar_label: "Data Leakage 與秘密管理"
+description: "用資料流清單決定每一跳需要的欄位，驗證模型請求、記錄、錯誤與匯出內容沒有意外帶出秘密。"
+---
+
+## 學習目標
+
+用資料流清單決定每一跳需要的欄位，驗證模型請求、記錄、錯誤與匯出內容沒有意外帶出秘密。
+
+## 最終回覆只是眾多出口之一
+
+查詢匯出狀態時，後端完整回應可能含收件人、私人下載位置、內部診斷和文件內容。即使最後畫面只展示「已完成」，完整物件仍有可能先被傳到模型、Trace、分析平台或測試資料集。刪除最終畫面的敏感字串已經太遲。
+
+## 用目的地反推資料
+
+| 目的地 | 需要 | 不應一併傳送 |
+| --- | --- | --- |
+| 模型 | 安全狀態及可顯示的摘要 | 憑證、完整下載 URL、原始檔 |
+| 使用者介面 | 當前身份可見的狀態及入口 | 其他租戶的檔案、內部堆疊 |
+| 維運記錄 | 關聯 ID、結果分類、耗時 | Authorization、請求正文及私人內容 |
+| 離線評估 | 合成資料或已核准的去識別樣本 | 未審查的真實對話及來源文件 |
+
+## 在傳送前建立新物件
+
+```ts
+type ReportStatus = {
+  stage: 'waiting' | 'ready' | 'failed'; count: number;
+  ownerEmail: string; downloadUrl: string; debug: string;
+};
+function forModel(r: ReportStatus) {
+  if (!Number.isSafeInteger(r.count) || r.count < 0) throw Error('invalid count');
+  return {stage: r.stage, count: r.count};
+}
+const sample: ReportStatus = {
+  stage: 'ready', count: 3, ownerEmail: 'sample@example.invalid',
+  downloadUrl: 'private-location', debug: 'SYNTHETIC_MARKER',
+};
+console.log(JSON.stringify(forModel(sample)));
+```
+
+這裏假設來源已完成執行期驗證與授權。輸出只得 `stage`、`count`。即使後端日後增加另一個敏感欄位，它也不會隨物件展開被送出。測試應擷取真正送往 Adapter 的內容，同時檢查失敗和例外路徑。
+
+## 管理秘密和保留期
+
+本機設定檔只供開發使用，版本庫只收錄沒有值的樣板。正式環境由受控秘密管理服務或工作身份取得最小、可輪換的憑證。限制讀取權和保存時間，記錄取用事件。若測試標記出現在記錄中，先阻止擴散，追查衍生副本。若涉及真實秘密，依事件程序撤銷或輪換並核對使用紀錄。
+
+完整 Trace 有助除錯，也會增加資料副本及存取責任。預設先保留結構化摘要，必要的受限樣本另行審批。參閱 [OWASP Sensitive Information Disclosure](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/) 和 [Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)。
+
+## 動手驗證
+
+模型請求沒有測試標記，錯誤監控卻收到標記。哪裏仍須修正？
+
+<details>
+<summary>查看驗收條件</summary>
+
+檢查例外包裝、自動收集的請求或回應、記錄中介層及重試事件。在送往監控之前套用獨立的欄位清單，重新測試成功和失敗路徑。
+
+</details>
+
+## 本章總結
+
+先知道每個目的地為何需要資料，再建立限定欄位的輸出。秘密的存取、輪換和移除也要有可驗收的生命週期。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Indirect Prompt Injection](../security/indirect-prompt-injection.mdx)
+- 相關課題　[Context Management](../fundamentals/context-management.mdx)、[Logging](../observability/logging.mdx)、[Tracing](../observability/tracing.mdx)
+- 主線下一篇　[Tool Security](../security/tool-security.mdx)

@@ -1,6 +1,6 @@
 # 編輯指南 v3
 
-這是 CMS AI Agent Learning Center 的虛構教學手冊。適用範圍為 demo 租戶的 training 站點，供 zh-HK 編輯者閱讀。
+這是 AI Agent Engineering Learning Center 的虛構 CMS 教學手冊。適用範圍為 demo 租戶的 training 站點，供 zh-HK 編輯者閱讀。
 
 ## 建立頁面
 

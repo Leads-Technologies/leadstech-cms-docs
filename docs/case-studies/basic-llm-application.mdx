@@ -1,0 +1,174 @@
+---
+title: "Case 0　從三則對話建立 Basic LLM Application"
+sidebar_label: "Case 0 · Basic LLM Application"
+description: "以 TypeScript 呼叫 Responses API，把對話整理成可驗證的建置報告，分開處理資料不符、拒答、截斷和 API 錯誤。"
+---
+
+import Checklist from '@site/src/components/Checklist';
+import Download from '@site/src/components/Download';
+
+## 問題定義
+
+工程師先輸入 `Job: index-guide`，助手追問結果，使用者補上 `Failed after 12 seconds.`。監控介面需要三個欄位。只傳最後一句會漏掉工作名稱，直接解析自由文字則可能在回答稍有變化時出錯。
+
+先完成這個沒有業務依賴的小程式。往後四例沿用同一個 <Download path="/samples/cms-ai-agent.zip">TypeScript 練習包</Download>。在原始碼中使用 `examples/cms-ai-agent`，解壓後則進入 `cms-ai-agent`，毋須為每個案例重新開專案。
+
+## 學習目標
+
+- 把可信的 Prompt、歷史訊息和待抽取資料分開。
+- 從 Zod 型別產生 Structured Output 合約，再以原輸入檢查模型的值。
+- 用同一個 SDK 在本機重現成功和 HTTP 429，選修時才換成連網呼叫。
+
+## 先修要求
+
+先掌握 [Messages 與角色](../fundamentals/messages-and-roles.mdx)、[Context Management](../fundamentals/context-management.mdx) 和 [Structured Outputs 與 JSON Schema](../fundamentals/structured-outputs.mdx)。需要 Node.js 22.14 或以上、npm 和能使用終端的編輯器。本包以 Node.js 22.24.0 驗收。安裝依賴需 npm registry 或完整快取，預設執行案例不用申請金鑰。
+
+## 預期架構
+
+對照[架構導讀](../case-studies/hybrid-cms-agent-architecture.mdx)，這一步只抽出模型適配器與輸出驗證。其餘元件先不接入。這樣便可獨立重現「模型回應正常但欄位不正確」的情況。
+
+CLI 只處理輸入輸出。`summarise` 決定訊息範圍、產生請求及驗證結果。`modelFor` 管理 SDK、環境變數和網絡。範例使用 [OpenAI Node SDK](https://github.com/openai/openai-node) 的 [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) 示範，其他 Provider 可在相同的應用合約後實作適配器。
+
+## 圖 12　建立報告的 Sequence Diagram
+
+```mermaid
+sequenceDiagram
+  accTitle: Case 0 的 LLM 請求與報告驗證
+  accDescr: 應用程式檢查三則訊息，把指示和輸出合約送到 SDK。SDK 取得成功資料或錯誤，應用先驗證才顯示報告。
+  actor U as 工程師
+  participant A as summarise
+  participant S as Responses SDK
+  participant M as Mock 或 API
+  U->>A: 三則對話
+  A->>A: 驗證角色與範圍
+  A->>S: instructions、input、Schema
+  S->>M: POST responses
+  alt 回應完成
+    M-->>S: 結構化結果
+    S-->>A: output_parsed
+    A->>A: 檢查原文與數值
+    A-->>U: 報告或欄位錯誤
+  else 限流
+    M-->>S: HTTP 429
+    S-->>A: APIError
+    A-->>U: RATE_LIMIT
+  end
+```
+
+圖中的 Mock 攔截 SDK 的 Fetch，仍執行官方請求序列化和回應解析。替身只回放本題固定資料，換題時要同步更新 Fixture，無法據此判斷真實模型能否理解新語句。
+
+## 專案結構
+
+```text
+cms-ai-agent/
+  apps/cases/basic.ts       輸入、輸出和業務驗證
+  apps/cases/model.ts       SDK 和可注入的合成回應
+  tests/basic.test.ts       合約及失敗路徑
+  .env.example
+  package.json
+  package-lock.json
+  tsconfig.json
+```
+
+## 實作步驟
+
+1. 先為輸入設上限。接受 1 至 12 則短訊息，逐則驗證角色及長度，再保留最後三則。最後一則必須來自使用者。這是本題的最小資料集合，長對話另需 Token 預算。
+2. 將固定要求放入 `instructions`。工作名稱和秒數容許 `null`，結果另有 `unknown`。缺資料時模型有合法的退出方式。
+3. 將 `Report` 交給 `zodTextFormat`。`store: false` 是此 API 的儲存設定，其他留存與傳輸政策仍要單獨核實。
+4. 先查 `status`，再查 `output_parsed`。拒答和截斷都沒有成功報告。Schema 合法後，`hasEvidence` 只對照使用者的完整欄位。`guide` 雖然出現在 `index-guide` 之中，但兩者不能互換。`Failed` 也不能被改寫成 `succeeded`。
+5. 統一錯誤代碼，不把 Provider 例外本文寫入日誌。這裏停用自動重試，方便觀察一次失敗的界線。
+
+## 完整 TypeScript 程式碼
+
+以下程式直接來自下載包。先讀第一個函式，推斷缺少秒數時的行為，再展開 SDK 檔查看兩種模式怎樣共用請求。
+
+本題限定一行 `Job: 名稱` 及一行 `Failed` 或 `Succeeded`，後者可加 `after 12 seconds` 這類非負整數時長。缺少資料可回傳空值或 `unknown`，有兩項互相競爭的紀錄則不接受。若正式資料全都採這種固定格式，直接解析就足夠。這裏刻意使用可獨立核對的輸入，練習辨認 SDK 成功但內容錯誤的情況。若要支援自由敘述，應另以建置服務的原始紀錄核對。
+
+```example
+apps/cases/basic.ts
+```
+
+<details>
+<summary>展開 SDK、合成回應與錯誤轉換</summary>
+
+```example
+apps/cases/model.ts
+```
+
+</details>
+
+## 環境設定
+
+在練習目錄安裝鎖定版本，`package-lock.json` 包括 `openai@7.82.1` 和 `zod@4.6.7`。如已有 `.env`，保留原檔。
+
+```bash
+npm ci
+npm run typecheck
+```
+
+預設不需要 `.env`。選修連網時才複製 `.env.example` 為 `.env`，設定 `OPENAI_API_KEY` 及帳戶可用、支援 Responses 和 Structured Outputs 的 `OPENAI_MODEL`。切勿把金鑰交給瀏覽器或提交版本控制。
+
+## 執行方式
+
+```bash
+npm run case:0
+npm run case:0 -- --busy
+```
+
+第二行是獨立的失敗演練，預期退出碼為 1。只有在容許連網及計費時才執行 `npm run case:0 -- --live`。該模式會將合成對話送給外部服務。
+
+## 測試方式
+
+```bash
+node --import tsx --test tests/basic.test.ts
+```
+
+測試會檢查第四則無關資料沒有進入請求，並注入空陣列、錯誤角色、拒答、截斷、HTTP 500、額外欄位、錯誤工作名稱、相反狀態和負秒數等反例。要驗證自己改過的型別，亦須再跑 `npm run typecheck`。
+
+## 預期輸出
+
+```json
+{"ok":true,"data":{"job":"index-guide","result":"failed","seconds":12}}
+```
+
+```json
+{"ok":false,"code":"RATE_LIMIT"}
+```
+
+第一行 `ok` 表示抽取成功，報告的工作本身仍是 `failed`。把兩種狀態合併會令監控介面誤報。
+
+## 常見錯誤
+
+| 現象 | 查證和修正 |
+| --- | --- |
+| `.env not found` | 離線仍可執行。連網則核對工作目錄和環境變數 |
+| `NO_REPORT` | 檢查是否拒答或缺少可解析的輸出，別用空報告當成功 |
+| `UNSUPPORTED_VALUE` | 對照使用者原句和保留的 Context，檢查數值是否被改寫 |
+| `RATE_LIMIT` | 確認是否正做故障演練。真實服務要讀取退避提示並限制總等待 |
+
+## 延伸練習
+
+加入 `durationUnit`，只接受 `seconds` 或 `null`。將輸入改成沒有秒數，配合新的合成回應，斷言兩欄都為 `null`。再寫一條測試證明來自 assistant 的秒數不能成為證據。
+
+## 完成檢查
+
+<Checklist label="實戰驗收" remember>
+
+可解釋三則訊息為何足夠，以及何時會漏資料。
+
+兩條命令分別重現成功與限流，無需真實金鑰。
+
+能分辨 SDK 成功、資料合格和工作成功三個條件。
+
+</Checklist>
+
+## 本章總結
+
+一次模型請求已包含完整的工程責任。先選資料，訂合約，再驗證，最後按錯誤語義決定下一步。接下來要把證據從對話擴展至版本化文件。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 下一步
+
+- 相關課題　[LLM API 請求與回應](../fundamentals/llm-api.mdx)、[Structured Outputs 與 JSON Schema](../fundamentals/structured-outputs.mdx)、[Testing Strategy](../evaluation/testing-strategy.mdx)
+- 主線下一篇　[Case 1 · CMS 文件問答](../case-studies/cms-documentation-qa-agent.mdx)

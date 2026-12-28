@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {Client,StreamableHTTPClientTransport} from '@modelcontextprotocol/client';
 import {McpServer,createMcpHandler} from '@modelcontextprotocol/server';
 import {Page,demoPage} from '../packages/contracts/page.ts';
-import {demoGrant,demoHandler} from '../apps/cms-mcp-server/demo-cms.ts';
-import {createPage} from '../apps/cms-mcp-server/create-page.ts';
+import {demoGrant,demoHandler} from '../apps/cms-backend/demo-cms.ts';
+import {createPage} from '../packages/integration/create-page.ts';
 
 // Local Fetch Request/Response boundary. No listening socket, token verification,
 // network, proxy or real CMS: this only verifies transport and application data.

@@ -33,7 +33,7 @@ export default function diagrams() {
     visit(tree, 'code', node => {if (node.lang === 'mermaid') blocks.push(node);});
     for (const [index, node] of blocks.entries()) {
       try {
-        const {svg} = await mermaid.render('cms-diagram-' + index, node.value);
+        const {svg} = await mermaid.render('course-diagram-' + index, node.value);
         if (!svg.startsWith('<svg')) throw new Error('未取得 SVG');
         node.value = svg;
       } catch (cause) {

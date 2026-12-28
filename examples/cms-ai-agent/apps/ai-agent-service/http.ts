@@ -1,11 +1,21 @@
 import {createServer} from 'node:http';
 import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {prepareQA} from '../cases/knowledge.ts';
 import {createIngress,type Settings} from './ingress.ts';
 
 // Only local traffic. This server deliberately has no CORS, public binding,
 // login form or persistent credentials. Never expose it on the network.
 export async function startLab(settings:Settings) {
-  const ingress=createIngress(settings);
+  const qa = settings.inference || settings.retrieve ? null :
+    await prepareQA(await readFile(new URL('../../fixtures/editor-guide.md', import.meta.url), 'utf8'));
+  const ingress = createIngress({
+    ...settings,
+    retrieve: qa ? async (query, canRead) => {
+      const r = await qa.ask(query, canRead);
+      return r.status === 'answered' ? {text: r.answer, source: r.source} : null;
+    } : settings.retrieve,
+  });
   let origin:string;
   const server=createServer(async(req,res)=>{
     const end=(status:number)=>{res.writeHead(status,{'Cache-Control':'no-store'});res.end();};

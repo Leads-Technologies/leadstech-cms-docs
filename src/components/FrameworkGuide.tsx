@@ -24,10 +24,10 @@ export default function FrameworkGuide(){
       <strong>建議先做的比較</strong>
       <p>{state.integrations
         ?'以同一份手冊和任務合約比較 LangChain 與原有 SDK 適配器，核實每個模型的結構化輸出和工具參數。'
-        :'模型層沿用 OpenAI Agents SDK。由服務端分流，單次抽取也可直接用 Responses API。'}</p>
+        :'以直接 API 和現有 SDK 作基線。若只需單次抽取，先量度引入執行迴圈的額外成本。'}</p>
       <p>{state.durability
         ?'拿同一個跨日批准案例比較 LangGraph 和現有工作流。中止程序再恢復，驗證不會重送已提交項。'
-        :'由現有後端管理任務和批准。先證明一筆建頁可核對，再重用於批次。'}</p>
+        :'由現有後端管理任務和批准。先證明一筆操作可核對，再重用於批次。'}</p>
       <p>{state.separation
         ?'用相同保留集比較單一 Agent 和一個唯讀專家。只有分工能改善結果且符合延遲、費用及權限要求時才保留。'
         :'維持單一 Agent。查詢和執行仍有各自的權限和驗收條件。'}</p>

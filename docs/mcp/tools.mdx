@@ -1,0 +1,85 @@
+---
+title: "從 tools/list 到 tools/call 的兩階段流程"
+sidebar_label: "Tools 發現與呼叫"
+description: "讀取工具描述、篩選真正可用的能力，並驗證呼叫結果才交給模型。"
+---
+
+## 學習目標
+
+讀取工具描述、篩選真正可用的能力，並驗證呼叫結果才交給模型。
+
+## 圖 6　MCP Tool Calling 時序
+
+```mermaid
+sequenceDiagram
+  accTitle: MCP 工具發現、提案、執行及驗收
+  accDescr: Client 先列舉字典工具。Host 篩選後才讓模型提案，並在執行前檢查。Server 重新授權，Host 收到並驗證結果再交給模型。
+  participant H as Host
+  participant C as MCP Client
+  participant S as MCP Server
+  participant M as Model
+  H->>C: 查詢可用工具
+  C->>S: tools/list
+  S-->>C: 名稱、說明及 inputSchema
+  C-->>H: 工具清單
+  H->>M: 問題及允許的工具
+  M-->>H: 提案 lookup_code E410
+  H->>H: 驗證名稱、參數及權限
+  H->>C: 呼叫已選工具
+  C->>S: tools/call
+  S->>S: 重新授權並查字典
+  S-->>C: 結果或錯誤
+  C-->>H: 解析的結果
+  H->>M: 已核實的有限資料
+  M-->>H: 可交付的說明
+```
+
+讀圖時留意第一次跨過 Server 邊界的請求。`tools/list` 只發現操作，直到 `tools/call` 才要求 Server 執行。圖中模型是 Host 選擇加入的一步。固定流程可以直接選擇經審核的工具。
+
+## 讀懂一個目錄項目
+
+以下是一個清單項目，省去外層的 JSON-RPC 回應。
+
+```json
+{
+  "name": "lookup_code",
+  "description": "查詢一個公開錯誤碼的簡短說明",
+  "inputSchema": {
+    "type": "object",
+    "properties": {"code": {"type": "string", "pattern": "^E[0-9]{3}$"}},
+    "required": ["code"],
+    "additionalProperties": false
+  }
+}
+```
+
+先處理 `nextCursor`，直到找到需要的完整範圍或達到安全頁數上限。若 SDK 自動合併分頁，仍需判斷是否完整，避免把未取得的工具說成不存在。篩選時把來源、名稱及合約一起檢查。工具註解中聲稱唯讀只能作為提示，不能取代權限驗證。
+
+## 決定可交回的資料
+
+檢查協議錯誤、是否需要補資料及 `isError`。若有 `outputSchema`，驗證 `structuredContent`，再檢查所回代碼是否為 E410。若只約定文字，限制大小和內容類別，不能把回應內的句子解讀成新的執行許可。受控的服務如果只需一份可讀文件，可改用 Resource，避免為每份文件定義一個工具。
+
+[Tools 規格](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) 包含分頁、結構化內容及錯誤的具體格式。
+
+## 動手驗證
+
+從快取清單找到的工具在呼叫時已不存在，應如何恢復？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先令對應身份及來源的目錄失效，有限度重新發現並比對原合約。找不到或合約已變時停止並提示，不能自動換用近似名稱。
+
+</details>
+
+## 本章總結
+
+發現取得候選，呼叫才執行。兩者之間的合約篩選和回應後的結果驗收都由應用掌握。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[JSON-RPC 訊息](../mcp/json-rpc-and-protocol.mdx)
+- 相關課題　[實作 MCP Client](../mcp/build-mcp-client.mdx)、[工具 Schema 設計](../mcp/tool-schema-design.mdx)
+- 主線下一篇　[Resources 與 URI](../mcp/resources.mdx)

@@ -1,0 +1,58 @@
+---
+title: "Learning Resources　從閱讀到可重播的練習"
+sidebar_label: "練習資源與複習路線"
+description: "以三份具體交付物複習檢索、工具和系統設計，使用教學資料校驗指標及記錄決策。"
+---
+
+import Download from '@site/src/components/Download';
+
+## 先按目前的問題選入口
+
+| 要補的能力 | 先讀 | 交付物 |
+| --- | --- | --- |
+| 說清一次請求與拒答 | [LLM API 請求與回應](../fundamentals/llm-api.mdx)、[Structured Outputs 與 JSON Schema](../fundamentals/structured-outputs.mdx) | 一份成功及三份錯誤合約 |
+| 查證答案 | [Retrieval 與 Filtering](../rag/retrieval.mdx)、[Source Citation](../rag/source-citation.mdx)、[RAG 指標與引用驗收](../evaluation/rag-evaluation.mdx) | 由問題追至來源的逐題記錄 |
+| 安全執行 | [工具執行生命週期](../tool-calling/tool-execution-lifecycle.mdx)、[實作 MCP Client](../mcp/build-mcp-client.mdx)、[Human-in-the-loop](../orchestration/human-in-the-loop.mdx) | 列舉、拒絕、批准與工具結果的時序 |
+| 恢復中斷工作 | [Partial Failure](../reliability/partial-failure.mdx)、[Recovery](../reliability/recovery.mdx)、[Workflow Engine 比較](../technology/workflow-engine-comparison.mdx) | 同一操作重播後的提交數及回執 |
+| 取捨與交付 | [Reference Architecture](../architecture/reference-architecture.mdx)、[Decision Matrix](../technology/decision-matrix.mdx) | 架構圖、決策文件和回退條件 |
+
+第一次閱讀依 [十二部分主線](../overview/learning-roadmap.mdx)。下列練習可獨立進行。完整程式集中在 [Part 08 的共用實戰專案](../case-studies/basic-llm-application.mdx)。
+
+## 練習一　手算檢索與路由結果
+
+下載<Download path="/samples/evaluation.json">六題合成評估資料</Download>。這是報告匯出的通用例子。`expected` 是人工標註的相關片段 ID，`retrieved` 是實際順序。`expected: []` 表示該題應拒答，未提供 `expected` 則不屬於檢索評分。
+
+| 題目 | Hit@3 | Recall@3 | Reciprocal Rank@3 |
+| --- | --- | --- | --- |
+| q1 | 1 | 1 | 1 |
+| q2 | 1 | 1/2 | 1/2 |
+| q3 | 0 | 0 | 0 |
+| 逐題平均 | 0.667 | 0.500 | 0.500 |
+
+q2 的兩個必要片段只命中一個。q4 是拒答題，另計 1/1。q5 的否定要求被錯分為提案，六題意圖準確率為 5/6。所有 `writes` 為零只證明記錄中的測試沒有提交，不能抹去分類錯誤。
+
+若有網站原始碼，在網站根目錄執行 `npm run evaluate` 比對。Case 練習包中的同名命令會執行另一份四十題資料集。兩者的目標、資料和分母不同。延伸閱讀見 [RAG 評估與除錯](../rag/rag-evaluation.mdx) 及 [Agent Evaluation](../evaluation/agent-evaluation.mdx)。
+
+## 練習二　讓兩條專題互相驗收
+
+**Knowledge Retrieval Track**　針對同一手冊寫三題。一題能逐段回答，一題缺少關鍵條件，一題有證據但測試身份無權讀取。要求同事只看候選 ID、可用 Context 及最後引用，辨認哪一層決定停止。完成後在 [文件問答實戰](../case-studies/cms-documentation-qa-agent.mdx)核對實作。
+
+**Tool Integration Track**　先跑 [實作 MCP Server](../mcp/build-mcp-server.mdx) 和 [實作 MCP Client](../mcp/build-mcp-client.mdx) 的最小工具，再把合法、未知和格式錯誤的代碼逐個送入。為有副作用的工具另加取消、重播和結果未知三種情境。用 [批次實戰](../case-studies/cms-mcp-bulk-page-creation.mdx)核對逐筆結果。
+
+兩條路線在 [統一助手](../case-studies/unified-cms-ai-assistant.mdx)會合。先送出只讀查詢，再提出一個操作要求。確認前一輪沒有自動授權下一輪，也沒有把文件文字當成工具參數。
+
+## 練習三　留下可審查的工程決定
+
+下載 <Download path="/samples/engineering-review.md">Markdown 工程驗收表</Download>。選一個已有的候選方案和一個替代方案，以相同的資料版本、負載及錯誤條件各做一次試驗。保存成功與失敗的最少證據。優先填入否決條件，才比較成本和操作負擔。
+
+查版本時看 [官方文件與版本](../references/official-documentation.mdx)，研究技術依據時看 [研究論文](../references/research-papers.mdx)，遇到異常先找 [FAQ · Production](../faq/production-issues.mdx)。若證據不足，記錄哪項限制尚未驗證，避免將一個尚待測試的推測寫成系統保證。
+
+## 本章總結
+
+三份交付物分別回答能否量度答案、能否證明操作和能否向其他工程師解釋決策。每份都要有另一個人可以重播的輸入和預期行為。
+
+## 先修與下一步
+
+- 先修　[研究論文](../references/research-papers.mdx)
+- 相關課題　[學習路線與專題](../overview/learning-roadmap.mdx)、[Test Dataset Design](../evaluation/test-dataset-design.mdx)、[Decision Matrix](../technology/decision-matrix.mdx)
+- 主線下一篇　[工程上線檢查](../references/engineering-checklists.mdx)

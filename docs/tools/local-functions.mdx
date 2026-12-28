@@ -1,0 +1,69 @@
+---
+title: "把本機函式包裝成可測試的 Tool"
+sidebar_label: "Local Functions"
+description: "用明確的參數和聯合型別封裝唯讀查詢，分開純函式、授權和模型回覆。"
+---
+
+## 學習目標
+
+用明確的參數和聯合型別封裝唯讀查詢，分開純函式、授權和模型回覆。
+
+## 將容易核實的工作留給程式
+
+一本錯誤碼字典只有幾十行，每次發版才改一次。每次查詢都要求模型從提示抄出解釋，容易漏字，也沒有保證字典版本正確。本機函式可以直接查表，只把可公開的結果送去潤飾。
+
+## 建立沒有隱含身份的查詢
+
+```ts
+import {z} from 'zod';
+const Input = z.strictObject({code: z.string().regex(/^E[0-9]{3}$/)});
+type Lookup =
+  | {ok: true; code: string; text: string}
+  | {ok: false; reason: 'invalid' | 'missing'};
+
+function lookup(raw: unknown, entries: ReadonlyMap<string, string>): Lookup {
+  const parsed = Input.safeParse(raw);
+  if (!parsed.success) return {ok: false, reason: 'invalid'};
+  const {code} = parsed.data;
+  const text = entries.get(code);
+  return text ? {ok: true, code, text} : {ok: false, reason: 'missing'};
+}
+const visible = new Map([['E410', '下載連結已過期']]);
+console.log(lookup({code: 'E410'}, visible));
+```
+
+這裏先由呼叫端取得當前可讀的字典，再把它作為相依物件傳入。模型只能提供 code。程式處理順序是「解碼 → 驗證 → 查表 → 縮減結果」。函式對同一字典和相同輸入會產生相同結果，只需要一般單元測試。
+
+## 驗證可見範圍
+
+| 輸入 | 可讀字典 | 預期 |
+| --- | --- | --- |
+| `{"code":"E410"}` | 包含 E410 | 指定代碼與說明 |
+| `{"code":"E410"}` | 空集合 | missing，不透露另一份字典 |
+| `{"code":"E410","admin":true}` | 任何 | invalid |
+
+區分「完整字典中沒有」和「目前不可見」可能洩露受限能力，例子採相同對外結果。若改成需要遠端查詢，另加 unavailable，避免將故障說成查不到資料。
+
+## 本機不一定等於低風險
+
+本機工具仍可能讀取環境變數、檔案或網絡。不要用模型提供的字串作為函式路徑。使用明列的映射，只提供所需相依。若計算會長時間佔用 CPU，或字典必須即時撤權，應考慮隔離執行或改由專門服務持有。
+
+## 動手驗證
+
+字典從一個共用 Map 改為每個租戶一份，怎樣測試沒有誤用全域狀態？
+
+<details>
+<summary>查看驗收條件</summary>
+
+同一代碼在兩份受控字典放入不同文字，交錯呼叫兩次並核對輸出。移除 A 的存取後再次呼叫 A，結果必須是 missing，不能回覆 B 的內容。
+
+</details>
+
+## 本章總結
+
+把純計算和資料範圍分開，會令本機工具更容易驗證，也便於日後換成遠端適配器。
+
+## 先修與下一步
+
+- 先修　[三種整合方式](../tools/overview.mdx)
+- 主線下一篇　[External APIs](../tools/external-apis.mdx)

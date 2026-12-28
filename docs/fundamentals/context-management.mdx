@@ -1,63 +1,68 @@
 ---
 title: "Context、Session 和任務狀態如何分工？"
-sidebar_label: "Context 管理"
-description: "把對話歷史、檢索證據和可信權限分開保存。當使用者說「改成英文」時，找出仍可沿用的資料。"
+sidebar_label: "Context Management"
+description: "把對話歷史、檢索證據、授權及持久任務分開保存，在有限預算下重建下一輪輸入。"
 ---
 
 ## 學習目標
 
-把對話歷史、檢索證據和可信權限分開保存。當使用者說「改成英文」時，找出仍可沿用的資料。
+把對話歷史、檢索證據、授權及持久任務分開保存，在有限預算下重建下一輪輸入。
 
-<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+## 哪些資料值得傳入模型
 
-## 哪些資料值得傳入模型？
+Context 是一次推理時模型實際看見的資料。Session 讓服務能找回同一段互動。任務紀錄則決定一筆工作能否繼續。三者有交集，但保存期限、讀取權限和更新方式各有不同。
 
-Context 是一次推理時模型實際能看到的資料。Session 讓服務能找回同一段對話。任務狀態則決定一筆工作能否繼續。三者有交集，但保存期限、讀取權限和用途各有不同。
-
-| 資料 | 保存位置 | 是否送進模型 |
+| 資料 | 權威來源 | 本輪處理 |
 | --- | --- | --- |
-| 最近一輪指令、尚缺欄位 | 經存取檢查的對話記錄 | 只送當前任務所需部分 |
-| 文件段落、標題與版本 | 檢索結果 | 已檢查閱讀權限才可送出 |
-| 租戶、使用者、角色 | 服務端身份物件 | 權限判斷留在程式，通常無須提供識別碼 |
-| 批准版本、冪等鍵、API 回執 | 服務端任務紀錄 | 回覆只需最小結果摘要 |
-| Token、金鑰、內部憑證 | 受保護的憑證儲存 | 永不傳給模型 |
+| 最近一輪指令、尚缺欄位 | 經授權的對話或表單 | 只送當次必要部分 |
+| 文件段落、標題與版本 | 檢索服務和文件目錄 | 重驗閱讀權，保留來源 |
+| 租戶、主體、角色 | 已核實的服務端身份 | 由程式判斷，通常無須給模型識別碼 |
+| 批准版本、冪等鍵、API 回執 | 任務儲存 | 最多給可公開的結果摘要 |
+| Access Token、API key | 受保護的憑證儲存 | 不進入模型 |
 
-## 走一次多輪對話
+## 走一次多輪改寫
 
-第一輪要求建立「關於我們」，第二輪補上內文「認識團隊」，第三輪說「改成英文」。若同一個對話有兩個待確認任務，先讓使用者選定任務。即使只有一筆，也要釐清是改語言欄位還是翻譯文字。
-
-確認改動後，由服務重新產生預覽版本。前一版的批准不能套用到新資料。若使用者切換站點，原本挑出的文件片段和待執行命令都要重新檢查。
+第一輪「把 R8 摘要成兩段」，第二輪「改成英文」。若同一個 Session 同時有 R8 和 R9 的提案，先請使用者指定對象。若只剩 R8，先核對目前的閱讀權與版本，再傳送原文及新的語言要求。第一輪的譯文若已過期，放入更多歷史反而會誤導模型。
 
 ```ts
-type Draft = { title: string; language: string | null; content: string | null };
-type Passage = { ref: string; text: string };
-
-// 只接受經服務端授權的片段。這裏負責縮小 Context。
-function modelInput(question: string, draft: Draft, allowed: Passage[]) {
-  return {
-    question,
-    draft: { title: draft.title, language: draft.language, content: draft.content },
-    evidence: allowed.slice(0, 3).map(({ref, text}) => ({ref, text})),
-  };
+type Passage = {ref: string; text: string; tokens: number};
+function modelInput(question: string, allowed: Passage[], budget: number) {
+  const evidence: {ref: string; text: string}[] = [];
+  for (const {ref, text, tokens} of allowed) {
+    if (!Number.isSafeInteger(tokens) || tokens <= 0) throw Error('缺少有效長度');
+    if (tokens > budget) continue;
+    evidence.push({ref, text});
+    budget -= tokens;
+  }
+  return {question, evidence};
 }
 ```
 
-## 技術重點
+此函式只負責縮小 Context。上游已檢查範圍、版本、排序和預算，`tokens` 包括來源標記。假設候選長度為 500、400、180，可用預算 700，輸出為第一與第三段。若第二段包含第一段的先決條件，便不能獨立捨棄，應把兩者視為一組或停止作答。
 
-先預留規則與回應空間，再按相關度加入必要片段，最後才補歷史摘要。片段數量限制無法代替 Token 預算，超長段落仍需切分。資料過多時先捨棄過時對話，保留未解決問題及當下有效的來源。
+## 三種歷史管理方式
 
-使用 Agents SDK Session 時可交給 SDK 管理對話歷史。另用已驗證的使用者和租戶檢查 Session 所有權。應用選定一種歷史管理方式，避免重複傳回同一輪內容。
+短對話可直接重播最近幾輪，保留語氣和精確措辭。長對話可將較舊資訊摘要成「已確認事實、未解決問題、來源」，代價是摘要可能失真。對明確工作可獨立保存型別化欄位，降低代詞解析成本，但要設計修改、過期和撤銷。
 
-## 常見錯誤與注意事項
+部分 Provider 支援引用前一次回應或託管對話。請選擇單一歷史來源，避免同時傳回整份歷史造成重複。確認每輪指示是否沿用、資料保留時間與刪除方式。當權限變更，連舊摘要也要重新建立。
 
-把整份 Excel 塞進對話會消耗大量 Context，還可能傳走不必要資料。先在服務端解析和驗證，再針對有歧義的欄位請模型協助。模型生成的摘要也不能用來證明權限。
+## 動手驗證
+
+使用者先讀了受限手冊，撤權後在原會話說「再簡述一次」。只移除搜尋索引是否足夠？
+
+<details>
+<summary>查看驗收條件</summary>
+
+不足。檢查最近訊息、摘要、Provider 保存的歷史、快取及舊引用。若無法確保重用安全，以新上下文開始，只帶入仍可閱讀的內容。
+
+</details>
 
 ## 本章總結
 
-Context 只裝推理所需資料。Session 解決對話連續性，持久任務記錄則維持寫入安全。
+Context 每輪按需建立。Session 管理對話連續性，持久任務與授權負責可恢復的事實。
 
-## 延伸閱讀
+## 先修與下一步
 
-- [OpenAI Conversation State](https://developers.openai.com/api/docs/guides/conversation-state)
-- [Agents SDK Sessions](https://openai.github.io/openai-agents-js/guides/sessions/)
-- [任務狀態管理](../workflow/state-management.mdx)
+- 先修　[Context Window 與 Token](../fundamentals/context-window-and-tokens.mdx)
+- 相關課題　[Conversation 與 Session](../orchestration/conversation-and-session.mdx)、[Agent Memory](../orchestration/agent-memory.mdx)
+- 主線下一篇　[Structured Outputs 與 JSON Schema](../fundamentals/structured-outputs.mdx)

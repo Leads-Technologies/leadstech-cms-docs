@@ -1,4 +1,4 @@
-import {retrieveLesson} from './knowledge.ts';
+import {maxQuestionLength,retrieveLesson} from './knowledge.ts';
 import {codePoints, example, multiPageRequest, normalizeRow, parseInstruction, validateRows, type Row} from './workflow.ts';
 import {readWorkbook, type ParseXml} from './workbook.ts';
 
@@ -20,7 +20,7 @@ export type Inference = {
 };
 export type RequestContext = {
   canRead:()=>boolean; canCreate:()=>boolean;
-  inference?:Inference; parseXml?:ParseXml;
+  inference?:Inference; parseXml?:ParseXml; retrieve?:Inference['retrieve'];
 };
 export type Route =
   | {intent:'knowledge'; status:'answered'; message:string; source:string}
@@ -123,7 +123,9 @@ export async function routeMessage(raw:string,file:File|undefined,ctx:RequestCon
   const intent=candidate?.intent ?? (flags.asks ? 'knowledge' : flags.creating ? 'create' : 'clarify');
   if (intent==='knowledge') {
     if (!ctx.canRead()) return insufficient();
-    const evidence=ctx.inference ? await ctx.inference.retrieve(message,ctx.canRead) : localEvidence(message);
+    if (codePoints(message)>maxQuestionLength) return stop('請把手冊問題縮短至 '+maxQuestionLength+' 個字元以內。');
+    const retrieve=ctx.inference?.retrieve ?? ctx.retrieve;
+    const evidence=retrieve ? await retrieve(message,ctx.canRead) : localEvidence(message);
     if (!ctx.canRead() || !evidence?.text.trim() || !evidence.source.trim()) return insufficient();
     return {intent,status:'answered',message:evidence.text,source:evidence.source};
   }
@@ -135,15 +137,17 @@ export async function routeMessage(raw:string,file:File|undefined,ctx:RequestCon
   // Match the entire instruction. Never discard a user-specified content
   // override, row range or second operation to make it fit a file import.
   const normalized=message.normalize('NFKC').replace(/[ \t]/g,'');
-  const fileCommand=normalized.match(
+  const fileCommand=message.trim().match(
+    /^(?:please\s+)?create\s+(\d+)\s+(?:product\s+)?pages\s+(?:using|from)\s+(?:the information in\s+)?(?:this|the|the attached)\s+(?:excel\s+)?file[.!]?$/i,
+  ) ?? normalized.match(
     /^(?:請)?(?:幫我|替我|代我)?(?:根據|按|依照|使用|用|從)?(?:這份|這個|上傳的)?(?:附[件檔]|檔案|文件|試算表|excel|xlsx)(?:的)?(?:資料|內容|指令)?(?:批量|批次)?(?:建立|新增|創建)(?:(\d+|[一二兩三四五六七八九十])(?:個|份|筆|張|行|篇)?)?(?:CMS)?(?:產品)?(?:頁面草稿|頁面|草稿|頁)[。!.]?$/iu,
   );
-  const batch=fileCommand?.[1]??normalized.match(
+  const batch=fileCommand?.[1] ?? message.trim().match(/^(?:please\s+)?create\s+(\d+)\s+(?:product\s+)?pages[.!]?$/i)?.[1] ?? normalized.match(
     /^(?:請)?(?:幫我|替我|代我)?(?:批量|批次)?(?:建立|新增|創建)(\d+|[二兩三四五六七八九十])(?:個|份|筆|張|行|篇)?(?:CMS)?(?:產品)?(?:頁面草稿|頁面|草稿|頁)[。!.]?$/iu)?.[1];
   if (batch) {
     const count=toCount(batch);
     if (count<1 || count>10) return stop('本練習每批限 1 至 10 筆。請先確認範圍，不會自動拆批。');
-    if (count>1 && (!file||!fileCommand)) return requestFile(count,message.includes('產品'));
+    if (count>1 && (!file||!fileCommand)) return requestFile(count,/產品|product/i.test(message));
   }
   if (flags.fromFile && !file) return stop('請連同指令附上要使用的檔案。');
   if (file && !flags.fromFile) return stop('請說明是否要依照附件建頁，或移除附件後只提交文字指令。');
@@ -189,4 +193,6 @@ export const lessonInputs = [
   {label:'缺乏依據',message:'圖片容量上限是多少？'},
   {label:'尚未支援',message:'請發佈所有草稿'},
   {label:'用附件',message:attachmentMessage},
+  {label:'英文單頁',message:'Create an English About Us page.'},
+  {label:'英文批次',message:'Create 10 product pages using the information in this Excel file.'},
 ] as const;

@@ -1,0 +1,40 @@
+---
+title: "FAQ　RAG 找不到、找錯版本或引用不符"
+sidebar_label: "FAQ · RAG"
+description: "沿來源、索引、授權、排序和生成階段逐層重現文件問答失敗。"
+---
+
+排查一題錯誤問答，先指定一段人工核實的正確證據。沿途查看它的來源版本、片段 ID、候選名次、是否進入最後輸入及最終引文。只記錄有權查看的識別資料。
+
+## 文件已上傳，為甚麼搜尋不到？
+
+區分已接收、已解析、已建立索引和已切為可查版本。先按來源 ID 查該版的片段數，再以有權測試身份查一個特有詞。若解析為零段，重建向量也沒有用。見 [Document Ingestion](../rag/document-ingestion.mdx)、[解析與清洗](../rag/document-parsing.mdx)。
+
+## 文字完全相同，向量分數為甚麼不同？
+
+確認實際送入編碼器的資料。標題前綴、空白、截斷、查詢與文件模式、模型版本和正規化都可能不同。保存一對無敏感內容的輸入及維度，用相同編碼配置重算。不同距離函數的分數也不能直接互換。見 [Embedding](../rag/embedding.mdx)、[Semantic Search](../rag/semantic-search.mdx)。
+
+## 搜尋錯誤碼時，結果語義相似卻沒有正確代碼？
+
+用關鍵字和向量各跑一次，記錄正確代碼在兩邊的排名。若詞法搜尋找到精確代碼，考慮保留原查詢及混合排序。確認分詞器未拆走連字號或前導零。見 [Hybrid Search](../rag/hybrid-search.mdx)、[Reranking](../rag/reranking.mdx)。
+
+## 候選有正確答案，模型仍然答錯？
+
+把正確片段手動放進相同 Prompt 做對照。若這樣能答對，依次檢查過濾、重排、去重和裁剪。若仍錯，檢查是否有版本矛盾、表格缺標頭或題目需要多段條件。分別量度檢索和答案品質。見 [Context Assembly](../rag/context-assembly.mdx)、[RAG 指標與引用驗收](../evaluation/rag-evaluation.mdx)。
+
+## 來源連結能打開，但沒有證據支持該句話？
+
+逐條聲明核對版本、段落及上下文。檔名相同不代表同一版本。讓模型只選本輪的來源 ID，連結由服務端產生。對「文件說支援某格式，答案卻聲稱有特定容量」增加拒答案例。見 [Source Citation](../rag/source-citation.mdx)、[Grounded Generation](../rag/grounded-generation.mdx)。
+
+## 撤權或改版後為甚麼仍然看見舊資料？
+
+先停止可能洩漏的回覆，核對授權結果、索引版本指標、快取鍵及會話中保留的舊摘要。重跑撤權前已開始的請求，檢查輸出前有否重驗。別為了排查而放寬正式環境的篩選。見 [Tenant Isolation](../security/tenant-isolation.mdx)、[Managed 或 Self-managed RAG](../technology/rag-solution-comparison.mdx)。
+
+## 本章總結
+
+以同一段正確證據跟完整個請求。找到它首次消失或不再適用的位置，就能定位是哪一層需要修正。
+
+## 先修與下一步
+
+- 先修　[FAQ · 通用概念](../faq/general-concepts.mdx)
+- 主線下一篇　[FAQ · Tool Calling 與 MCP](../faq/tool-calling-and-mcp.mdx)

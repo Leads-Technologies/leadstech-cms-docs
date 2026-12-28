@@ -1,250 +1,178 @@
 type Question = {
-  question:string;
-  options: [string,string,string];
-  correct:0|1|2;
-  why:string;
-  review:string;
+  question: string;
+  options: [string, string, string];
+  correct: 0 | 1 | 2;
+  why: string;
+  review: string;
 };
 
-export const checks:Record<string,Question[]> = {
-  "introduction/learning-roadmap": [
+export const checks: Record<string, Question[]> = {
+  'overview/learning-roadmap': [
     {
-      "question": "編輯問「如何建立 About Us 頁面？」。這一輪需要哪一種成果？",
-      "options": [
-        "建立一份空白草稿",
-        "附有適用手冊來源的操作步驟",
-        "直接要求批准寫入"
-      ],
-      "correct": 1,
-      "why": "「如何」是在查詢方法。先核對讀者和手冊版本，從文件取證即可。",
-      "review": "introduction/use-cases"
+      question: '工程師問「如何匯出報告？」。甚麼結果最能完成這次要求？',
+      options: ['立即提交匯出工作', '附有適用版本來源的操作說明', '先替他建立一份空報告'],
+      correct: 1, why: '問題在查詢方法，沒有要求實際執行。應先提供有依據的步驟。',
+      review: 'overview/types-of-ai-agent-applications',
     },
     {
-      "question": "第一個里程碑要證明甚麼？",
-      "options": [
-        "用一句話產出可驗證的候選 JSON，缺值時追問",
-        "完成所有 CMS 工具的自動探索",
-        "同時建立十頁並發佈"
-      ],
-      "correct": 0,
-      "why": "先把語言理解與執行隔離，開發人員才能分辨錯誤來自模型、資料驗證還是工具。",
-      "review": "roadmap/phase-1-basic-agent"
-    }
+      question: '系統只需查詢現有的 REST API。應如何安排 RAG 和 MCP？',
+      options: ['按實際需求各自判斷', '先部署向量資料庫才可呼叫 API', '每個函式都要獨立 MCP Server'],
+      correct: 0, why: '工具可以直接呼叫 API。檢索證據和共用工具協議解決的是不同需求。',
+      review: 'overview/ai-agent-engineering-landscape',
+    },
   ],
-  "fundamentals/agent-loop": [
+  'fundamentals/model-parameters': [
     {
-      "question": "模型依照 Structured Outputs 交回合法 JSON，但內文是 null。接下來如何處理？",
-      "options": [
-        "把 null 換成空白再呼叫工具",
-        "用標題生成一段公司介紹並直接提交",
-        "列出缺漏欄位，暫停並向編輯追問"
-      ],
-      "correct": 2,
-      "why": "輸出合乎候選 Schema，只能證明資料形狀正確。業務 Schema 還要求內文符合建頁條件。",
-      "review": "fundamentals/structured-output"
+      question: '輸出完全符合 Schema，但必要的工作名稱為 null，應怎樣處理？',
+      options: ['填入最近一次工作名稱', '提高 Temperature 再猜一次', '保留缺值，請使用者補充'],
+      correct: 2, why: '候選輸出容許未知，真正的操作仍須等到資料完整及驗證通過。',
+      review: 'fundamentals/structured-outputs',
     },
     {
-      "question": "收到一個含有 create_page 及三個參數的 Tool Call。此刻知道甚麼？",
-      "options": [
-        "模型提出了一次操作建議",
-        "CMS 已確認建立草稿",
-        "目前使用者擁有該站點權限"
-      ],
-      "correct": 0,
-      "why": "程式仍要檢查授權、預覽和批准，再呼叫工具並查核回執。",
-      "review": "fundamentals/function-calling"
-    }
+      question: '可用窗口 8,192，已知輸入 5,000，預留輸出及其他開銷 1,200。最多還可加入多少 Token？',
+      options: ['1,992', '3,192', '6,992'],
+      correct: 0, why: '必須同時扣除現有輸入和預留空間。額外片段的來源標籤也要計算。',
+      review: 'fundamentals/context-window-and-tokens',
+    },
   ],
-  "architecture/deployment": [
+  'agents/when-to-use-agents': [
     {
-      "question": "編輯已批准一份預覽。哪個模組最終決定是否能寫入資料庫？",
-      "options": [
-        "CMS Frontend",
-        "CMS Backend",
-        "LLM API"
-      ],
-      "correct": 1,
-      "why": "CMS Backend 按目前的業務規則驗權、驗證欄位和提交交易，其他層的檢查不會取代它。",
-      "review": "architecture/cms-backend"
+      question: '收到包含合法名稱和參數的 Tool Call，此刻能確定甚麼？',
+      options: ['使用者已授權', '模型提出了一個操作', '下游服務已成功'],
+      correct: 1, why: '呼叫提案需要通過應用政策和業務合約，後端回執才能證明執行結果。',
+      review: 'tool-calling/tool-execution-lifecycle',
     },
     {
-      "question": "Agent Service 需要擴容，MCP Server 的流量穩定。兩者在同一個 Monorepo，可以如何做？",
-      "options": [
-        "只能一起增加所有程序的副本",
-        "先重寫 CMS Backend 才能擴容",
-        "分別建置，按各自負載部署兩個 App"
-      ],
-      "correct": 2,
-      "why": "Repository 決定程式如何被管理。獨立服務的進程、發佈和擴容可以分開規劃。",
-      "review": "architecture/project-structure"
-    }
+      question: '模型第三次以相同參數查詢，沒有新資料。應如何避免無限重複？',
+      options: ['隨機改動參數', '清空所有狀態重新開始', '檢查進展和預算，停止或追問'],
+      correct: 2, why: '應用掌握總輪數、時間和重複觀察的停止條件。',
+      review: 'agents/agent-loop',
+    },
   ],
-  "technology/rag-tools": [
+  'rag/advanced-rag': [
     {
-      "question": "現有 CMS 已使用 Java 管理權限和資料。第一版整合可從哪裏開始？",
-      "options": [
-        "保留 Java Backend，以 TypeScript 實作 Agent Service 和 MCP Server",
-        "先遷移整個 CMS 到 Node.js",
-        "由 Agent Service 直接存取現有資料表"
-      ],
-      "correct": 0,
-      "why": "兩個新增 App 可共享 TypeScript 合約，現有 CMS 繼續執行業務規則和交易。",
-      "review": "technology/typescript-vs-python-vs-java"
+      question: '手冊只列出檔案格式。使用者詢問檔案大小上限，搜尋第一名也是這份手冊。怎樣回覆？',
+      options: ['說明現有證據不足', '由檔案格式推算容量', '按相似度選一個數字'],
+      correct: 0, why: '命中主題不代表該段文字能支持具體數字。',
+      review: 'rag/grounded-generation',
     },
     {
-      "question": "團隊只有一份可供同一群組使用的測試手冊，希望先驗證有來源的回答。哪個選擇最符合這次實驗？",
-      "options": [
-        "先建多個協作 Agent",
-        "在獲准環境用 File Search 做小規模 POC",
-        "先自行訓練一個語言模型"
-      ],
-      "correct": 1,
-      "why": "先驗證檢索、引用和拒答。需要複雜 ACL 或特定基礎設施時再評估自行管理索引。",
-      "review": "technology/rag-tools"
-    }
+      question: '一題需要甲、乙兩段證據。前 3 名只有乙出現，Recall@3 是多少？',
+      options: ['1/3', '1/2', '1'],
+      correct: 1, why: '已知有兩個相關片段，召回其中一個。這一題的 Hit@3 則為 1。',
+      review: 'rag/rag-evaluation',
+    },
   ],
-  "rag/rag-security": [
+  'mcp/deployment': [
     {
-      "question": "指南只列出 PNG 和 JPEG。編輯問上傳容量限制，搜尋排名第一也來自這份指南。應怎樣回覆？",
-      "options": [
-        "依排名推算最常見的限制",
-        "引用指南並聲稱沒有上限",
-        "說明未找到容量規定，請提供適用的限制說明"
-      ],
-      "correct": 2,
-      "why": "相同主題可能命中錯誤的事實。引用必須能直接支持實際答案。",
-      "review": "rag/rag-workflow"
+      question: 'MCP Client 列出一個新工具後，Host 應先做甚麼？',
+      options: ['自動執行一次', '將可見工具視為已獲批准', '核對來源、名稱、合約及允許範圍'],
+      correct: 2, why: '列舉是發現能力。能否提供給模型及是否可以執行仍由政策決定。',
+      review: 'mcp/tools',
     },
     {
-      "question": "兩個租戶使用相似的手冊。何時決定可讀範圍？",
-      "options": [
-        "先按已驗證身份限制檢索，輸出引用時再核權",
-        "把所有片段交給模型，要求自行隱藏",
-        "等讀者按下連結才首次驗權"
-      ],
-      "correct": 0,
-      "why": "若無權片段已被送入模型的 Context，最後隱藏來源連結無法收回已披露的資料。",
-      "review": "rag/rag-security"
-    }
+      question: 'stdio Server 將啟動日誌寫入 stdout，Client 無法解碼。先如何修正？',
+      options: ['診斷資料改送 stderr，stdout 只保留協議訊息', '放寬工具 Schema', '取消呼叫識別碼'],
+      correct: 0, why: '程序的標準輸出是通訊通道。混入一般文字會破壞訊息格式。',
+      review: 'mcp/stdio',
+    },
   ],
-  "mcp/cms-mcp-implementation": [
+  'orchestration/multi-agent-systems': [
     {
-      "question": "Server 正在使用 stdio。新增診斷訊息後 Client 不能解析回應，應先查甚麼？",
-      "options": [
-        "將日誌改送 stderr，讓 stdout 保留給 MCP 訊息",
-        "把全部日誌加入工具參數",
-        "改成每次都使用管理員 Token"
-      ],
-      "correct": 0,
-      "why": "stdio 依賴標準輸入和輸出交換協議訊息。一般文字會破壞訊息邊界，診斷輸出也應先移除敏感資料。",
-      "review": "mcp/mcp-transport"
+      question: '使用者批准 v2 後修改了目標範圍，應讓工作怎樣繼續？',
+      options: ['沿用 v2 批准', '產生新預覽並再確認', '由模型判斷改動是否值得通知'],
+      correct: 1, why: '批准綁定特定操作及版本。修改範圍已超出先前決定。',
+      review: 'orchestration/human-in-the-loop',
     },
     {
-      "question": "Client 經 tools/list 取得 create_page。甚麼資料應留在服務端？",
-      "options": [
-        "草稿標題與內文",
-        "身份、批准紀錄及 CMS 憑證",
-        "要建立的語言版本"
-      ],
-      "correct": 1,
-      "why": "工具只收 title、language、content。權限和批准由可信系統核實，模型不能為自己賦權。",
-      "review": "mcp/mcp-tools"
-    }
+      question: '工作等候外部事件六小時，如何避免一直佔用請求連線？',
+      options: ['由模型每秒查詢一次', '只把狀態留在記憶體', '持久化工作，等待事件或到期再喚醒'],
+      correct: 2, why: '明確的等待狀態、期限和喚醒條件讓工作能在程序重啟後繼續。',
+      review: 'orchestration/long-running-tasks',
+    },
   ],
-  "workflow/bulk-page-creation": [
+  'observability/latency-monitoring': [
     {
-      "question": "十筆資料中有九筆已核實成功，另一筆收到明確的名稱衝突。怎樣修復？",
-      "options": [
-        "把十筆全部重送",
-        "將衝突視為成功",
-        "只修正失敗那一筆，重新預覽並取得批准"
-      ],
-      "correct": 2,
-      "why": "保留九筆回執，修正後的項目屬新內容，必須綁定新版本。",
-      "review": "workflow/error-handling"
+      question: '服務已送出請求，網絡逾時。對寫入結果最恰當的初步判定是甚麼？',
+      options: ['結果未知，以原操作鍵核對', '一定沒有提交', '一定成功，只缺顯示文字'],
+      correct: 0, why: '逾時只能證明未按時收到回覆，不能推斷下游交易是否完成。',
+      review: 'reliability/timeout-handling',
     },
     {
-      "question": "畫面顯示批准的是 v2，服務端最新預覽已是 v3。應如何處理這次批准？",
-      "options": [
-        "拒絕舊版批准，要求核對 v3",
-        "採用最新 v3 繼續提交",
-        "由模型選出較合適的版本"
-      ],
-      "correct": 0,
-      "why": "批准必須對應使用者實際看過的快照，服務端需原子比對版本並取得執行權。",
-      "review": "workflow/human-approval"
-    }
+      question: '版本更新讓平均準確率提高，但測試發現一條跨租戶引用。應怎樣處理？',
+      options: ['降低該題權重', '先阻擋發布，定位及修復隔離失效', '只顯示答案而移除引用'],
+      correct: 1, why: '隔離是硬性條件。移除來源連結無法保護答案中的資料。',
+      review: 'security/tenant-isolation',
+    },
   ],
-  "testing/tracing-and-monitoring": [
+  'architecture/design-tradeoffs': [
     {
-      "question": "初次建頁逾時，工具端無法判斷 CMS 有否提交。最安全的下一步是甚麼？",
-      "options": [
-        "產生新操作鍵重試",
-        "標示未知，沿用原操作識別核對後端紀錄",
-        "把逾時當作確定失敗"
-      ],
-      "correct": 1,
-      "why": "回應可能在提交後遺失。先對帳，只有合約明確允許時才使用相同操作鍵重試。",
-      "review": "testing/agent-testing"
+      question: 'Reference Architecture 畫了十一個元件，需要多少個微服務？',
+      options: ['十一個', '除前端外每個一個', '先按隔離、負載、團隊和發布需要判斷'],
+      correct: 2, why: '圖上表示責任邊界。多個模組可在同一個程序內實作。',
+      review: 'architecture/modular-monolith-vs-microservices',
     },
     {
-      "question": "一題需要兩個不同片段。前三名只有一個正確片段，排在第二位。這一題的 Hit@3 和 Recall@3 各是多少？",
-      "options": [
-        "0.5 和 1",
-        "1 和 1",
-        "1 和 0.5"
-      ],
-      "correct": 2,
-      "why": "Hit 只問有沒有找到。Recall 計算已找到的必要片段佔全部必要片段的比例。",
-      "review": "testing/rag-evaluation"
-    }
+      question: 'API 和 Worker 放在同一個 Monorepo，如何只擴展 Worker？',
+      options: ['分別建置及部署，按佇列負載增加 Worker', '必須先拆成兩個儲存庫', '把兩者改成單一程序'],
+      correct: 0, why: '原始碼管理與執行單位是不同的設計決定。',
+      review: 'architecture/monorepo-vs-multiple-repositories',
+    },
   ],
-  "roadmap/phase-6-production-readiness": [
+  'case-studies/unified-cms-ai-assistant': [
     {
-      "question": "Phase 3 為何要先用固定的 About Us 輸入測試 MCP？",
-      "options": [
-        "讓 Client、工具和 CMS API 的錯誤可以獨立重現",
-        "證明模型已可理解各種建頁指令",
-        "固定輸入就能略過權限檢查"
-      ],
-      "correct": 0,
-      "why": "只移除模型變動這個因素。工具發現、資料驗證、授權、連線和回執仍須逐項驗收。",
-      "review": "roadmap/phase-3-mcp-server"
+      question: '統一入口收到 Create an English About Us page.，分類器建議 create。誰能決定下一步？',
+      options: ['分類器直接呼叫 MCP Server', 'Agent Service 追問內文，產生預覽，獨立批准後才派送', '前端從手冊選一段直接寫進 CMS'],
+      correct: 1, why: '分類只提供候選。服務核對欄位、身份與批准，MCP Server 轉交單筆請求，由 CMS Backend 最後核權和提交。',
+      review: 'case-studies/hybrid-cms-agent-architecture',
     },
     {
-      "question": "單頁路徑通過後，批量版本應先增加甚麼？",
-      "options": [
-        "直接讓模型執行十次寫入",
-        "加入逐行驗證、整批預覽、批准和逐筆結果",
-        "先加入圖片和發佈工具"
-      ],
-      "correct": 1,
-      "why": "批量版重用同一個 create_page。主要新增工作是文件處理、狀態及部分失敗的恢復。",
-      "review": "roadmap/phase-5-bulk-page-creation"
-    }
+      question: '十頁批次有一筆已提交但回執遺失。輸入 CHECK 後，正常演練應見到甚麼？',
+      options: ['工具次數增至 11', '重新建立整份批次', '成功 10 筆，工具呼叫仍為 10 次'],
+      correct: 2, why: '核對從原有操作簿找回第八筆回執，沒有重送建頁請求。',
+      review: 'case-studies/cms-mcp-bulk-page-creation',
+    },
   ],
-  "faq/common-questions": [
+  'technology/decision-matrix': [
     {
-      "question": "同事把「檢索 CMS 手冊」和「透過協議呼叫建頁工具」稱為同一種技術。如何區分？",
-      "options": [
-        "兩者都屬於訓練模型",
-        "RAG 管理工具發現，MCP 產生 Embedding",
-        "RAG 用檢索證據支撐生成，MCP 連接應用和工具等能力"
-      ],
-      "correct": 2,
-      "why": "可以透過 MCP 暴露一個檢索工具，但也可以直接向搜尋服務檢索。兩個概念各有職責。",
-      "review": "glossary/technical-comparison"
+      question: '四個服務只需要一個穩定的查詢 API。評估加入 MCP 時要比較甚麼？',
+      options: ['只看工具數量', '工具重用、授權、部署和除錯的總成本', '只看首次安裝時間'],
+      correct: 1, why: '共用協議可減少部分接線，但身份組合、維護及故障測試仍存在。',
+      review: 'technology/tool-integration-comparison',
     },
     {
-      "question": "舊文章和目前專案使用不同的 MCP import 路徑。第一步應做甚麼？",
-      "options": [
-        "在同一個 App 混用兩代寫法",
-        "先查 lockfile、SDK 主版本與對應官方文件",
-        "只比較工具名稱"
-      ],
-      "correct": 1,
-      "why": "SDK 匯入和 API 會隨版本而異，還要區分協議日期和公司的工具合約版本。",
-      "review": "technology/mcp-sdk"
-    }
-  ]
+      question: '合計花費 8 單位，1,000 個任務有 800 個通過驗收。每個合格結果的成本是多少？',
+      options: ['0.010', '0.008', '0.080'],
+      correct: 0, why: '總支出除以 800 個合格結果。失敗和重試的費用不能從分子移除。',
+      review: 'technology/cost-performance-tradeoffs',
+    },
+  ],
+  'faq/production-issues': [
+    {
+      question: '服務出現大量 HTTP 429，擴展 Worker 後更嚴重。優先排查甚麼？',
+      options: ['向量維度', '前端顏色設定', '共享配額及多層重試是否疊加'],
+      correct: 2, why: '上游額度可能是共同瓶頸。更多併發會加重超額和重試。',
+      review: 'faq/performance-and-cost',
+    },
+    {
+      question: '正確證據已在 Top 5，答案卻沒有引用它。下一步怎樣定位？',
+      options: ['直接換向量資料庫', '核對重排、裁剪和實際送出的 Context', '放寬讀取權限'],
+      correct: 1, why: '先找出證據從哪個步驟消失，才能針對真正失效的階段修正。',
+      review: 'faq/rag',
+    },
+  ],
+  'references/engineering-checklists': [
+    {
+      question: '文件的 latest 範例與鎖定 SDK 不符時，應以甚麼作升級依據？',
+      options: ['指定協議修訂、套件型別、遷移指引和實測', '只看範例的發表日期', '以套件主版本猜協議日期'],
+      correct: 0, why: '協議修訂和 SDK 版本獨立演進，需要按實際組合驗證。',
+      review: 'references/official-documentation',
+    },
+    {
+      question: '如何讓另一位工程師判斷一次故障後的操作是否已提交？',
+      options: ['提供模型最後一句回答', '只提供平均延遲', '提供受控的任務版本、操作紀錄、回執與核對方法'],
+      correct: 2, why: '可追溯的業務狀態和重播步驟才能支持獨立判斷。',
+      review: 'references/learning-resources',
+    },
+  ],
 };

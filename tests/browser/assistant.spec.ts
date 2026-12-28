@@ -21,7 +21,7 @@ async function checkRoute(page:Page,intent:string) {
 }
 test('同一入口教學查詢、閱讀權限制、混合指令、否定和未支援操作',async({page},info)=>{
   await page.goto('./');
-  await page.getByRole('navigation').getByRole('link',{name:'統一入口'}).click();
+  await page.getByRole('link',{name:'試用助手'}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('統一入口練習');
   await send(page);
   await checkRoute(page,'knowledge');
@@ -64,7 +64,8 @@ test('來源、Excel 與兩個工作坊下載包均來自當前網站並與建�
   await checkFile(response(page).getByRole('link'),'samples/editor-guide.md');
   await checkFile(page.getByRole('link',{name:/十筆 Excel 範本/}),'outputs/cms-agent-lab/products.xlsx');
   await page.getByRole('link',{name:/在 Node.js/}).click();
-  await checkFile(page.getByRole('link',{name:/下載整合專案/}),'samples/cms-ai-agent.zip');
+  await checkFile(page.getByRole('link',{name:/完整 TypeScript 練習包/}),'samples/cms-ai-agent.zip');
+  await page.locator('summary').filter({hasText:'用 Agents SDK'}).click();
   await checkFile(page.getByRole('link',{name:'OpenAI 練習包'}).first(),'samples/openai-practice.zip');
 });
 test('手機填補缺漏並取消，重新提交完整文字指令後顯示一份已核對草稿',async({page},info)=>{
@@ -133,17 +134,26 @@ test('鍵盤搜尋統一入口架構圖與工作坊，檢查小螢幕與不外�
   await page.getByRole('button',{name:'用附件'}).click();
   await send(page);await checkRoute(page,'clarify');await fit(page);
   await page.getByRole('link',{name:/在 Node.js/}).click();
-  await expect(page).toHaveURL(/workflow\/integration-workshop$/);
+  await expect(page).toHaveURL(/case-studies\/unified-cms-ai-assistant$/);
   await page.getByRole('button',{name:'搜尋文件'}).click();
-  await page.getByRole('searchbox').fill('圖6');
+  await page.getByRole('searchbox').fill('圖16');
   await page.getByRole('dialog').getByRole('link').first().click();
-  await expect(page).toHaveURL(/workflow\/unified-entry#/);
-  await expect(page.getByRole('heading',{name:/圖 6/})).toBeVisible();
-  const picture=page.locator('.diagram-body svg.mermaid');
+  await expect(page).toHaveURL(/case-studies\/unified-cms-ai-assistant#/);
+  await expect(page.getByRole('heading',{name:/圖 16/})).toBeVisible();
+  const flows=page.locator('.diagram-body svg.mermaid-flowchart');
+  await expect(flows).toHaveCount(2);
+  const picture=flows.first();
+  for (const role of ['原生表單','AI Agent Service','Outbox','Queue','CMS Backend','CMS Database']) {
+    await expect(flows.last()).toContainText(role);
+  }
   await expect(picture).toBeVisible();
-  await expect(picture).toContainText('檢索可讀手冊');
-  await expect(picture).toContainText(/CMS\s*MCP\s*Server/);
-  await expect(picture).toContainText('create_page');
+  await expect(picture).toContainText('手冊向量索引');
+  for (const name of ['CMS Frontend','Web Bridge','AI Agent Service','Intent Classification','MCP Client','MCP Server','CMS Backend']) {
+    // Mermaid may wrap a label in adjacent tspans, dropping the space.
+    await expect(picture.locator('.node').filter({hasText:new RegExp(name.replaceAll(' ','\\s*'))})).toHaveCount(1);
+  }
+  await expect(picture).toContainText('獨立批准');
+  await expect(page.locator('.diagram-body svg.mermaid-sequence')).toContainText('create_page');
   await fit(page);
   await page.setViewportSize({width:1280,height:850});
   await expect.poll(()=>page.locator('.diagram-scroll').first().evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);

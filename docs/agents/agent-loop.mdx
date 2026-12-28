@@ -1,0 +1,84 @@
+---
+title: "Agent Loop 何時繼續，何時停止？"
+sidebar_label: "Agent Loop"
+description: "追蹤推理、行動與觀察的循環，為工具用量、重複查詢、缺少資料和寫入批准設計不同出口。"
+---
+
+## 學習目標
+
+追蹤推理、行動與觀察的循環，為工具用量、重複查詢、缺少資料和寫入批准設計不同出口。
+
+## 一輪推理可以有多個出口
+
+如果查到檔案已生成，就改查交付狀態。如果還沒生成，則關心排程和錯誤。下一步依賴上一步的觀察，這時可用 **Agent Loop** 在有限範圍內選擇動作。最小循環由建立 Context、得到模型提案、檢查提案、執行工具、收集結果五步組成。
+
+```mermaid
+flowchart TD
+  accTitle: Agent Loop 的停止條件
+  accDescr: 模型可以完成任務、追問、等候寫入批准或讀取新資訊。只有仍有預算且得到新證據，服務才準備下一輪。
+  C["準備最小 Context"] --> L["模型產生下一步"]
+  L --> D{"程式檢查下一步"}
+  D -->|完成| R["回傳可核對結果"]
+  D -->|資料不足| P["保存狀態並追問"]
+  D -->|需批准| H["停止本輪並等待決定"]
+  D -->|允許的讀取| T["執行並收集結果"]
+  D -->|越界| S["停止並說明原因"]
+  T --> B{"仍有預算且有新資訊？"}
+  B -->|有| C
+  B -->|沒有| S
+```
+
+圖中只有一條回到模型的路徑。等待批准可以結束本次 HTTP 請求。若十個項目都已獲准且步驟固定，直接按工作清單執行，無須讓模型每次重新選擇。
+
+## 控制最小的唯讀迴圈
+
+以下型別假設適配器已驗證模型的原始回應。`read` 負責授權、逾時及驗證下游回應。這個例子把每個工作限查一次，適合靜態診斷。
+
+```ts
+type Observation = {id: string; state: string};
+type Step = {kind: 'read'; id: string} | {kind: 'finish' | 'ask'};
+async function inspect(
+  choose: (data: readonly Observation[]) => Promise<Step>,
+  read: (id: string) => Promise<Observation>,
+) {
+  const facts: Observation[] = [];
+  for (let turn = 0; turn < 4; turn++) {
+    const step = await choose(facts);
+    if (step.kind !== 'read') return {reason: step.kind, facts};
+    if (!/^E[0-9]{1,8}$/.test(step.id)) return {reason: 'invalid', facts};
+    if (facts.some(x => x.id === step.id)) return {reason: 'repeated', facts};
+    if (facts.length >= 2) return {reason: 'quota', facts};
+    const result = await read(step.id);
+    if (result.id !== step.id) throw Error('不相符的工作');
+    facts.push(result);
+  }
+  return {reason: 'turn_limit', facts};
+}
+```
+
+兩次讀取後仍可有一次模型回合決定完成或追問。若想定期觀察一份執行中的工作，應改為設有間隔和期限的輪詢。上述禁止重查的規則會令這類工作過早停止。
+
+## 工具配額不能只用回合數代替
+
+一輪模型請求可以提出多個動作。實際系統還要跟蹤每項讀寫、總時間和模型費用，並對重試收費。若碰到上限，先交付已取得的有效觀察，再解釋尚缺甚麼。達上限不代表先前的操作從未發生。
+
+## 動手驗證
+
+依次讓 choose 提出 E17、E18、E17。最後應回傳甚麼？若第三次是 E19 又如何？
+
+<details>
+<summary>查看驗收條件</summary>
+
+第一組返回 repeated，第二組返回 quota。兩組都只有兩次外部讀取，保留兩個相符觀察，沒有第三個工具結果。
+
+</details>
+
+## 本章總結
+
+能停止、能說明停止原因、能保留已知事實，才有條件把下一步的選擇交給模型。
+
+## 先修與下一步
+
+- 先修　[處理 Tool Result](../tool-calling/tool-result-handling.mdx)
+- 相關課題　[深入 Agent Loop](../orchestration/agent-loop-in-depth.mdx)、[Timeout Handling](../reliability/timeout-handling.mdx)
+- 主線下一篇　[Chatbot、Workflow 與 Agent](../agents/chatbot-vs-workflow-vs-agent.mdx)

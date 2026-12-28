@@ -1,0 +1,76 @@
+---
+title: "如何比較 OpenAI、Anthropic 和 Google 的模型介面"
+sidebar_label: "LLM Provider 比較"
+description: "以同一個工具回合、結構化回覆和故障注入比較 Provider，保留不同 API 需要的原生資訊。"
+---
+
+## 學習目標
+
+以同一個工具回合、結構化回覆和故障注入比較 Provider，保留不同 API 需要的原生資訊。
+
+## 比較的單位是可用組合
+
+模型名稱無法說明實際可用的輸出格式、工具限制和資料政策。用「Provider、API 模式、模型版本、區域、帳戶額度、SDK 版本」作為一次實驗的識別。先核對資料傳輸和留存要求，再送出合成輸入。
+
+## 走同一個外部函式回合
+
+下面只比較由應用程式執行的函式。各家也可能另有託管工具。所列欄位來自指定 API 模式，不能直接套用至同一家所有端點。
+
+| Provider 與模式 | 取得提案和送回結果 | 選型時要測的差異 |
+| --- | --- | --- |
+| [OpenAI Responses](https://developers.openai.com/api/docs/guides/function-calling) | `function_call` 與 `function_call_output` 用 `call_id` 配對 | 手動重播時是否保留必要輸出項目，是否可用所需的 [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) |
+| [Anthropic Claude Messages](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) | assistant 的 `tool_use` 區塊，由後續 user 訊息的 `tool_result` 以 `tool_use_id` 回傳 | 處理多區塊、失敗結果與 [output_config.format 的限制](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) |
+| [Google Gemini Interactions](https://ai.google.dev/gemini-api/docs/function-calling) | 從步驟取得 `function_call`，以 `function_result` 帶回呼叫關聯和結果 | 保存原始步驟、辨別 SDK 自動化行為、測試 [Schema 子集](https://ai.google.dev/gemini-api/docs/structured-output) |
+
+若系統需要人工批准，先在沙箱證明 SDK 不會在回傳控制權之前自行執行寫入函式。模型供應商的帳戶身份也不等於終端使用者授權。
+
+## 設計能容納差異的 Adapter
+
+```ts
+type Turn =
+  | {kind: 'calls'; calls: {id: string; name: string; args: unknown}[]; continuation: unknown}
+  | {kind: 'answer'; value: unknown}
+  | {kind: 'blocked'; reason: 'refusal' | 'limit' | 'unsupported'};
+
+interface ModelAdapter {
+  propose(question: string, signal: AbortSignal): Promise<Turn>;
+  resume(turn: Extract<Turn, {kind: 'calls'}>,
+    results: {id: string; payload: unknown}[], signal: AbortSignal): Promise<Turn>;
+}
+```
+
+`continuation` 只留在相應的適配器內，保存該供應商要求的先前項目或狀態參照。應用只接觸正規化提案，再對工具名、參數和結果 ID 驗證。若第二輪改用另一個 Provider，須由自己的已核實資料重建新回合。不能把原生 ID 交給另一家，更不能因為切換模型而重做已提交的操作。
+
+## 用固定資料集比較
+
+1. 對每個候選測一次有效工具、一次缺欄位、一次拒答、一次兩個交錯工具和一次回應截斷。比較的是可執行合約和結果，不以字句相似度評分。
+2. 選 20 條真實分布的合成要求，每條重跑五次。分開計算有效 JSON、語義正確、工具參數正確以及完整營運結果。保留逐題差異及變異。
+3. 如果某模型有 99 次可解析、其中 90 次資料正確，合格率為 90/100。只報 99% 會隱藏九次語義錯誤。越權操作須獨立否決。
+4. 比較 p95、每次合格成本、跨區可用性和需要維護的專用程式碼。若備援模式無法保持政策，優先回傳可理解的服務中斷。
+
+## 支援狀況
+
+2026-12-28 查核日的 TypeScript 套件為 [openai 7.82.1](https://github.com/openai/openai-node)、[@anthropic-ai/sdk 1.25.0](https://github.com/anthropics/anthropic-sdk-typescript) 和 [@google/genai 3.12.0](https://ai.google.dev/gemini-api/docs/libraries)。本課程只在第一套 SDK 執行合成回應測試，後兩者據官方文件比較。若只需固定的一個 Provider，用薄適配器和契約測試即可。需要備援時才增加第二條經過完整驗收的路徑。
+
+## 動手驗證
+
+一個備援服務能生成正確文字，卻不能保留未完成工具回合。應如何降級？
+
+<details>
+<summary>查看驗收條件</summary>
+
+只容許它整理已核實的資料或提供不帶工具的查詢。原工具狀態由應用保存及核對。若沒有可信回執，顯示待核對，禁止用新模型重新建立同一項操作。
+
+</details>
+
+## 本章總結
+
+先為業務結果訂共同合約，再讓適配器保留必需的協議差異。能轉送請求只證明第一步相容。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[TypeScript、Python、Java](../technology/programming-language-comparison.mdx)
+- 相關課題　[LLM API 請求與回應](../fundamentals/llm-api.mdx)、[Structured Outputs 與 JSON Schema](../fundamentals/structured-outputs.mdx)、[處理 Tool Result](../tool-calling/tool-result-handling.mdx)、[LLM Evaluation](../evaluation/llm-evaluation.mdx)
+- 主線下一篇　[Agent Framework 比較](../technology/agent-framework-comparison.mdx)

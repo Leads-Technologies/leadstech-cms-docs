@@ -148,7 +148,7 @@ test('兩個同時批准請求只能取得一次執行權，收到可驗證的 d
   assert.equal(data.status,'succeeded');
   assert.deepEqual(data.results,[{line:1,status:'succeeded',pageId:'pg-1001'}]);
   assert.deepEqual(f.counters(),{cmsRequests:1,commits:1,tools:1,tasks:1});
-  assert.deepEqual(f.log.map(e=>e.event),['create.ready','previewed','approved','tool_called','succeeded','finished']);
+  assert.deepEqual(f.log.map(e=>e.event),['create.ready','previewed','approved','tools_discovered','tool_called','succeeded','finished']);
   assert(!/About Us|Meet our|Bearer |cmsToken|itemKey/.test(JSON.stringify(f.log)));
 });
 
@@ -210,4 +210,70 @@ test('模型或檢索失效時回報 503，不准切換至建頁分支',async t=
   }});t.after(()=>f.close());
   assert.equal((await f.ask('如何建立一個新頁面？')).code,503);
   assert.deepEqual(f.counters(),zero);
+});
+test('Case 4 · 只接受原身份一次明確補充，保留原標題及語言，不能從聊天批准',async t=>{
+  const f=await fixture();t.after(()=>f.close());
+  const {data:q}=await f.ask('Create an English About Us page.');
+  assert.equal(q.status,'needs_input');
+  assert(q.questionId);
+  const body={message:'Content: Team profile.',replyTo:q.questionId};
+  assert.equal((await f.send('/agent/messages',body,'other')).code,409);
+  f.editor.site='another';
+  assert.equal((await f.send('/agent/messages',body)).code,409);
+  f.editor.site='training';
+  assert.deepEqual(f.counters(),zero);
+  const replies=await Promise.all([f.send('/agent/messages',body),f.send('/agent/messages',body)]);
+  assert.deepEqual(replies.map(r=>r.code).sort(),[200,409]);
+  const ready=replies.find(r=>r.code===200)!.data;
+  assert.equal(ready.status,'awaiting_approval');
+  assert.deepEqual(ready.items[0].arguments,{title:'About Us',language:'en',content:'Team profile.'});
+  assert.deepEqual(f.counters(),{...zero,tasks:1});
+  assert.equal((await f.ask('APPROVE v1')).data.status,'stopped');
+  assert.equal((await f.run(ready.taskId)).status,'succeeded');
+  assert.deepEqual(f.counters(),{tools:1,commits:1,tasks:1,cmsRequests:1});
+  assert(!/Team profile|About Us|Content:/.test(JSON.stringify(f.log)));
+});
+
+test('Case 4 · 不接受過期、越權、變更語言或附件接續，補齊中文指令仍需預覽',async t=>{
+  const f=await fixture();t.after(()=>f.close());
+  const id=async()=>(await f.ask('幫我建立一個 About Us 頁面')).data.questionId;
+  const message='語言 en，內容：Meet our team.';
+  assert.equal((await f.send('/agent/messages',{message:'APPROVE v1',replyTo:await id()})).code,409);
+  const english=(await f.ask('Create an English About Us page.')).data;
+  assert.equal((await f.send('/agent/messages',{message,replyTo:english.questionId})).code,409);
+  const replyTo=await id();
+  f.editor.canCreate=false;
+  assert.equal((await f.send('/agent/messages',{message,replyTo})).code,403);
+  f.editor.canCreate=true;
+  const form=new FormData();
+  form.append('replyTo',await id());form.append('message',message);
+  form.append('file',new File(['Hello'],'notes.txt'));
+  assert.equal((await f.send('/agent/messages',form)).code,400);
+  assert.deepEqual(f.counters(),zero);
+  const ready=await f.send('/agent/messages',{replyTo:await id(),message});
+  assert.equal(ready.data.status,'awaiting_approval');
+  assert.deepEqual(ready.data.items[0].arguments,{title:'About Us',language:'en',content:'Meet our team.'});
+  const expired=await fixture({ttlMs:0});t.after(()=>expired.close());
+  const old=(await expired.ask('請建立 About Us 頁面')).data.questionId;
+  assert.equal((await expired.send('/agent/messages',{message,replyTo:old})).code,409);
+  assert.deepEqual(expired.counters(),zero);
+});
+
+test('Case 3 · 英文 Excel 指令必須附十行。衝突與回執遺失分開處理',async t=>{
+  const f=await fixture({simulation:{conflictAtLine:5,loseReceiptAtLine:9}});t.after(()=>f.close());
+  const message='Create 10 product pages using the information in this Excel file.';
+  assert.equal((await f.ask(message)).data.status,'needs_file');
+  assert.equal((await f.file('pages.txt',message)).data.intent,'clarify');
+  assert.deepEqual(f.counters(),zero);
+  const {data}=await f.file('products.xlsx',message);
+  assert.equal(data.status,'awaiting_approval');
+  assert.equal(data.items.length,10);
+  const report=await f.run(data.taskId);
+  assert.deepEqual([report.status,report.succeeded,report.failed,report.unknown],['needs_reconciliation',8,1,1]);
+  assert.deepEqual(report.results[3],{status:'failed',line:5,code:'CONFLICT'});
+  const counts={tools:10,cmsRequests:10,tasks:1,commits:9};
+  assert.deepEqual(f.counters(),counts);
+  const {data:final}=await f.send('/agent/tasks/'+data.taskId+'/reconcile',{version:1});
+  assert.deepEqual([final.status,final.succeeded,final.failed,final.unknown],['partial',9,1,0]);
+  assert.deepEqual(f.counters(),counts);
 });

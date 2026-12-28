@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {Page,Receipt} from './page.ts';
 
-export const Message = z.strictObject({message:z.string().max(55000)});
+export const Message = z.strictObject({message:z.string().max(55000),replyTo:z.uuid().optional()});
 export const Decision = z.strictObject({
   version:z.number().int().positive(), decision:z.enum(['approve','cancel']),
 });

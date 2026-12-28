@@ -1,0 +1,78 @@
+---
+title: "通用 AI Agent Reference Architecture"
+sidebar_label: "Reference Architecture"
+description: "畫出完整的邏輯架構，沿讀取、寫入及恢復三條路徑審查依賴、權限與資料擁有者。"
+---
+
+## 學習目標
+
+畫出完整的邏輯架構，沿讀取、寫入及恢復三條路徑審查依賴、權限與資料擁有者。
+
+## 圖 10　AI Agent 系統的邏輯元件
+
+```mermaid
+flowchart TB
+  accTitle: 通用 AI Agent 參考架構
+  accDescr: 介面經應用 API 進入 Runtime。Runtime 使用模型、檢索、工具及任務狀態。佇列和工作程序處理背景工作，業務服務擁有交易資料，觀測系統接收受控事件。
+  UI["Frontend / User Interface"] <--> G["Application API / Gateway"]
+  G <--> A["Agent Runtime / Orchestrator"]
+  A <--> L["Model Adapter / LLM Provider"]
+  A <--> R["Retrieval System"]
+  R <--> V[("文件、索引或 Vector Database")]
+  A <--> T["Tool Adapter / 可選 MCP Server"]
+  T <--> B["External APIs / Business Systems"]
+  B <--> D[("業務 Database")]
+  A <--> S[("State Store / Outbox")]
+  S --> Q["Queue / Background Jobs"]
+  Q --> W["Worker"]
+  W --> T
+  W --> S
+  G -.-> O["Observability"]
+  A -.-> O
+  W -.-> O
+```
+
+實線表示業務請求、資料或工作通知，虛線是去敏後的觀測訊號。圖中從 State Store 前往 Queue 的箭頭可以由派送器實作。模型回到 Runtime 的資料仍是候選。真正的對外提交只能經過有授權及操作合約的工具邊界。
+
+## 用三條路徑讀圖
+
+1. **查詢**　Gateway 核實身份。Runtime 從 Retrieval System 取得允許的片段及版本，交由模型組織。應用驗證引用後才回傳，工具寫入路徑保持關閉。
+2. **執行**　Runtime 驗證模型提案，將固定預覽和決定寫入 State Store。短工作可直接呼叫受控 Tool Adapter。長工作由 Queue 派給 Worker，經同一套業務 API 檢查授權和去重。
+3. **恢復**　Worker 查任務中的穩定操作識別，經工具適配器向業務服務核對回執，將結果寫回 State Store。前端重新讀取可見快照。Observability 協助診斷，實際結果以業務紀錄為準。
+
+## 誰擁有最後的事實
+
+| 資料 | 優先來源 | 不能用來替代的資料 |
+| --- | --- | --- |
+| 規則原文 | 受控來源及其版本 | 模型對規則的回憶 |
+| 計劃、批准與進度 | 任務狀態及固定快照 | 聊天介面的文字 |
+| 實際提交 | 業務服務的交易回執 | 工具提案或 HTTP 受理 |
+| 耗時及用量 | 計時和用量事件 | 使用者主觀估計 |
+
+## 如何落到第一版
+
+一個模組化後端可以同時包含 Gateway、Runtime、模型、檢索和工具適配器。狀態及索引可以同在一個有權限分區的資料庫。只有單一應用時可以直連業務 API，不必啟動 MCP。簡短操作可省略佇列及 Worker。純知識服務可省略寫入能力，純計算型 Agent 也無需文件索引。
+
+真正需要分開部署的理由包括隔離憑證、獨立擴容、不同故障預算及團隊發布節奏。每增加一道網絡邊界，都要補回逾時、版本、身份及追蹤。
+
+## 動手驗證
+
+初版只提供公開文件問答，直接在記憶體精確搜尋。哪些元件可以省略，哪些責任仍在？
+
+<details>
+<summary>查看驗收條件</summary>
+
+可省略寫入 Adapter、MCP、業務資料庫、獨立向量服務及長任務佇列。入口限制、來源版本、檢索、生成、證據驗證、成本與錯誤觀測仍需有明確責任人。
+
+</details>
+
+## 本章總結
+
+參考架構用來分配責任，沒有規定服務數量。按實際交付與失效要求選用元件，保持事實來源和控制路徑清晰。
+
+## 先修與下一步
+
+- 先修　[整體系統架構](../architecture/overview.mdx)
+- 相關課題　[一次請求的旅程](../overview/how-an-ai-agent-works.mdx)、[Modular Monolith 與 Microservices](../architecture/modular-monolith-vs-microservices.mdx)、[Deployment Architecture](../architecture/deployment-architecture.mdx)
+- 實戰對照　[一個入口如何分流知識和行動](../case-studies/hybrid-cms-agent-architecture.mdx#整體系統架構)
+- 主線下一篇　[Application Layer](../architecture/application-layer.mdx)

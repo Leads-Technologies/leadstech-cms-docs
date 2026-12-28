@@ -2,32 +2,44 @@ import React, {useEffect, useRef, useState} from 'react';
 import type {Props} from '@theme/Mermaid';
 import {Maximize2, Minus, Plus, X} from 'lucide-react';
 
+function centerEntry(panel: HTMLDivElement) {
+  const first = panel.querySelector('svg.mermaid-flowchart .node')?.getBoundingClientRect();
+  if (first) panel.scrollLeft += first.left + first.width / 2 - panel.getBoundingClientRect().left - panel.clientWidth / 2;
+}
+
 // Only SVG compiled from the site's own MDX. Move the image to a native
 // dialog while keeping its original layout box and a single set of SVG IDs.
 export default function Mermaid({value:svg}: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [box,setBox] = useState<{width:number;height:number} | null>(null);
-  const [clipped,setClipped] = useState(false);
+  const [narrow,setNarrow] = useState(false);
+  const [inlineFit,setInlineFit] = useState(false);
   const [zoom,setZoom] = useState(1);
   const expanded = !!box;
   const natural = Number(svg.match(/viewBox="[^ ]+ [^ ]+ ([\d.]+) /)?.[1]) || 680;
+  const readingWidth = Math.round(natural * .76);
+  const clipped = narrow && !inlineFit;
   useEffect(() => {
-    const el = frame.current;
-    if (!el || expanded) return;
-    let width=0;
-    const observer = new ResizeObserver(()=>{
-      const scrollable = el.scrollWidth > el.clientWidth + 1;
-      setClipped(scrollable);
-      if (scrollable && width!==el.clientWidth && !el.scrollLeft) {
-        const first = el.querySelector('svg.mermaid-flowchart .node')?.getBoundingClientRect();
-        if (first) el.scrollLeft=first.left+first.width/2-el.getBoundingClientRect().left-el.clientWidth/2;
+    if (expanded) {
+      const panel = dialog.current?.querySelector<HTMLDivElement>('.diagram-scroll');
+      if (panel) {
+        panel.scrollTo(0,0);
+        centerEntry(panel);
       }
-      width=el.clientWidth;
+      return;
+    }
+    const el = frame.current;
+    if (!el) return;
+    // Base the toggle on available space, even while the SVG is fitted.
+    const observer = new ResizeObserver(([{contentRect}])=>{
+      const needsScroll = contentRect.width + 1 < readingWidth;
+      setNarrow(needsScroll);
+      if (needsScroll && !inlineFit && !el.scrollLeft) centerEntry(el);
     });
     observer.observe(el);
     return ()=>observer.disconnect();
-  },[expanded,natural]);
+  },[expanded,inlineFit,readingWidth]);
 
   function open() {
     const body = frame.current?.firstElementChild;
@@ -40,14 +52,16 @@ export default function Mermaid({value:svg}: Props) {
     const panel=dialog.current?.querySelector('.diagram-scroll');
     if(panel) setZoom(Math.min(3,(panel.clientWidth-32)/natural));
   }
-  // A visibility hint from ResizeObserver only changes the toolbar. Keep the
-  // chart's DOM stable while the viewport or the sidebar changes width.
+  // Resizing the sidebar should not replace the diagram's DOM.
   const picture = React.useMemo(()=><div className="diagram-body"
-    style={expanded ? {width:natural * zoom} : {minWidth:Math.round(natural * .82)}}
-    dangerouslySetInnerHTML={{__html:svg}}/>,[svg,natural,expanded,zoom]);
+    style={expanded ? {width:natural * zoom} : {minWidth:inlineFit ? 0 : readingWidth}}
+    dangerouslySetInnerHTML={{__html:svg}}/>,[svg,natural,expanded,zoom,inlineFit,readingWidth]);
   return <figure className="diagram">
     <div className="diagram-controls">
-      {clipped && <span>左右捲動查看全圖</span>}
+      {clipped && <span>可左右捲動</span>}
+      {narrow && <button type="button" onClick={()=>setInlineFit(fit=>!fit)}>
+        {inlineFit ? '分段閱讀' : '顯示全圖'}
+      </button>}
       <button type="button" onClick={open}><Maximize2 size={15}/>放大圖表</button>
     </div>
     <div ref={frame} className="diagram-scroll" tabIndex={clipped?0:undefined}>

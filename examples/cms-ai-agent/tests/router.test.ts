@@ -28,6 +28,29 @@ test('固定意圖對照集，逐題核對路徑、狀態及手冊章節',async(
   console.log(cases.length+' 條固定教學輸入全部吻合。這不是線上模型準確率。');
 });
 
+test('導讀的問句與建頁要求分流，單獨的語言或「新」不當作標題',async()=>{
+  const query=await routeMessage('如何建立一個 About Us 頁面？',undefined,allowed);
+  assert(query.status==='answered' && query.source==='編輯指南 v3 ／ 建立頁面');
+  for(const [input,title,language] of [
+    ['幫我建立一個 About Us 頁面','About Us',''],
+    ['幫我建立英文頁面','','en'],['請建立一個英文版頁面','','en'],
+    ['請建立一個中文頁面','',''],['建立一個新頁面','',''],
+  ]){
+    const action=await routeMessage(input,undefined,allowed);
+    assert(action.intent==='create' && action.status==='needs_input',input);
+    assert.deepEqual(action.rows,[{line:1,title,language,content:''}],input);
+  }
+});
+
+test('查詢太長會在檢索前要求縮短，不交給問答服務或寫入流程',async()=>{
+  const route=await routeMessage('如何'+'甲'.repeat(249),undefined,{
+    ...allowed, retrieve:async()=>{throw Error('不應收到請求');},
+  });
+  assert.equal(route.intent,'clarify');
+  assert.equal(route.status,'stopped');
+  assert.match(route.message,/250/);
+});
+
 test('讀取與寫入分權，永不以另一條流程作錯誤備援',async()=>{
   let calls=0;
   const inference:Inference={

@@ -1,0 +1,40 @@
+---
+title: "FAQ　越權、資料外洩與未受信任的工具內容"
+sidebar_label: "FAQ · Security"
+description: "辨認應用安全邊界失效時的訊號，以合成身份和拒絕測試證明修正有效。"
+---
+
+若懷疑正式資料外洩，先按組織的事件處理流程限制受影響的讀寫路徑，保全受控證據。排查範例一律使用合成資料。切勿把原始機密貼進模型、工單或共享日誌。
+
+## System Prompt 已寫明禁止越權，還要檢查工具嗎？
+
+需要。Prompt 不能驗證目前登入身份、資源擁有者或動作範圍。把禁止的操作直接送到測試 Handler，確認在業務服務也被拒絕。這能驗證模型完全忽略指示時的安全邊界。見 [Authorization](../security/authorization.mdx)、[Tool Security](../security/tool-security.mdx)。
+
+## 檢索文件出現像指令的句子，要整份刪除嗎？
+
+先阻止該內容改變工具選擇、身份或批准。保留來源及版本供審查，按資料可信度決定隔離哪一段。即使文件來自可讀的官方來源，其文字仍只應作為待分析的資料。見 [Prompt Injection](../security/prompt-injection.mdx)、[Indirect Prompt Injection](../security/indirect-prompt-injection.mdx)。
+
+## 偶爾看到另一個租戶的回答，重新登入就正常，應查哪裏？
+
+停用受影響的共享快取或回覆路徑。用兩個測試租戶提出同一問題，比對 Session、快取鍵、索引篩選、來源連結及恢復中的任務歸屬。驗收包括相反請求次序及撤權後的重查。見 [Tenant Isolation](../security/tenant-isolation.mdx)、[Memory 與儲存選擇](../technology/memory-storage-comparison.mdx)。
+
+## 連接 MCP Server 可以把原本的使用者 Token 直接交給下游嗎？
+
+先確認憑證由誰簽發、允許哪個資源使用、用途及有效期。Server 應驗證給自己的授權，向下游使用該服務接受的受限委派方式，避免通用 Token 透傳。測試錯誤受眾及過期憑證均被拒絕。見 [MCP 身份與授權](../mcp/mcp-authentication.mdx)、[Least Privilege](../security/least-privilege.mdx)。
+
+## 日誌記錄了完整 Prompt 或工具憑證怎樣處理？
+
+先停止記錄敏感欄位，限制現有資料存取，按事件程序撤銷或輪替可能外洩的憑證。檢查 Trace、錯誤上報、備份和導出檔的範圍。改用允許清單，加入合成標記測試，確認成功與錯誤路徑都不會輸出該值。見 [Data Leakage 與秘密管理](../security/data-leakage.mdx)、[Logging](../observability/logging.mdx)。
+
+## 人工已批准，權限後來被撤銷，還能執行嗎？
+
+需要依服務政策重驗當前權限。測試先預覽、再撤權、最後提交，確認無副作用。如果工作已開始，記錄已提交項及待核對項，再停止尚未獲授權的步驟。見 [批准與防重播](../security/human-approval.mdx)、[多步 Tool 串接](../orchestration/multi-step-tools.mdx)。
+
+## 本章總結
+
+檢查身份、資料範圍及業務操作的實際判定點。用模型之外的負向測試證明控制仍然有效。
+
+## 先修與下一步
+
+- 先修　[FAQ · Workflow](../faq/agent-workflow.mdx)
+- 主線下一篇　[FAQ · 效能與成本](../faq/performance-and-cost.mdx)

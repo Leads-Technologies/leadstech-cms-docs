@@ -7,11 +7,12 @@ import {routeMessage,type Inference} from '../../packages/learning/router.ts';
 import {pageOf,validateRows} from '../../packages/learning/workflow.ts';
 import {trainingBackend,type Simulation} from '../cms-backend/training.ts';
 import {execute} from './execute.ts';
+import {conversation} from './conversation.ts';
 
 type Event = {at:number;event:string;actor:string;tenant:string;site:string;taskId?:string;version?:number;line?:number};
 export type Settings = {
   authenticate:(token:string)=>Principal|undefined;
-  inference?:Inference; simulation?:Simulation; ttlMs?:number;
+  inference?:Inference; retrieve?:Inference['retrieve']; simulation?:Simulation; ttlMs?:number;
 };
 const json=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(status:number,error:string)=>json(status,{error});
@@ -33,6 +34,7 @@ async function parseInput(req:Request) {
 
 export function createIngress(settings:Settings) {
   const tasks=new Map<string,Task>();
+  const turns=conversation(settings.ttlMs);
   const backend=trainingBackend(settings.simulation);
   const log:Event[]=[];
   const working=new Set<Promise<void>>();
@@ -65,16 +67,25 @@ export function createIngress(settings:Settings) {
       const input=await parseInput(req).catch(()=>null);
       if (!input) return fail(400,'INVALID_MESSAGE');
       let route;
-      try {
-        route=await routeMessage(input.message,input.file,{
-          canRead,canCreate,inference:settings.inference,parseXml,
-        });
-      } catch {
-        audit('inference_unavailable');
-        return fail(503,'INFERENCE_UNAVAILABLE');
+      if (input.replyTo) {
+        route=turns.complete(input.replyTo,initial,input.message);
+        if (!route) return fail(409,'INVALID_FOLLOWUP');
+        audit('clarification_completed');
+      } else {
+        try {
+          route=await routeMessage(input.message,input.file,{
+            canRead,canCreate,inference:settings.inference,retrieve:settings.retrieve,parseXml,
+          });
+        } catch {
+          audit('inference_unavailable');
+          return fail(503,'INFERENCE_UNAVAILABLE');
+        }
       }
       if (!current()) return fail(403,'FORBIDDEN');
       audit(route.intent+'.'+route.status);
+      if (!input.file && route.status==='needs_input' && canCreate()) {
+        return json(200,{...route,...turns.begin(owner,route.rows)});
+      }
       if (route.status!=='ready') return json(route.status==='denied'?403:200,route);
       if (!canCreate()) return fail(403,'FORBIDDEN');
       if (!route.rows.every(row=>mayWrite(row.language))) return fail(403,'FORBIDDEN');
@@ -130,6 +141,11 @@ export function createIngress(settings:Settings) {
     }
     // No await in this claim. Across processes/hosts replace this critical
     // section with a checked DB transition, approval record and durable job.
+    try {settings.simulation?.journal?.plan(task.items);}
+    catch {
+      task.status='cancelled';audit('checkpoint_failed',task);
+      return fail(503,'CHECKPOINT_FAILED');
+    }
     task.status='running';
     audit('approved',task);
     const active=()=>task.status==='running' && Date.now()<task.expiresAt &&

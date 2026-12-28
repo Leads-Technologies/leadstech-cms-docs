@@ -1,0 +1,67 @@
+---
+title: "如何為工作流程寫出可驗證的分支條件？"
+sidebar_label: "Conditional Execution"
+description: "將缺值、權限、版本及數量限制寫成明確的 Guard，處理多個條件同時成立的情況。"
+---
+
+## 學習目標
+
+將缺值、權限、版本及數量限制寫成明確的 Guard，處理多個條件同時成立的情況。
+
+## 分支也有優先次序
+
+在確認匯出時，服務可能同時發現使用者已失去存取權、預覽已過期、清單少了一份。若先回覆缺少哪一份，便可能向無權讀取的人透露資料。**Guard** 是一個轉移之前必須成立的檢查。把它的優先次序寫出來，可以直接測試在競爭條件下哪一條規則生效。
+
+## 先做一張決策表
+
+| 條件，按順序檢查 | 動作 | 可披露內容 |
+| --- | --- | --- |
+| 當前身份無權 | 停止 | 操作不可用 |
+| 版本不符或過期 | 重新讀取 | 當前可見快照 |
+| 缺少必要欄位 | 補答 | 有權修改的欄位 |
+| 合法但尚未批准 | 等待 | 確定的預覽 |
+| 所有條件成立 | 嘗試領取 | 取得執行權後才報告進度 |
+
+```ts
+type Facts = {
+  allowed: boolean; current: boolean; expired: boolean;
+  missing: readonly string[]; approved: boolean;
+};
+function choose(f: Facts) {
+  if (!f.allowed) return 'stop';
+  if (!f.current || f.expired) return 'refresh';
+  if (f.missing.length > 0) return 'ask';
+  return f.approved ? 'claim' : 'preview';
+}
+console.log(choose({allowed: false, current: false, expired: true,
+  missing: ['report'], approved: true}));
+```
+
+結果是 `stop`。各個事實來自已驗證的資料。若某個檢查本身逾時，應回報暫時不可判斷，不能將未知的授權當成允許。實際讀取詳細欄位之前就要完成權限檢查。
+
+## 分支與實際寫入之間仍有距離
+
+預先選到 `claim` 後，資料仍可能改變。領取時在同一交易檢查最新狀態和版本。若規則屬於業務服務所有，下游提交時也要執行。固定條件適合純函式或決策表。判讀自由文字的意圖則可由模型提供候選，經驗證後才變成事實。
+
+測試除了覆蓋每個單一分支，還要加入條件重疊和關鍵邊界。例如在到期那一刻定義為無效，便應測試前一毫秒、剛好到期及到期後。
+
+## 動手驗證
+
+已批准 v2，現在快照為 v3，v3 同時缺少目的地。上述函式先返回甚麼？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先返回 refresh。讀取最新可見版本並重新評估缺值。舊批准不會帶到 v3，補齊資料後仍要重新預覽。
+
+</details>
+
+## 本章總結
+
+把分支寫成有優先次序的純判斷，再將實際狀態轉移交給能檢查並行變更的儲存層。
+
+## 先修與下一步
+
+- 先修　[Agent Memory](../orchestration/agent-memory.mdx)
+- 相關課題　[固定流程與自主決策](../orchestration/workflow-vs-agent.mdx)、[State Management](../orchestration/state-management.mdx)
+- 主線下一篇　[多步 Tool 串接](../orchestration/multi-step-tools.mdx)

@@ -1,0 +1,87 @@
+---
+title: "Learning Roadmap 從基礎到工程決策"
+sidebar_label: "學習路線與專題"
+description: "按學習目標選主線或專題，為每一段學習留下可以被另一位工程師重現的成果。"
+---
+
+import ChapterCheck from '@site/src/components/ChapterCheck';
+
+## 學習目標
+
+按學習目標選主線或專題，為每一段學習留下可以被另一位工程師重現的成果。
+
+## 先走一次主線
+
+這條路線以具備程式開發、HTTP、JSON、資料庫和基本存取控制經驗的工程師為起點。第一次接觸 LLM 時，建議按側欄走完 00 至 07，再在 08 以同一份程式驗收。09 才比較技術選項，10 和 11 可隨時查閱。
+
+```mermaid
+flowchart TB
+  accTitle: 十二部分的學習路線與兩個獨立專題
+  accDescr: 由概覽進入 LLM 應用。知識檢索可從 LLM 基礎直接開始，工具整合則先修 Tool Calling。兩路在工作流、品質、架構和實作會合，再學選型與查閱參考。
+  A["00 全局導覽"] --> B["01 LLM 應用"]
+  B --> C["02 Tool Calling"]
+  B --> D["03 RAG"]
+  C --> E["04 工具整合與 MCP"]
+  D --> F["05 工作流程"]
+  E --> F
+  F --> G["06 安全、可靠性及評估"] --> H["07 系統設計"]
+  H --> I["08 五個實戰案例"] --> J["09 技術選型"]
+  J --> K["10 疑難排解"] --> M["11 詞彙與參考"]
+```
+
+圖中的分支表示先修關係。側欄提供線性的建議讀法，先讀 03 再讀 04 是為了逐步增加任務風險。建立一個查詢工具無須準備向量索引，做文件問答亦可以完全不使用 MCP。
+
+## 主線的十二份交付物
+
+| 階段 | 單元 | 讀完應能展示 |
+| --- | --- | --- |
+| Understand · 入門 | [00 Overview](../overview/what-is-ai-agent.mdx) | 標出模型、資料、狀態和授權邊界 |
+| Understand | [01 LLM Application Fundamentals](../fundamentals/what-is-llm.mdx) | 一次可重播的請求、合格 JSON 和一個失敗出口 |
+| Understand | [02 Tool Calling & Agent Fundamentals](../tool-calling/what-is-tool-calling.mdx) | 一次函式提案、執行、觀察及停止 |
+| Understand | [03 RAG & Knowledge Retrieval](../rag/what-is-rag.mdx) | 含來源的答案、一題拒答和檢索指標 |
+| Understand | [04 Tool Integration & MCP](../tools/overview.mdx) | 列出及呼叫一個受限工具的通訊紀錄 |
+| Understand | [05 Agent Workflow & Orchestration](../orchestration/overview.mdx) | 有依賴、批准和恢復位置的狀態圖 |
+| Design · 進階 | [06 Reliability, Security & Evaluation](../security/authentication.mdx) | 越權、逾時、重試與品質回歸的測試證據 |
+| Design | [07 System Architecture & Design Patterns](../architecture/overview.mdx) | 邏輯架構及一張符合負載需求的部署圖 |
+| Build · 實作 | [08 架構導讀與五個案例](../case-studies/hybrid-cms-agent-architecture.mdx) | 先讀懂前端、分流器和後端的分工，再實作問答及批准後的單筆與批量操作 |
+| Decide · 選型 | [09 Technology Selection](../technology/selection-overview.mdx) | 比較同一工作負載的成本、品質及回退方案 |
+| Decide | [10 FAQ & Troubleshooting](../faq/general-concepts.mdx) | 從一個故障重現問題，找出應修正的程式 |
+| Decide | [11 Glossary & References](../references/glossary.mdx) | 有查核日期的來源與上線檢查清單 |
+
+## Knowledge Retrieval Track
+
+完成 [Context Management](../fundamentals/context-management.mdx) 後，從 [離線與線上架構](../rag/rag-architecture.mdx) 依序讀到 [檢索診斷](../rag/rag-evaluation.mdx)。再核對 [租戶隔離](../security/tenant-isolation.mdx)、[引用與拒答評估](../evaluation/rag-evaluation.mdx) 和 [Retrieval Layer](../architecture/retrieval-layer.mdx)。進入完整實作前，先用一份有版本的手冊，證明過期片段不會進入 Context。實作時由 [Case 0](../case-studies/basic-llm-application.mdx) 銜接 [Case 1 文件問答](../case-studies/cms-documentation-qa-agent.mdx)。
+
+## Tool Integration Track
+
+讀完 [工具生命週期](../tool-calling/tool-execution-lifecycle.mdx) 和 [Agent Loop](../agents/agent-loop.mdx)，再從 [三種整合方式](../tools/overview.mdx) 走到 [MCP 測試](../mcp/testing-mcp.mdx)。補上 [人工批准](../orchestration/human-in-the-loop.mdx)、[冪等](../reliability/idempotency.mdx) 和 [整合層](../architecture/tool-integration-layer.mdx)。實作時先跑 [Case 2 單次操作](../case-studies/cms-page-creation-agent.mdx)，再跑 [Case 3 批量操作](../case-studies/cms-mcp-bulk-page-creation.mdx)。重送同一個已批准的項目，檢查下游仍然只有一份有效結果。
+
+## 何時合併兩條路線
+
+若只做問答，先把拒答和撤權測妥，毋須為了完成地圖引入寫入工具。若產品需要同一入口處理查詢及行動，在 [Case 4](../case-studies/unified-cms-ai-assistant.mdx) 讓兩條路線共用身份與對話，但分開授權、工具和驗收標準。最後用 [Decision Matrix](../technology/decision-matrix.mdx) 記錄選擇。
+
+用搜尋列或 `⌘ K`、`Ctrl K` 找文章及圖名。每一部分末尾有兩道情境題。已讀進度只保存在目前瀏覽器。
+
+## 動手驗證
+
+手上只有一份可讀的 API 手冊，沒有任何業務服務權限。先做哪一段驗收？
+
+<details>
+<summary>查看驗收條件</summary>
+
+走 Knowledge Retrieval Track。準備一個有答案的問題和一個缺條件的問題，保存排名、實際輸入片段、引用或拒答。這一階段不需要呼叫業務服務。
+
+</details>
+
+## 本章總結
+
+主線協助建立全面的工程觀，專題則沿着一條資料路徑深入。做完實驗再決定哪些技術值得引入。
+
+## 章末自測
+
+<ChapterCheck />
+
+## 先修與下一步
+
+- 先修　[工程技術地圖](../overview/ai-agent-engineering-landscape.mdx)
+- 主線下一篇　[LLM 的生成機制](../fundamentals/what-is-llm.mdx)

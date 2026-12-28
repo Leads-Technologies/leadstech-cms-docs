@@ -1,0 +1,77 @@
+---
+title: "從本機程序到可分開回退的部署架構"
+sidebar_label: "Deployment Architecture"
+description: "把邏輯模組放到具體的執行環境，安排身份、秘密、網絡、狀態及回退路徑。"
+---
+
+## 學習目標
+
+把邏輯模組放到具體的執行環境，安排身份、秘密、網絡、狀態及回退路徑。
+
+## 圖 11　部署架構與發布來源
+
+```mermaid
+flowchart TB
+  accTitle: 原始碼、發布與執行拓撲
+  accDescr: 同一個儲存庫可發布 API 及背景 Worker。使用者經入口連接 API。Worker 經受控工具服務調用業務 API，任務狀態和業務資料各自保存。
+  subgraph Src["建置與發布來源"]
+    UI["介面原始碼"]
+    Repo["應用程式與共用套件"]
+    Ops["工具與業務服務"]
+  end
+  subgraph Run["執行環境"]
+    F["Frontend"] <-->|"HTTPS"| G["Gateway / API"]
+    G --> L["模型與檢索服務"]
+    G <--> S[("Task Store / Outbox")]
+    S --> Q["Relay / Queue"]
+    Q --> W["Worker"]
+    W --> S
+    W -->|"私有 HTTP 或 MCP"| T["工具服務"]
+    T --> B["業務 API"]
+    B --> D[("業務資料庫")]
+  end
+  UI -.-> F
+  Repo -.-> G
+  Repo -.-> W
+  Ops -.-> T
+  Ops -.-> B
+```
+
+虛線是建置發布，實線是執行期通訊。此圖選用可獨立部署的背景工作，不代表每一個方塊都要開一台主機。本機實驗可由單一 Node.js 程序提供入口和工作處理，以子程序測試工具。資料要跨重啟保留時，就要將必要狀態移到持久儲存。
+
+## 為每個執行單位列出允許的路徑
+
+- 瀏覽器只取得公開設定及已授權資料，無法讀取模型或工具服務秘密。
+- API 驗證身份和流量，可使用指定的模型與搜尋來源，按任務保存批准。
+- Worker 只領取符合資格的工作，取得指定操作的受限身份。執行固定清單時毋須模型金鑰。
+- 工具服務只可連接所需的業務 API。由業務服務持有交易所需的資料庫權限，並執行最終驗證。
+
+各單位向受控的觀測系統送出必要指標和去敏事件。內部網絡仍要驗證對端及權限。若直接 REST 已符合需求，可以移除獨立工具服務，將 Adapter 放進 Worker。
+
+## 安排發布與回退
+
+先發布向後相容的儲存和業務 API，再更新工具及 Worker，最後逐步開啟入口。用受控身份重播查詢、批准、失去回應和版本不符。檢查各副本是否可讀同一任務、代理是否及時送出事件、舊 Worker 是否能完成在途工作。
+
+發現重複提交時，先停用新批准及派工，保留查詢和對帳能力。核實已送出的操作，切回相容版本，檢查新資料能否由舊程式處理。不要以刪除全部近期記錄代替回退。
+
+## 動手驗證
+
+API 有三個副本，第一次預覽成功，第二次批准找不到任務。如何定位？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先檢查預覽是否只存在第一個副本的記憶體，然後比對身份、任務版本和共用儲存的讀取延遲。以不同副本交錯重播驗收，避免只靠固定路由掩蓋問題。
+
+</details>
+
+## 本章總結
+
+部署圖要標明實際程序、授權路徑、持久狀態和發版來源。每個可分開更新的單位都需要相容和回退測試。
+
+## 先修與下一步
+
+- 先修　[Monorepo 與多個 Repository](../architecture/monorepo-vs-multiple-repositories.mdx)
+- 相關課題　[部署與相容性](../mcp/deployment.mdx)、[Recovery](../reliability/recovery.mdx)、[Modular Monolith 與 Microservices](../architecture/modular-monolith-vs-microservices.mdx)
+- 實戰對照　[本機的主程序、子程序與兩個連接埠](../case-studies/hybrid-cms-agent-architecture.mdx#本機程序與部署邊界)
+- 主線下一篇　[擴容與故障隔離](../architecture/scaling-and-fault-isolation.mdx)

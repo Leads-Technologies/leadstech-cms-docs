@@ -9,9 +9,9 @@ test('統一入口的五句產品需求先分流，再按權限、能力與資�
   for(const [button,value,intent,text,detail] of [
     ['多語言','如何建立多語言頁面？','knowledge','新增語言版本','RAG 查詢'],
     ['上傳圖片','如何上傳圖片？','knowledge','Media Library','RAG 查詢'],
-    ['資料不足','幫我建立一個 About Us 頁面','create','補充欄位','Agent + MCP'],
-    ['更新描述','幫我更新所有產品頁面的描述','update','功能未開放','Agent + MCP'],
-    ['建立十頁','幫我建立 10 個產品頁面','create','需要逐筆資料','Agent + 文件解析 + MCP'],
+    ['資料不足','幫我建立一個 About Us 頁面','create','補充欄位','等待補齊欄位'],
+    ['更新描述','幫我更新所有產品頁面的描述','update','功能未開放','停在能力檢查'],
+    ['建立十頁','幫我建立 10 個產品頁面','create','需要逐筆資料','等待附件'],
   ]){
     await page.getByRole('button',{name:button,exact:true}).click();
     await expect(field).toHaveValue(value);
@@ -45,14 +45,14 @@ test('從站內搜尋到 Framework 選型，分別調整模型、狀態和分工
   await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true');
   await page.getByRole('button',{name:'搜尋文件'}).click();
   await page.getByRole('searchbox').fill('LangChain LangGraph');
-  const target=page.getByRole('dialog').getByRole('link').filter({hasText:'Agent Framework 選型'}).first();
+  const target=page.getByRole('dialog').getByRole('link').filter({hasText:'Agent Framework 比較'}).first();
   await target.click();
-  await expect(page).toHaveURL(/technology\/choosing-agent-framework/);
+  await expect(page).toHaveURL(/technology\/agent-framework-comparison/);
   const guide=page.getByRole('region',{name:'哪些需求已經有證據支持？'});
   await expect(guide).toContainText('維持單一 Agent');
   await guide.getByLabel(/跨日審批/).check();
   await expect(guide).toContainText('比較 LangGraph');
-  await expect(guide).toContainText('沿用 OpenAI Agents SDK');
+  await expect(guide).toContainText('直接 API 和現有 SDK');
   await guide.getByLabel(/多個模型/).check();
   await expect(guide).toContainText('比較 LangChain');
   await expect(guide).toContainText('維持單一 Agent');
@@ -65,4 +65,28 @@ test('從站內搜尋到 Framework 選型，分別調整模型、狀態和分工
   await expect(guide).toContainText('由現有後端管理任務');
   await expect(guide).toContainText('維持單一 Agent');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test('決策矩陣保留否決條件，重算同分、成本優先、全零和還原',async({page})=>{
+  await page.goto('./docs/technology/decision-matrix');
+  await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true');
+  const panel=page.getByRole('region',{name:/調整權重/});
+  const scores=panel.getByRole('status');
+  await expect(scores).toContainText('4.05');
+  await expect(scores).toContainText('4.25');
+  await expect(scores).toContainText('4.85');
+  await expect(scores).toContainText('得分較高的是 B');
+  const recovery=panel.getByRole('slider',{name:'恢復能力權重'});
+  const cost=panel.getByRole('slider',{name:'成本權重'});
+  await recovery.press('ArrowLeft');
+  await cost.press('ArrowRight');
+  await expect(scores).toContainText('合格方案同分');
+  await recovery.press('ArrowLeft');
+  await cost.press('ArrowRight');
+  await expect(scores).toContainText('得分較高的是 A');
+  await expect(scores).toContainText('C 未通過租戶隔離');
+  for (const slider of await panel.getByRole('slider').all()) await slider.press('Home');
+  await expect(scores).toContainText('至少保留一項非零權重');
+  await panel.getByRole('button',{name:'還原權重'}).click();
+  await expect(scores).toContainText('得分較高的是 B');
 });

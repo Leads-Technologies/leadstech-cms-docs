@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
-import {createPage, type Adapter} from '../../examples/cms-ai-agent/apps/cms-mcp-server/create-page.ts';
-import {demoGrant,startDemoCms} from '../../examples/cms-ai-agent/apps/cms-mcp-server/demo-cms.ts';
+import {createPage, type Adapter} from '../../examples/cms-ai-agent/packages/integration/create-page.ts';
+import {demoGrant,startDemoCms} from '../../examples/cms-ai-agent/apps/cms-backend/demo-cms.ts';
 import {demoPage} from '../../examples/cms-ai-agent/packages/contracts/page.ts';
 
 // API integration test. It exercises the HTTP hop on loopback independently

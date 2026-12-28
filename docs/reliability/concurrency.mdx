@@ -1,0 +1,65 @@
+---
+title: "兩個 Worker 同時更新，誰的結果有效？"
+sidebar_label: "Concurrency"
+description: "利用條件更新、租約和單調遞增的領取版本，阻止過時的工作程序覆蓋較新的狀態。"
+---
+
+## 學習目標
+
+利用條件更新、租約和單調遞增的領取版本，阻止過時的工作程序覆蓋較新的狀態。
+
+## 同一項工作有兩個處理者
+
+Worker A 開始匯出後因網絡停頓失去租約。Worker B 接手並完成對帳。此時 A 恢復連線，仍以為自己擁有工作，嘗試寫回較舊的結果。如果只用 `item_id` 作更新條件，最後到達的資料就會蓋過正確紀錄。
+
+## 從唯一領取開始
+
+以下為 PostgreSQL 教學示例。`epoch` 是每次重新領取都遞增的版本。資料表的 `tenant`、`task_id`、`item_id` 共同唯一，租期以儲存服務的時間為準。參數依序綁定租戶、任務、項目及 Worker。
+
+```sql
+UPDATE items
+SET worker = $4, state = 'running', epoch = epoch + 1,
+    lease_until = CURRENT_TIMESTAMP + INTERVAL '30 seconds'
+WHERE tenant = $1 AND task_id = $2 AND item_id = $3
+  AND (state = 'queued' OR (state = 'running' AND lease_until <= CURRENT_TIMESTAMP))
+RETURNING epoch;
+```
+
+零行更新代表未取得執行權。用短交易領取後立即提交，不要持有資料庫鎖等待模型或下游。若接手的是租約過期的項目，先查原操作結果，不能因此直接再執行。
+
+## 在寫回時也要檢查
+
+```sql
+UPDATE items
+SET state = 'succeeded', receipt_id = $6
+WHERE tenant = $1 AND task_id = $2 AND item_id = $3
+  AND worker = $4 AND epoch = $5 AND state = 'running'
+  AND lease_until > CURRENT_TIMESTAMP;
+```
+
+若 A 領到第七版、B 領到第八版，A 的回寫條件已經不成立。這種遞增識別可用作 Fencing Token，前提是接收端真的拒絕過時版本。上例只保護本地資料列。若 A 和 B 都曾向外部服務提交，仍需下游支持相同的版本控制或穩定冪等鍵。
+
+## 何時需要租約
+
+單筆短更新可只用預期版本和原子條件。耗時且工作者可能失聯的任務才需要租約、續期和接手。租期過短會增加不必要的接手，過長則會延遲恢復。監控續期失敗、重領及過時回寫次數，並用可控制的時鐘測試邊界。
+
+## 動手驗證
+
+A 的回寫影響零行，但它手上有一份真實的外部回執。應否忽略？
+
+<details>
+<summary>查看驗收條件</summary>
+
+不得覆寫最新狀態。把回執交給受控的對帳路徑，依操作鍵核對真實效果。過時 Worker 沒有寫回權，並不代表它從未建立外部結果。
+
+</details>
+
+## 本章總結
+
+在領取及寫回兩端檢查當前所有權。把本地狀態一致性和遠端副作用分開保護，才可安全地讓其他 Worker 接手。
+
+## 先修與下一步
+
+- 先修　[Rate Limiting](../reliability/rate-limiting.mdx)
+- 相關課題　[State Management](../orchestration/state-management.mdx)、[Parallel Execution](../orchestration/parallel-execution.mdx)、[Idempotency](../reliability/idempotency.mdx)
+- 主線下一篇　[Partial Failure](../reliability/partial-failure.mdx)

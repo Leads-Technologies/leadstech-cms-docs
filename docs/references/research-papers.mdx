@@ -1,0 +1,69 @@
+---
+title: "研究論文導讀　從模型、檢索到工具評估"
+sidebar_label: "研究論文"
+description: "帶着可重現的工程問題閱讀原始論文，分清研究任務、實驗設定及企業應用仍要驗證的假設。"
+---
+
+以下連至原始論文的 arXiv 頁面，年份按首次提交計。**外部連結及論文資料最後核實於 2026-12-29（香港時間）**。原始研究的測試集、模型及工具環境各異，不宜把不同論文的分數當作同一個排行榜。
+
+## LLM 和長 Context
+
+**Vaswani 等，2017**　[Attention Is All You Need](https://arxiv.org/abs/1706.03762)
+
+讀注意力、位置表示和編解碼器之間的關係。原文的任務和模型架構有特定背景。回到 [LLM 的生成機制](../fundamentals/what-is-llm.mdx)，標出哪些概念能解釋 Token 之間的關聯，哪些 Provider 的上下文上限仍要從規格查證。
+
+**Liu 等，2023**　[Lost in the Middle](https://arxiv.org/abs/2307.03172)
+
+留意實驗如何移動必要證據的位置。把同一段證據放在開頭、中間和結尾，維持總長度及其他片段不變。對照 [Context Management](../fundamentals/context-management.mdx) 的裁剪方法，實測目前模型的回答和引文是否穩定。
+
+## 檢索與向量索引
+
+**Lewis 等，2020**　[Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401)
+
+研究如何結合模型參數內的知識與可檢索的外部資料。閱讀時畫出檢索器與生成器的資料流。今天的應用層 RAG 可以用獨立服務組合，未必照原文方式訓練。對照 [甚麼是 RAG](../rag/what-is-rag.mdx)。
+
+**Karpukhin 等，2020**　[Dense Passage Retrieval for Open-Domain Question Answering](https://arxiv.org/abs/2004.04906)
+
+觀察問題與段落如何分別編碼。設計兩組題目，一組用同義詞，一組要求精確錯誤碼。比較 Dense Retrieval 與詞法檢索的 Top-k 覆蓋，再回到 [Hybrid Search](../rag/hybrid-search.mdx) 決定是否融合。
+
+**Malkov 與 Yashunin，2016**　[Hierarchical Navigable Small World Graphs](https://arxiv.org/abs/1603.09320)
+
+閱讀分層圖如何縮小近鄰搜尋範圍。固定精確 Top-k 作對照，分開測建圖成本、索引大小、查詢 p95 和近似召回。原論文不能替代 [Vector Database 比較](../technology/vector-database-comparison.mdx) 的權限篩選及真實資料分布測試。
+
+**Edge 等，2024**　[From Local to Global](https://arxiv.org/abs/2404.16130)
+
+重點是跨整體語料的主題問題。將「某代碼是甚麼」和「這批事故的共同模式是甚麼」分組，測試局部檢索及圖譜摘要的收益。另計實體抽取、索引更新和可見範圍傳播的成本。見 [Advanced · 進階 RAG](../rag/advanced-rag.mdx)。
+
+## 工具、迴圈和信任邊界
+
+**Yao 等，2022**　[ReAct](https://arxiv.org/abs/2210.03629)
+
+觀察中間行動及外部結果怎樣改變下一個決定。可重播的工程紀錄保留操作、觀察、決策結果與停止原因即可。用 [Agent Loop](../agents/agent-loop.mdx) 的迴圈試一次沒有新證據的回合，驗證停止條件。
+
+**Schick 等，2023**　[Toolformer](https://arxiv.org/abs/2302.04761)
+
+原文關心模型如何學習在適當時機使用 API。對照 [工具選擇](../tool-calling/tool-selection.mdx)，把「該不該提出工具」和「本系統能否合法執行」分成兩條獨立測試。前者可以量度模型表現，後者需要明確的政策。
+
+**Greshake 等，2023**　[Indirect Prompt Injection](https://arxiv.org/abs/2302.12173)
+
+閱讀外部內容進入應用的信任邊界。配合 [Indirect Prompt Injection](../security/indirect-prompt-injection.mdx)，畫出資料來源、可見工具及每個授權點。只用隔離的合成資料驗證文件不能批准操作或改變身份。
+
+## RAG 與 Agent 評估
+
+**Es 等，2023**　[Ragas](https://arxiv.org/abs/2309.15217)
+
+把檢索內容和生成答案拆開量度。對照 [RAG 指標與引用驗收](../evaluation/rag-evaluation.mdx)，先用人手標註一批「相關但不足以支持結論」的案例，再檢查自動評分與人工判定的分歧。評分器也要有版本和誤差分析。
+
+**Yao 等，2024**　[τ-bench](https://arxiv.org/abs/2406.12045)
+
+研究動態使用者互動、工具和政策同時存在時的任務完成度。先用 [Agent Evaluation](../evaluation/agent-evaluation.mdx) 訂出可驗證的終態，重複執行同一個任務，分開報告偶爾成功、穩定成功和出現未授權副作用的比例。
+
+## 本章總結
+
+每讀一篇，記下原研究的問題、可變因素、對照組和未覆蓋的資料分布。將其中一項假設轉成自己的測試，再用結果決定是否採納。
+
+## 先修與下一步
+
+- 先修　[官方文件與版本](../references/official-documentation.mdx)
+- 相關課題　[Advanced · 進階 RAG](../rag/advanced-rag.mdx)、[Agent Evaluation](../evaluation/agent-evaluation.mdx)、[官方文件與版本](../references/official-documentation.mdx)
+- 主線下一篇　[練習資源與複習路線](../references/learning-resources.mdx)

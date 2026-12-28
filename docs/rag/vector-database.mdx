@@ -1,84 +1,62 @@
 ---
-title: "Vector Store 保存甚麼，如何更新？"
+title: "Vector Database 保存甚麼，如何更新？"
 sidebar_label: "Vector Database"
-description: "規劃文件與向量索引的對照表，完成一次示例檔案匯入，理解代管 Vector Store 和自管 pgvector 的責任差別。"
+description: "從一條參數化查詢理解向量、來源與條件過濾，建立精確搜尋基線和可回退的索引版本。"
 ---
 
 ## 學習目標
 
-規劃文件與向量索引的對照表，完成一次示例檔案匯入，理解代管 Vector Store 和自管 pgvector 的責任差別。
+從一條參數化查詢理解向量、來源與條件過濾，建立精確搜尋基線和可回退的索引版本。
 
-<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+## 將資料庫和權威來源分開
 
-## 把搜尋索引視為可重建資料
+一筆向量紀錄至少要能找回片段身份、版次、原文位置、語言及可讀範圍。原文可以直接保存，也可以指向受控物件。Vector Database 或支援向量的資料庫負責查找鄰近項目。文件是否有效、使用者能否繼續閱讀，仍由來源目錄和授權系統決定。
 
-一個片段至少需要文字、來源 ID、文件版本、位置、語言和權限範圍。自管時還要保存向量及 Embedding 版本。Vector Database 負責有效率地找出靠近問題向量的候選資料。CMS 始終是文件和權限的權威來源。
+## 先看一條查詢
 
-想像編輯把「新增翻譯」改名為「新增語言版本」。若新舊索引同時對外可見，模型可能給出兩條互相矛盾的路徑。維護一份活動索引對照，按租戶及版本切換，可以避免混合新舊步驟。
-
-## 示範匯入 OpenAI Vector Store
-
-在獲准連網的伺服器端練習專案安裝 `openai` 和 `tsx`，下載[教學指南](pathname:///samples/editor-guide.md)到工作目錄。以下會建立代管資源並可能產生費用。僅執行一次，記下資源 ID 以便清理。
-
-```ts title="index-guide.ts"
-import OpenAI from 'openai';
-import {createReadStream} from 'node:fs';
-import {setTimeout as wait} from 'node:timers/promises';
-
-const api = new OpenAI();
-const store = await api.vectorStores.create({name:'training-editor-v3'});
-console.log('Store', store.id);
-const file = await api.files.create({
-  file: createReadStream('editor-guide.md'), purpose: 'assistants',
-});
-console.log('File', file.id);
-await api.vectorStores.files.create(store.id, {
-  file_id: file.id,
-  attributes: {tenant:'demo', site:'training', audience:'editor', revision:'v3', language:'zh-HK'},
-});
-let ready = false;
-for (let attempt = 0; attempt < 30; attempt++) {
-  const list = await api.vectorStores.files.list(store.id);
-  const entry = list.data.find(f => f.id === file.id);
-  if (entry?.status === 'completed') { ready = true; break; }
-  if (entry?.status === 'failed' || entry?.status === 'cancelled') break;
-  await wait(2000);
-}
-if (!ready) throw new Error('索引尚未可用，請檢查原有資源');
-```
-
-`purpose` 採用官方 File Search 的 JavaScript 上傳範例。問答使用 Responses API。這個新 Store 只有一份檔案，所以示範只查第一頁。真實匯入需要分頁或查詢個別項目，設定總時限，處理失敗、重試和孤立檔案。完成試驗後依組織政策清理測試 Store 及原始 File，確認沒有其他用途才刪除。
-
-## 自行管理時會多做哪些事？
-
-pgvector 是 PostgreSQL 的向量擴充。下例是**由開發者預先撰寫、參數化的唯讀檢索查詢**，只能用於隔離的知識索引。模型不能傳入 SQL。欄位名稱和資料表純屬教學設計。
+下例採用 PostgreSQL 的 pgvector 示範餘弦距離運算。資料表和欄位為教學設計。一般服務也可以使用自身的向量查詢介面。
 
 ```sql
 SELECT section_id, source_revision, body
 FROM knowledge_chunks
 WHERE tenant_id = $1 AND audience = $2
-  AND source_revision = $3 AND language = $4 AND site_id = $5
+  AND source_revision = $3 AND language = $4 AND index_id = $5
 ORDER BY embedding <=> $6::vector
 LIMIT 5;
 ```
 
-這裏按餘弦距離由小至大排列。前五個參數由服務端政策決定，第六個是相容的查詢向量。示例只處理單一閱讀群組。真實 ACL 較複雜時，需加入文件存取關係、資料庫層隔離與應用層複核。
+前五個參數由受信程式根據身份、適用版本及索引目錄取得。第六個是與該索引配對的查詢向量。`<=>` 在此代表 cosine distance，由小至大排序。查詢文字由開發者固定，使用者只提交問題。此簡化模型只處理單一群組，複雜 ACL 要加入物件關係和存取政策。
 
-## 進階選項
+## 決定何時加入近似索引
 
-從精確搜尋建立基準，再評估近似索引。若使用 HNSW 等近似搜尋，需特別測量加上權限過濾後的召回率和延遲。索引只加速尋找候選，不解決閱讀資格。
+| 路徑 | 工作方式 | 如何驗收 |
+| --- | --- | --- |
+| Exact search | 對可見候選逐一計算距離 | 保留前 k 名作為比對基準 |
+| Approximate nearest neighbor | 例如 HNSW 透過分層鄰接圖減少比較次數 | 在相同篩選下比較召回、p95、記憶體及重建時間 |
 
-## 常見錯誤與注意事項
+假設精確前五名是 A 至 E，近似查詢得到 A、B、D、F、G，重疊三個，近似搜尋的 Recall@5 為 3/5。這裏的標準答案是精確鄰居，和人工標註的知識相關性有不同意義。近似索引遇到嚴格欄位過濾時，可能只取回少量合法候選。量度實際資料分佈後才調整查找範圍或分區。
 
-上傳完成不代表索引已可搜尋。切換版本前要等處理完成並以已知問題驗收。刪除索引關聯和刪除上傳檔案有不同影響，要分開追蹤。
+## 更新與回退
+
+將 `idx-27` 和 `idx-28` 並存。完成匯入、索引可讀及已知問題驗收後，同時切換查詢編碼器和活動索引。觀察錯誤率，再按保留策略移除舊版。小資料集以記憶體精確比對已能提供基準，無須為了使用 RAG 單獨部署叢集。
+
+## 動手驗證
+
+新索引已接收檔案，查詢卻找不到已知句子。先核實哪三件事？
+
+<details>
+<summary>查看驗收條件</summary>
+
+分辨上傳成功及索引完成，檢查當前指標、版本與服務端過濾條件，再確認查詢向量與文件向量配對。不能為了命中取消租戶限制。
+
+</details>
 
 ## 本章總結
 
-索引可以重建，來源及授權對照不可遺失。代管減少資料管道工作，自管則提供更多查詢控制並增加維運責任。
+索引是可重建的加速結構。保留權威來源對照和精確搜尋基線，才可以評估近似搜尋與改版的代價。
 
-## 延伸閱讀
+## 先修與下一步
 
-- [OpenAI File Search](https://developers.openai.com/api/docs/guides/tools-file-search)
-- [OpenAI Retrieval 與 Vector Stores](https://developers.openai.com/api/docs/guides/retrieval)
-- [pgvector 官方專案](https://github.com/pgvector/pgvector)
-- [資料撤權處理](../rag/rag-security.mdx)
+- 先修　[Embedding](../rag/embedding.mdx)
+- 相關課題　[Vector Database 比較](../technology/vector-database-comparison.mdx)
+- 主線下一篇　[Semantic Search](../rag/semantic-search.mdx)

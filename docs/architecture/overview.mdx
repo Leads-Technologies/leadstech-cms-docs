@@ -1,74 +1,79 @@
 ---
-title: "CMS AI Agent 整體系統架構"
+title: "從使用情境推導系統架構"
 sidebar_label: "整體系統架構"
-description: "沿著一次請求辨認四個核心模組、LLM API 和 RAG Knowledge Base 的責任，並找出唯一可以提交 CMS 資料的邊界。"
+description: "用讀取與執行兩條路徑列出必須保持的條件，找出需要獨立管理的資料與服務責任。"
 ---
 
 ## 學習目標
 
-沿著一次請求辨認四個核心模組、LLM API 和 RAG Knowledge Base 的責任，並找出唯一可以提交 CMS 資料的邊界。
+用讀取與執行兩條路徑列出必須保持的條件，找出需要獨立管理的資料與服務責任。
 
-<div className="scope-note">本章展示建議的 POC 架構。CMS API、身份傳遞及正式部署仍須配合公司現況。</div>
+<div className="scope-note" id="圖-1整體系統架構">這裏以報告匯出說明通用架構。要看完整的前端、知識庫和 MCP Server 如何接入既有系統，可直接對照 [Part 08 的實戰架構圖](../case-studies/hybrid-cms-agent-architecture.mdx#整體系統架構)。</div>
 
-## 圖 1　整體系統架構
+## 整體系統架構
 
-現有 CMS 已經知道誰可以編輯哪個站點，以及一頁資料要符合哪些業務規則。新增 Agent 時，沿用這些判斷。以下實線顯示請求與結果方向，資料庫的寫入路徑只有一條。
+「**如何匯出報告？**」和「**替我匯出 R7**」都從同一個前端送達 Agent Service。第一句需要適用於目前版本的手冊。第二句需要核實操作權限、確認目的地，最後拿到匯出服務的回執。
 
 ```mermaid
 flowchart TB
-  accTitle: CMS AI Agent 整體系統架構
-  accDescr: 使用者在 CMS Frontend 提交要求。Frontend 透過 REST 和 SSE 連接 AI Agent Service。服務與 LLM API 和 RAG 知識庫互動。寫入經 MCP Client 到 CMS MCP Server，再經 REST 到 CMS Backend。只有 Backend 讀寫 CMS Database，回執沿原路返回。
-  U["CMS User"] --> F["CMS Frontend"]
-  F -->|"REST API / 訊息與批准"| A["AI Agent Service"]
-  A -->|"REST 回應 / SSE 進度"| F
-  A <-->|"指示、候選資料、答案"| L["LLM API"]
-  A <-->|"受權限限制的檢索"| K["RAG Knowledge Base"]
-  K --- V["文件與向量索引"]
-  A -->|"MCP Client / MCP Protocol"| M["CMS MCP Server"]
-  M -->|"REST API / 建立草稿"| B["CMS Backend"]
-  B <-->|"交易及持久化"| D[("CMS Database")]
-  B -->|"頁面 ID、狀態或錯誤"| M
-  M -->|"Tool Result"| A
+  accTitle: 報告助手的整體系統架構
+  accDescr: 使用者透過前端把問題或指令交給 AI Agent Service。服務可向 LLM API 取得意圖建議，或向知識庫取得可讀的手冊段落。已確認的匯出工作經工具適配器交給匯出服務，由匯出服務記錄結果。前端接收引用或已核對的任務狀態。
+  U["使用者"] --> F["應用前端"]
+  F -->|"問題、指令與確認"| A["AI Agent Service"]
+  A -->|"答案、預覽與進度"| F
+  A <-->|"判斷意圖與欄位"| L["LLM API"]
+  A <-->|"可讀段落與來源"| K["RAG Knowledge Base"]
+  K --- V["操作手冊與索引"]
+  A -->|"已確認的操作"| M["Tool Adapter"]
+  M -->|"提交匯出要求"| B["報告匯出服務"]
+  B <-->|"寫入與核對"| D[("匯出紀錄")]
+  B -->|"任務 ID 或錯誤"| M
+  M -->|"工具結果"| A
 ```
 
-圖中的檢索線代表邏輯責任。採用 OpenAI File Search 時，Agent Service 在 Responses API 請求上指定准許的 Vector Store 和篩選條件，代管工具完成搜尋。若改用自行管理的檢索器，則由服務直接查詢檢索 API，再把已授權片段送入模型。
+先看 AI Agent Service 下方三條線。左邊的模型可以推斷「使用者想匯出 R7」。中間的知識庫能解釋「如何匯出」。只有右邊的業務服務能確認「R7 已匯出」。在這個例子中，**任務 ID 只證明工作已受理**，前端要等服務回報完成，才能顯示成功。
 
-## 四個核心模組的合約
+箭頭標示資料的去向。Tool Adapter 可以是本機函式、REST 適配器或 MCP Client 與 Server。圖中的每一格都是一項責任，多項責任可以由同一個程序承擔。
 
-| 模組 | 接收 | 交付 | 必須守住的邊界 |
+## 列出架構必須維持的條件
+
+| 路徑 | 權威事實 | 應維持的條件 | 依賴不可用時 |
 | --- | --- | --- | --- |
-| [CMS Frontend](../architecture/cms-frontend.mdx) | 問題、指令、附件、明確批准 | REST 請求與可操作的預覽 | 不持有模型或管理員金鑰 |
-| [AI Agent Service](../architecture/ai-agent-service.mdx) | 已驗證的請求及對話 | 檢索答案、任務狀態、MCP 呼叫 | 程式控制路由、時限及批准版本 |
-| [CMS MCP Server](../architecture/cms-mcp-server.mdx) | 已授權工具請求 | 經驗證的 API 請求和工具結果 | 只公開允許工具，拒絕任意 URL 與 SQL |
-| [CMS Backend](../architecture/cms-backend.mdx) | 受限身份、草稿欄位、操作鍵 | 真實業務結果 | 核權、驗證、交易、資料庫存取 |
+| 文件查詢 | 有權閱讀的手冊版本 | 引用可追溯，零寫入 | 說明無法查證或引導查閱原文 |
+| 產生預覽 | 資源、版本及當前權限 | 預覽固定且可取消 | 不產生有效批准 |
+| 執行任務 | 業務服務的操作紀錄 | 每項都對應獲准的資料 | 提交不明先對帳 |
+| 重連查詢 | 持久狀態與核實回執 | 只顯示有權閱讀的工作 | 無法讀取時不重送原操作 |
 
-## 沿兩條路徑追蹤
+## 從需求推導依賴
 
-兩條路徑都從同一個輸入框及 `POST /agent/messages` 進入。Agent Service 在認證後以 Intent Classification 選擇下一步。`knowledge` 走檢索，`create` 只走預覽準備，目標不明與不支援操作安全停止。可對照[圖 6 的分流圖](../workflow/unified-entry.mdx)。
+假設瀏覽器在送出確認後斷線。服務端應能從任務狀態找回使用者批准的版本和原操作鍵，向匯出服務查詢結果。如果只留下「好的，正在匯出」的對話紀錄，就無法決定可否重試。這是下一篇[參考架構](../architecture/reference-architecture.mdx#圖-10ai-agent-系統的邏輯元件)加入 State Store 和背景工作的原因。
 
-**文件查詢**　編輯問如何設定多語言。Agent Service 取出站點及版本，限定可讀文件後檢索。根據片段生成回答，將引用映射成可點的手冊位置。整段流程都無須啟用建頁工具。
+任務控制依賴的是「查可見證據」、「提交已批准操作」等具體能力。各適配器負責處理網絡、套件和版本。把依賴方向寫清楚，可以在不呼叫模型的情況下測試批准和重試，也可以在不修改 UI 的情況下更換檢索方式。
 
-**建立草稿**　編輯要求建立 About Us。模型整理候選資料，程式發現欠缺內文就停下。補齊後建立預覽，等待編輯批准。MCP Server 將單一工具請求轉為後端 API。完成時顯示 Backend 回傳的 ID。讀者可在[八方時序圖](../architecture/component-communication.mdx)跟進每一個來回。
+## 用刪除元件的思考實驗驗證
 
-## 為甚麼要有 MCP 這一層？
+若移除檢索功能，純操作路徑只要仍能查到權威規則，便應繼續準備預覽。若業務服務停機，公開手冊仍可提供說明。若身份服務無法驗證使用者，兩條受限路徑都要停用。把這些期望寫成故障測試，比直接指定幾台伺服器更能說明設計。
 
-若只有一個應用程式，一個直接調用的函式最容易除錯。此處希望工具有共通的發現方式、輸入定義與結果格式，並保留日後供其他授權 Host 使用的可能，所以在 Agent 和 CMS API 之間放置 MCP 適配層。代價是多一個版本、錯誤映射和部署邊界。先只公開一個工具能控制成本。
+小型單一問答服務可以只保留必要的三四個模組。可替換邊界也有成本，只有確實需要獨立測試、權限或變更的地方才值得增加一層。
 
-## 架構審查練習
+## 動手驗證
 
-把圖上的 Agent Service 暫時移走。原本 CMS 表單仍應能工作。再假設向量索引不可用，文件查詢應回報搜尋暫停，不能悄悄改用模型猜測。若建頁依賴的範本規則也取不到，就停止相關任務。這是界定故障影響範圍的起點。
+將模型暫時停用後，已批准並固定好的三份匯出還可以繼續嗎？
 
-## 常見錯誤與注意事項
+<details>
+<summary>查看驗收條件</summary>
 
-四個模組說明責任，不能據此推算伺服器台數。RAG 解決檢索，MCP 提供工具連接協議。模型、向量索引與 MCP Server 都沒有直接修改 CMS Database 的理由。
+若原計劃、授權、批准有效，程式可直接依清單執行，回覆使用已核實的固定格式。若工作仍需語言消歧，就停在準備階段。架構圖應能指出這兩條不同的依賴。
+
+</details>
 
 ## 本章總結
 
-Frontend 收集意圖與批准，Agent Service 控制流程，MCP Server 適配工具，CMS Backend 決定並記錄真實結果。每個邊界都應有輸入合約和失敗處理。
+架構從可交付的事實、不可違反的條件和故障行為開始。先分配責任，再決定部署方式。
 
-## 延伸閱讀
+## 先修與下一步
 
-- [通訊合約與時序圖](../architecture/component-communication.mdx)
-- [Monorepo 組織](../architecture/project-structure.mdx)
-- [部署拓撲](../architecture/deployment.mdx)
-- [MCP 官方架構](https://modelcontextprotocol.io/docs/learn/architecture)
+- 先修　03 至 06 的資料流與故障模式
+- 相關課題　[核心元件與資料邊界](../overview/core-components.mdx)、[Metrics](../observability/metrics.mdx)
+- 實戰對照　[追蹤批准後的工具呼叫及回執](../case-studies/hybrid-cms-agent-architecture.mdx#批准後的通訊時序)
+- 主線下一篇　[Reference Architecture](../architecture/reference-architecture.mdx)

@@ -1,0 +1,57 @@
+.trace {
+  margin:1.2rem 0 1.6rem;
+  padding:clamp(14px,2vw,23px);
+  border:1px solid var(--rule);
+  border-radius:14px;
+  background:var(--paper);
+  font-size:.94rem;
+  line-height:1.58;
+  overflow-wrap:anywhere;
+  container-type:inline-size;
+}
+.header,.controls,.http,.foot,.path,.path span,.scenarios,.trace button {
+  display:flex; align-items:center; gap:8px;
+}
+.header {font-weight:690;font-size:1.04rem;margin-bottom:14px}
+.header svg,.trace .extra,.path svg {color:var(--accent)}
+.header span {margin-left:auto;color:var(--muted);font-weight:530;font-size:.8rem}
+.scenarios,.http,.path,.foot {flex-wrap:wrap}
+.trace button {
+  color:var(--ink); background:var(--paper); font:inherit; font-size:.87rem; font-weight:560;
+  border:1px solid var(--rule); border-radius:8px; cursor:pointer; padding:6px 11px; min-height:37px;
+}
+.trace button:disabled {cursor:default}
+.trace button[aria-pressed="true"],.trace button:enabled:hover {
+  background:var(--wash); border-color:var(--accent); color:var(--accent);
+}
+.input {background:var(--surface);border-radius:8px;margin:16px 0 12px;padding:12px 14px;font-weight:570}
+.controls,.http,.foot {justify-content:space-between}
+.controls {margin-bottom:14px}
+.controls button {padding:8px 11px}
+.controls strong {font-variant-numeric:tabular-nums}
+.http {border-top:1px solid var(--rule);padding-top:14px;font-size:.89rem}
+.http code {background:none;border:0;font-size:.89em;padding:0;white-space:normal;word-break:normal}
+.http strong {font-size:.83rem;color:var(--muted)}
+.status {font:600 .91rem/1.6 var(--ifm-font-family-monospace);color:var(--accent);margin-top:3px}
+.path {margin:14px 0;gap:6px 9px;font-size:.85rem;line-height:1.6}
+.path b {font-weight:540;color:var(--muted)}
+.path span {font-weight:600}
+.trace p {margin:.5rem 0 .8rem}
+.trace .extra {font-size:.87rem;font-weight:600}
+.trace dl {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0}
+.trace dl div {padding:11px 4px 9px;text-align:center;background:var(--surface);border-radius:8px}
+.trace dt {font-size:.8rem;font-weight:530;color:var(--muted)}
+.trace dd {font:600 1.24rem/1.4 var(--ifm-font-family-monospace);margin:4px 0 0}
+.foot {color:var(--muted);font-size:.8rem}
+.foot button {min-height:33px;padding:4px 9px;color:var(--accent)}
+.trace .contract {margin:15px 0 0;border:0;border-top:1px solid var(--rule);border-radius:0;padding:12px 0 0}
+.trace .contract summary {padding:0;font-size:.89rem;font-weight:600;color:var(--accent);cursor:pointer}
+.contract div {font:540 .83rem/1.5 var(--ifm-font-family-monospace);margin-top:12px}
+.contract pre {line-height:1.52;font-size:.82rem;padding:12px;color:var(--ink);background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0}
+.contract small {color:var(--muted)}
+@container (max-width: 460px) {
+  .trace dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trace .scenarios button {padding:6px 9px}
+  .header span {display:none}
+  .http {gap:3px}
+}

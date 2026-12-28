@@ -1,0 +1,56 @@
+---
+title: "如何避免大批量任務耗盡共用配額？"
+sidebar_label: "Rate Limiting"
+description: "分開每段時間的請求量、Token 配額與在途數量，利用回應提示和排程策略維持公平。"
+---
+
+## 學習目標
+
+分開每段時間的請求量、Token 配額與在途數量，利用回應提示和排程策略維持公平。
+
+## 四個 Worker 仍能把服務打滿
+
+假設一個服務允許每分鐘 120 次讀取，單次讀取平均只需 100 毫秒。四個不間斷工作的 Worker 在理想情況每秒可送出約 40 次，遠高於長期平均每秒兩次。限制並行主要控制同時佔用的資源，Rate Limiting 則控制一段時間的流量。
+
+## 設計能接受短暫突發的配額
+
+以 Token Bucket 為例，一個桶最多存十個額度，每秒補回兩個，每個查詢消耗一個。這裏的額度單位是請求，和模型計費 Token 分開。
+
+```text
+起初 10 → 同時來 12 筆 → 放行 10，等待 2
+經過 0.5 秒 → 補回 1 → 放行第 11 筆
+再過 0.5 秒 → 補回 1 → 放行第 12 筆
+```
+
+該算法容許突發，用來示範平均速率。若對方嚴格限制任意滑動六十秒內最多 120 次，初始容量可能讓部分窗口超額，應選用匹配的滑動窗口或更保守的政策。多個實例需要共享額度或預先分配總量，不能各自拿完整配額。
+
+## 處理下游限流
+
+[RFC 6585](https://datatracker.ietf.org/doc/html/rfc6585) 定義 429 Too Many Requests。服務可以附上 `Retry-After`，值可能是秒數或 HTTP 日期，見 [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)。若見 `Retry-After: 3`，應按三秒處理，不能將它直接當作三毫秒。缺少提示時按自身有界退避及下游合約處理。
+
+## 同時保護互動用戶和批次
+
+將互動問答和背景匯出分開排隊，為各租戶及昂貴工具設上限與基本服務份額。對模型請求還要估算輸入和最大輸出用量，完成後以實際使用量校正。佇列過長時明確拒絕或延後，不能令工作無限積壓直至批准失效。
+
+## 動手驗證
+
+每分鐘可用六萬個模型 Token，平均一個任務使用三千個，請求配額為每分鐘一百次。每個任務只呼叫模型一次，先碰到哪個上限？
+
+<details>
+<summary>查看驗收條件</summary>
+
+平均約二十個任務就用完整體 Token 額度，早於一百次請求上限。實際要為較長輸入、輸出和重試預留空間，不能保證每分鐘穩定完成二十個。
+
+</details>
+
+## 本章總結
+
+依真正的限制單位安排准入與排程。分開控制並行、速率和模型用量，並令各租戶的等待時間可觀察。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Idempotency](../reliability/idempotency.mdx)
+- 相關課題　[Parallel Execution](../orchestration/parallel-execution.mdx)、[Retry Strategy](../reliability/retry-strategy.mdx)、[Token 與成本](../observability/token-and-cost-monitoring.mdx)
+- 主線下一篇　[Concurrency](../reliability/concurrency.mdx)

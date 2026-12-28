@@ -38,6 +38,7 @@ async function run(engine,lost) {
       await submit.click();
     };
     const check=async(tools,commits=tools)=>{
+      await expect(page.locator('#discoveries')).toHaveText(String(decisions.filter(d=>d.decision==='approve').length));
       for (const [id,total] of [['tools',tools],['requests',tools],['commits',commits]]) {
         await expect(page.locator('#'+id)).toHaveText(String(total));
       }
@@ -91,7 +92,13 @@ async function run(engine,lost) {
       await message.fill('字'.repeat(55001));
       await btn('送出訊息').click();await status('訊息太長');await check(0);
       assert.equal(app.counters().tasks,0);
-      await prepare('建一頁');await status('核對預覽');await check(0);
+      await prepare('About Us');await status('請補齊資料');await check(0);
+      await btn('補充這份草稿').click();
+      await expect(message).toHaveValue('語言 en，內容：Meet our team.');
+      await message.fill('語言 en，內容：Added in the next turn.');
+      await btn('送出訊息').click();await status('核對預覽');await check(0);
+      await expect(page.locator('#rows')).toContainText('About Us');
+      await expect(page.locator('#rows')).toContainText('Added in the next turn.');
       await btn('取消本次任務').click();await status('已取消，沒有執行');await check(0);
       await btn('繼續練習').click();await prepare('建一頁');await status('核對預覽');
       await page.reload();await status('核對預覽');await check(0);

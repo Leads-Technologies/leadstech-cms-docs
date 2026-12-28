@@ -1,0 +1,201 @@
+---
+title: "Case 1　建立會引用來源及拒答的 CMS Documentation Q&A Agent"
+sidebar_label: "Case 1 · CMS 文件問答"
+description: "從 Markdown 建立小型 Vector Database，搜尋中英文問題的證據，對照七條測試及逐字引文。"
+---
+
+import Checklist from '@site/src/components/Checklist';
+import Download from '@site/src/components/Download';
+import KnowledgeLab from '@site/src/components/KnowledgeLab';
+
+## 問題定義
+
+編輯者問「How to configure a multilingual page?」。如果助手只回答「選一種語言」便漏掉第一個先決條件。要答對，系統必須找到適用版本的手冊，確認查詢者可以閱讀，並指出證據在哪裏。
+
+本例只使用<Download path="/samples/editor-guide.md">虛構 CMS 編輯指南 v3</Download>。手冊、站點、角色、資料結構和限制全為教學設計。系統只有查詢能力，不會修改站點。
+
+## 學習目標
+
+- 實作 Document Ingestion、Parsing、Chunking、Embedding 和向量檢索，保留來源位置。
+- 區分 Semantic Search 的候選排序、可回答性和 Grounded Generation。
+- 在證據不足、來源錯置、權限被撤銷時拒答，分開檢查檢索與最終答案。
+
+## 先修要求
+
+完成 [Case 0 · Basic LLM Application](../case-studies/basic-llm-application.mdx)，掌握 [離線與線上架構](../rag/rag-architecture.mdx) 和 [Grounded Generation](../rag/grounded-generation.mdx)。可以只研讀 Knowledge Retrieval Track。本例不用 MCP。
+
+## 預期架構
+
+在[混合型助手的全貌](../case-studies/hybrid-cms-agent-architecture.mdx#整體系統架構)中，這是標示為 RAG 的唯讀路徑。本例由 CLI 直接呼叫 `prepareQA` 和 `ask`。到 Case 4，CMS Frontend 經 Bridge 將問題交給 AI Agent Service，分流器判為 `knowledge` 才會呼叫同一檢索能力。問「如何建立一頁」只會收到可查證的步驟，無需啟動 MCP Server 或讀取 CMS 的草稿資料。
+
+索引工作讀取已核准的 Markdown，將四個章節寫入記憶體內的 Vector Database。查詢服務用同一編碼空間取得候選，選段服務只可指向本輪候選。答案組裝器再比對來源 ID、段落全文和閱讀權。
+
+本例用四筆資料示範精確掃描，便於檢查每一個分數。記憶體索引不提供持久化、跨使用者隔離或大規模近似搜尋。擴展前要先訂索引版本、ACL 及刪除傳播策略。
+
+## 圖 13　文件問答的 Sequence Diagram
+
+```mermaid
+sequenceDiagram
+  accTitle: Case 1 索引手冊、檢索及附帶來源回答
+  accDescr: 索引工作拆解核准的手冊。問答服務核對存取範圍，搜尋向量並請選段器引用原文。不符時即拒答。
+  participant I as Ingestion
+  participant V as Vector Index
+  actor U as 編輯者
+  participant Q as Q&A
+  participant M as 選段器
+  I->>I: 驗版本、分段、編碼
+  I->>V: ID、位置、原文、向量
+  U->>Q: 英文問題
+  Q->>Q: 核對權限、編碼
+  Q->>V: 取可見的前兩段
+  V-->>Q: 候選及分數
+  Q->>M: 問題、段落和輸出合約
+  M-->>Q: sourceId 和 quote 或空值
+  Q->>Q: 重驗讀權和引文
+  alt 證據通過
+    Q-->>U: 原文、版本、章名和行號
+  else 不足
+    Q-->>U: 無足夠證據
+  end
+```
+
+前兩個步驟可離線完成。為方便重現，每次啟動都重建一次索引，`--evaluate` 的七條查詢共用該索引。若起初無權限，第一輪檢索前已停止，不會要求模型判斷權限。
+
+## 專案結構
+
+| <Download path="/samples/cms-ai-agent.zip">共用練習包</Download> 內的檔案 | 責任 |
+| --- | --- |
+| `fixtures/editor-guide.md` | 只有一個租戶、站點和版本的教學原文 |
+| `packages/learning/vectors.ts` | 解析標題、編碼和精確向量搜尋 |
+| `packages/learning/knowledge.ts` | 核准的段落和本機可回答範圍 |
+| `apps/cases/knowledge.ts` | 問答服務、RAG Prompt、引用驗證和評估 |
+| `tests/knowledge.test.ts` | 權限、向量、引文及離線 SDK 測試 |
+
+## 實作步驟
+
+### 建立可追溯的索引
+
+1. 讀取 UTF-8，移除開頭 BOM，統一換行。只接收 `# 編輯指南 v3`，按第二級標題分段。以標題所在的第 5、9、13、17 行作為引用起點。
+2. 檢查空白、重複標題、長度和已核准的內容。將 `guide-v3/章名`、原文及行號和向量一同保存。支援通用 Markdown 時需要語法樹處理巢狀標題及程式碼區塊。
+3. 離線採用八維可解釋的雙語特徵，依次表示頁面、語言、媒體、權限、建立、格式、上傳、站點。標題特徵乘二再加正文，之後正規化。這個小詞彙表可以把 `multilingual` 和「語言」連起來，只能處理預設語義。選修模式以真正的 Embeddings API 取代固定特徵。
+
+### 從問題查到證據
+
+以 `How to configure a multilingual page?` 為例。查詢向量是 `[2,4,0,0,0,0,0,0]`。「新增語言版本」是 `[2,12,0,0,3,0,0,0.5]`。點積為 52，餘弦值為 `52 / (√20 × √157.25) ≈ 0.9272`。「建立頁面」也提及語言，但分數只有 0.8016。
+
+排序只能指出相關程度。給模型的 RAG Prompt 限定只可選擇候選中的一段全文或回傳兩個空值。程式從候選取出原文及行號，不採信模型生成的 URL。離線替身用固定問法判斷能否完整回答，連網時由模型判斷。即使引文逐字正確，仍可能答非所問，需要標註集評估。
+
+<KnowledgeLab />
+
+選「圖片容量上限是多少？」可以命中 Media Library，但文件只列格式和步驟。取消閱讀權後觀察可讀段數和命中數同時歸零。互動區使用公開的手冊快照模擬讀權，無法保護已送至瀏覽器的機密資料。
+
+## 完整 TypeScript 程式碼
+
+先閱讀向量核心，再展開問答程式查看索引與選段器之間傳送的欄位。以下檔案和練習包共用同一份來源。問答合約只接受 1 至 250 個字元。統一入口會先要求縮短過長的問題，避免把輸入錯誤當成檢索服務故障。
+
+<details>
+<summary>展開解析、八維編碼和 Vector Database</summary>
+
+```example
+packages/learning/vectors.ts
+```
+
+</details>
+
+<details>
+<summary>展開手冊快照與可回答範圍</summary>
+
+```example
+packages/learning/knowledge.ts
+```
+
+</details>
+
+<details>
+<summary>展開完整問答服務、真實 SDK 呼叫與七條評估題</summary>
+
+```example
+apps/cases/knowledge.ts
+```
+
+</details>
+
+## 環境設定
+
+沿用 Case 0 的 `npm ci`，不需要單獨部署資料庫。離線模式完全在本機執行。選修模式在 `.env` 設 `OPENAI_API_KEY`、`OPENAI_MODEL` 和 `OPENAI_EMBEDDING_MODEL`。兩個模型分別用於選段與編碼。請只使用虛構手冊，確認資料傳輸和費用後才使用 `--live`。
+
+## 執行方式
+
+```bash
+npm run case:1 -- "How to create a page?"
+npm run case:1 -- "How to configure a multilingual page?"
+npm run case:1 -- "How to manage media assets?"
+npm run case:1 -- "How to configure user permissions?"
+npm run case:1 -- "圖片容量上限是多少？"
+npm run case:1 -- --denied "How to create a page?"
+```
+
+若選修連網，執行 `npm run case:1 -- --live "How to manage media assets?"`。程式依回傳的 `index` 排列向量，文件和問題必須用相同的 [Embedding 模型](https://developers.openai.com/api/docs/guides/embeddings)。新模型的分數不能和上述八維範例直接比較。
+
+## 測試方式
+
+```bash
+node --import tsx --test tests/knowledge.test.ts
+npm run case:1 -- --evaluate
+```
+
+第一條檢查異常維度、範圍外來源、被改動的引文、向量回傳亂序和中途撤權。第二條測四條英文正例、一條中文正例和兩條拒答。`--denied` 用於單題撤權演練，須和 `--evaluate` 分開執行。
+
+每道正例預先標註一個正確段落。`rank 1` 或 `rank 2` 表示該段在前兩名的位置，`rank 0` 表示漏檢。即使排第一，仍要核對實際引文和來源。無答案題標為 `rank N/A`，只計入拒答與整體驗收。若服務失敗，命令會回傳錯誤，不能將失敗算成合理拒答。
+
+## 預期輸出
+
+| 問題 | 正確來源或處置 |
+| --- | --- |
+| 建立頁面 | 第 5 行「建立頁面」，包含儲存草稿 |
+| 多語言設定 | 第 9 行「新增語言版本」，先確認站點已啟用目標語言 |
+| 管理媒體 | 第 13 行「Media Library」，提供搜尋、格式和替代文字 |
+| 配置權限 | 第 17 行「角色與閱讀權」，說明誰可指派角色 |
+| 容量、費用或無權閱讀 | `insufficient`，沒有可供答案使用的引文 |
+
+離線輸出 `chunks: 4`、`dimensions: 8`，末兩行應為
+
+```text
+Hit@1 5/5 Hit@2 5/5 MRR@2 1.000
+正確引用 5/5 合理拒答 2/2 QA 7/7
+```
+
+再看 `tests/knowledge.test.ts` 中刻意改壞結果的五題。三道正例的排名為 2、1、0，故 Hit@2 為 2/3，MRR@2 為 `(0.5 + 1 + 0) / 3 = 0.5`。排第一的那一題被換掉了答案，正確引用只剩 1/3。兩道無答案題中又有一題誤答，最後 QA 為 2/5。這個對照能檢查評分器是否掩蓋生成錯誤。七題全對只是一組合約測試的基線，仍要用未參與編碼設計的問題評估泛化。
+
+## 常見錯誤
+
+- **改動手冊後無法載入**　比對核准版。發新版應同步審核內容、來源 ID、向量及評估集。
+- **有命中卻拒答**　先分辨問題未支援、引用不符或文件未涵蓋，降低相似度門檻不能補充事實。
+- **沒有閱讀權仍看到候選**　檢查查詢、快取和回答前的讀權。不可先將全文送至前端或模型再隱藏引用。
+
+## 延伸練習
+
+比較「可上傳哪些圖片？」、「檔案容量上限是多少？」和「圖片容量上限是多少？」。預期第一題有答案，第二題沒有命中，第三題命中媒體段落仍要拒答。再加入媒體相關同義詞，量度正例命中和錯誤回答是否一起上升。
+
+## 完成檢查
+
+<Checklist label="實戰驗收" remember>
+
+能從答案追至原檔，並說明分數的計算方式。
+
+四條英文問題都有正確證據，七條離線題通過。
+
+權限撤銷、引文變造及缺少證據不會回傳不當答案。
+
+</Checklist>
+
+## 本章總結
+
+搜尋和作答有不同的驗收條件。此例的助手只能讀文件。下一例將加入有副作用的 Tool，必須改變權限和結果驗證方式。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 下一步
+
+- 相關課題　[Chunking](../rag/chunking.mdx)、[Semantic Search](../rag/semantic-search.mdx)、[Source Citation](../rag/source-citation.mdx)、[RAG 指標與引用驗收](../evaluation/rag-evaluation.mdx)
+- 主線下一篇　[Case 2 · 建立單一 CMS 頁面](../case-studies/cms-page-creation-agent.mdx)

@@ -7,14 +7,20 @@
     "node": ">=22.14"
   },
   "scripts": {
+    "case:0": "node --env-file-if-exists=.env --import tsx apps/cases/basic.ts",
+    "case:1": "node --env-file-if-exists=.env --import tsx apps/cases/knowledge.ts",
+    "case:2": "node --env-file-if-exists=.env --import tsx apps/cases/single.ts",
+    "case:3": "node --import tsx apps/ai-agent-service/chat.ts --bulk",
+    "case:4": "node --import tsx apps/ai-agent-service/chat.ts",
+    "trace": "node --import tsx apps/cases/trace.ts",
     "start": "node --import tsx apps/ai-agent-service/client.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "evaluate": "node --import tsx apps/ai-agent-service/evaluate.ts",
-    "evaluate:openai": "node --import tsx apps/ai-agent-service/evaluate.ts --openai",
+    "evaluate:openai": "node --env-file-if-exists=.env --import tsx apps/ai-agent-service/evaluate.ts --openai",
     "web": "node --import tsx apps/cms-frontend/serve.ts",
     "chat": "node --import tsx apps/ai-agent-service/chat.ts",
-    "chat:openai": "node --import tsx apps/ai-agent-service/chat.ts --openai"
+    "chat:openai": "node --env-file-if-exists=.env --import tsx apps/ai-agent-service/chat.ts --openai"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.6.0",

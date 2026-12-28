@@ -1,0 +1,66 @@
+---
+title: "如何準確回報批次中的部分失敗？"
+sidebar_label: "Partial Failure"
+description: "檢查逐項結果是否完整且唯一，再計算整體狀態，避免把未決、重複或缺漏的資料當作成功。"
+---
+
+## 學習目標
+
+檢查逐項結果是否完整且唯一，再計算整體狀態，避免把未決、重複或缺漏的資料當作成功。
+
+## 十個輸入收到十個回應也可能有缺漏
+
+假設排程器重送了第八項，令第八項有兩個回應，第九項卻完全沒有結果。只比較陣列長度會得到錯誤結論。先以批准清單建立預期集合，再把每個已驗證的回執或失敗狀態映射回唯一項目，最後才計算批次結果。
+
+## 檢查集合，再彙整狀態
+
+```ts
+type Outcome = 'succeeded' | 'failed' | 'unknown' | 'waiting';
+type Row = {id: string; state: Outcome};
+function summarize(expected: readonly string[], rows: readonly Row[]) {
+  const missing = new Set(expected);
+  if (!missing.size || missing.size !== expected.length) throw Error('invalid plan');
+  for (const r of rows) {
+    if (!missing.delete(r.id)) throw Error('unexpected or repeated item');
+  }
+  if (missing.size) throw Error('incomplete snapshot');
+  if (rows.some(r => r.state === 'unknown')) return 'needs_reconciliation';
+  if (rows.some(r => r.state === 'waiting')) return 'running';
+  if (rows.every(r => r.state === 'succeeded')) return 'succeeded';
+  if (rows.every(r => r.state === 'failed')) return 'failed';
+  return 'partial';
+}
+```
+
+輸入是同一任務版本的每項最新快照。等待中的項目也有明確的 `waiting`。重複事件需先在事件處理層去重，不能把事件流直接傳入此函式。遇到異常快照要重新載入或調查，不能讓上層誤報為全批失敗。
+
+## 報告保留每一類的數目
+
+| 已確認 | 明確拒絕 | 待核對 | 等待 | 建議回覆 |
+| --- | --- | --- | --- | --- |
+| 9 | 1 | 0 | 0 | 部分完成，列出可修正的項目 |
+| 9 | 0 | 1 | 0 | 九項已確認，一項正核對，不要重送 |
+| 6 | 1 | 1 | 2 | 逐類顯示，說明後兩項可否繼續 |
+
+整體狀態只描述最需要注意的問題。對外另列可見的原行、識別、原因及可採取的行動。若缺少一項就不可交付，保持交付節點為 blocked。若業務需要撤銷已完成工作，補償是另一個可能失敗且需授權的操作，不能宣稱整批已回滾。
+
+## 動手驗證
+
+預期 a、b、c，收到 a 成功、b 成功、b 成功。函式會回傳哪個批次狀態？
+
+<details>
+<summary>查看驗收條件</summary>
+
+會拋出重複項目錯誤，不能計算終局。重新讀取權威快照，找出 c 的記錄及 b 是否重播。即使三個值都是成功也無法證明三個項目完成。
+
+</details>
+
+## 本章總結
+
+先驗證結果覆蓋原定集合，再按已知、未知及未執行分類。批次成功只能來自每一個必要項目的有效證據。
+
+## 先修與下一步
+
+- 先修　[Concurrency](../reliability/concurrency.mdx)
+- 相關課題　[Task Decomposition](../orchestration/task-decomposition.mdx)、[重試與恢復](../orchestration/retry-and-recovery.mdx)、[Case 3 · MCP 與批量操作](../case-studies/cms-mcp-bulk-page-creation.mdx)
+- 主線下一篇　[State Persistence](../reliability/state-persistence.mdx)

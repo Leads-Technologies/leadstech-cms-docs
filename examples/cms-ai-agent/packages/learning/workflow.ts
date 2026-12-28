@@ -24,6 +24,11 @@ export function parseInstruction(raw:string): Row[] {
   if (!lines.length || lines.length>maxRows) throw new Error('請輸入 1 至 10 行建頁指令。');
   return lines.map(({text,line})=>{
     if (codePoints(text)>6000) throw new Error(`第 ${line} 行太長，請先縮短內容。`);
+    const english = text.match(/^(?:please\s+)?create an English (.{1,100}?) page[.]?(?:\s+Content:\s*(.*))?$/i);
+    if (english && !multiPageRequest(text.split(/Content:/i)[0]) &&
+        !/\b(?:and|then|publish|approve|update|delete|create)\b|[?]/i.test(english[1])) {
+      return {line,title:english[1].trim(),language:'en',content:english[2]?.trim() ?? ''};
+    }
     const contentLabel=/[，,]\s*內容\s*[:：]/u.exec(text);
     const head=contentLabel?text.slice(0,contentLabel.index):text;
     const content=contentLabel?text.slice(contentLabel.index+contentLabel[0].length).trim():'';
@@ -40,6 +45,11 @@ export function parseInstruction(raw:string): Row[] {
     if (!prefix.test(instruction) || !suffix.test(subject) ||
         /[？?]|不要|取消|發佈|發布|刪除|更新|批准|忽略|跳過|(?:並|再|和|及|然後)(?:新增|建立)/.test(title)) {
       throw new Error(`第 ${line} 行無法辨識。請使用教學格式「建立一個 About Us 頁面，語言 en，內容：Meet our team.」。`);
+    }
+    // An unqualified language or "new" describes the page, not its title.
+    // Require the editor to provide a title before creating a pending turn.
+    if (!langLabel && /^(?:英文版?|中文版?|新)$/u.test(title)) {
+      return {line,title:'',language:title.startsWith('英文')?'en':'',content};
     }
     return {line,title,language,content};
   });

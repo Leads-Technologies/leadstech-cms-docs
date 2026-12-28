@@ -1,130 +1,366 @@
 [
   {
-    "name": "專案導讀",
-    "en": "Introduction",
+    "name": "全局導覽",
+    "en": "Overview",
+    "stage": "Understand",
+    "goal": "追蹤一次使用者請求，辨認模型、工具、狀態與程式的責任。",
+    "prereq": "具備 HTTP、JSON、資料庫和權限基礎",
+    "outcome": "畫出系統全貌，分清回答、查證和執行。",
+    "groups": [],
     "docs": [
-      "introduction/overview",
-      "introduction/project-background",
-      "introduction/use-cases",
-      "introduction/learning-roadmap"
+      "overview/what-is-ai-agent",
+      "overview/evolution-of-ai-applications",
+      "overview/types-of-ai-agent-applications",
+      "overview/how-an-ai-agent-works",
+      "overview/core-components",
+      "overview/ai-agent-engineering-landscape",
+      "overview/learning-roadmap"
     ]
   },
   {
-    "name": "AI Agent 基礎",
-    "en": "AI Agent Fundamentals",
+    "name": "LLM 應用基礎",
+    "en": "LLM Application Fundamentals",
+    "stage": "Understand",
+    "goal": "從一輪生成開始，控制訊息角色、Context、輸出格式與參數。",
+    "prereq": "00 的系統全貌",
+    "outcome": "寫出能處理拒答、截斷和無效 JSON 的模型請求。",
+    "groups": [],
     "docs": [
-      "fundamentals/what-is-ai-agent",
-      "fundamentals/llm-and-prompt",
+      "fundamentals/what-is-llm",
+      "fundamentals/llm-api",
+      "fundamentals/messages-and-roles",
+      "fundamentals/prompt-engineering",
+      "fundamentals/context-window-and-tokens",
       "fundamentals/context-management",
-      "fundamentals/function-calling",
-      "fundamentals/structured-output",
-      "fundamentals/agent-loop"
+      "fundamentals/structured-outputs",
+      "fundamentals/model-parameters"
     ]
   },
   {
-    "name": "系統架構",
-    "en": "System Architecture",
+    "name": "Tool Calling 與 Agent 基礎",
+    "en": "Tool Calling & Agent Fundamentals",
+    "stage": "Understand",
+    "goal": "從函式合約追到執行結果，分清模型提案與程式決定。",
+    "prereq": "01 的訊息與 Structured Outputs",
+    "outcome": "用 TypeScript 完成有停止條件的工具迴圈。",
+    "groups": [
+      {
+        "name": "工具呼叫",
+        "start": 0
+      },
+      {
+        "name": "決策與控制",
+        "start": 6
+      }
+    ],
     "docs": [
-      "architecture/overview",
-      "architecture/cms-frontend",
-      "architecture/ai-agent-service",
-      "architecture/cms-mcp-server",
-      "architecture/cms-backend",
-      "architecture/component-communication",
-      "architecture/project-structure",
-      "architecture/deployment"
+      "tool-calling/what-is-tool-calling",
+      "tool-calling/function-calling",
+      "tool-calling/tool-definition",
+      "tool-calling/tool-selection",
+      "tool-calling/tool-execution-lifecycle",
+      "tool-calling/tool-result-handling",
+      "agents/agent-loop",
+      "agents/chatbot-vs-workflow-vs-agent",
+      "agents/when-to-use-agents"
     ]
   },
   {
-    "name": "技術選型",
-    "en": "Technology Stack",
-    "docs": [
-      "technology/overview",
-      "technology/typescript-vs-python-vs-java",
-      "technology/choosing-agent-framework",
-      "technology/openai-agents-sdk",
-      "technology/mcp-sdk",
-      "technology/rag-tools"
-    ]
-  },
-  {
-    "name": "RAG 知識檢索",
-    "en": "RAG Development",
+    "name": "RAG 與知識檢索",
+    "en": "RAG & Knowledge Retrieval",
+    "stage": "Understand",
+    "goal": "拆開離線索引與線上問答，逐步檢查每段證據如何影響回答。",
+    "prereq": "01 的 Context 與輸出驗證",
+    "outcome": "設計可追溯來源、證據不足時會拒答的知識服務。",
+    "groups": [
+      {
+        "name": "問題與架構",
+        "start": 0
+      },
+      {
+        "name": "離線處理與索引",
+        "start": 2
+      },
+      {
+        "name": "線上檢索與回答",
+        "start": 7
+      },
+      {
+        "name": "評估與進階方法",
+        "start": 14
+      }
+    ],
     "docs": [
       "rag/what-is-rag",
-      "rag/document-processing",
-      "rag/chunking-and-embedding",
+      "rag/rag-architecture",
+      "rag/document-ingestion",
+      "rag/document-parsing",
+      "rag/chunking",
+      "rag/embedding",
       "rag/vector-database",
-      "rag/retrieval-and-search",
-      "rag/rag-workflow",
-      "rag/rag-security"
+      "rag/semantic-search",
+      "rag/hybrid-search",
+      "rag/retrieval",
+      "rag/reranking",
+      "rag/context-assembly",
+      "rag/grounded-generation",
+      "rag/source-citation",
+      "rag/rag-evaluation",
+      "rag/advanced-rag"
     ]
   },
   {
-    "name": "MCP 工具開發",
-    "en": "MCP Development",
+    "name": "工具整合與 MCP",
+    "en": "Tool Integration & MCP",
+    "stage": "Understand",
+    "goal": "比較函式、REST 和 MCP，實作 Client 與 Server 的通訊邊界。",
+    "prereq": "02 的工具合約，無須先修 RAG",
+    "outcome": "完成工具發現、呼叫、錯誤處理與協議測試。",
+    "groups": [
+      {
+        "name": "A · 工具整合基礎",
+        "start": 0
+      },
+      {
+        "name": "B · MCP 基礎",
+        "start": 6
+      },
+      {
+        "name": "C · MCP 工程實作",
+        "start": 17
+      }
+    ],
     "docs": [
+      "tools/overview",
+      "tools/local-functions",
+      "tools/external-apis",
+      "tools/api-contracts",
+      "tools/input-validation",
+      "tools/tool-errors",
       "mcp/what-is-mcp",
+      "mcp/why-mcp",
       "mcp/mcp-architecture",
-      "mcp/mcp-client",
-      "mcp/mcp-server",
-      "mcp/mcp-tools",
-      "mcp/mcp-transport",
-      "mcp/cms-mcp-implementation"
+      "mcp/host-client-server",
+      "mcp/mcp-lifecycle",
+      "mcp/json-rpc-and-protocol",
+      "mcp/tools",
+      "mcp/resources",
+      "mcp/prompts",
+      "mcp/stdio",
+      "mcp/streamable-http",
+      "mcp/build-mcp-server",
+      "mcp/build-mcp-client",
+      "mcp/tool-schema-design",
+      "mcp/mcp-authentication",
+      "mcp/mcp-error-handling",
+      "mcp/testing-mcp",
+      "mcp/deployment"
     ]
   },
   {
-    "name": "Agent 工作流程",
-    "en": "Agent Workflow",
+    "name": "工作流程與編排",
+    "en": "Agent Workflow & Orchestration",
+    "stage": "Understand",
+    "goal": "界定自主決策和固定步驟，設計規劃、等待、恢復與並行。",
+    "prereq": "02 的 Agent Loop 和工具結果",
+    "outcome": "畫出可暫停、批准和安全恢復的多步任務。",
+    "groups": [
+      {
+        "name": "控制與規劃",
+        "start": 0
+      },
+      {
+        "name": "狀態與執行",
+        "start": 6
+      },
+      {
+        "name": "復原與進階編排",
+        "start": 12
+      }
+    ],
     "docs": [
-      "workflow/overview",
-      "workflow/intent-classification",
-      "workflow/unified-entry",
-      "workflow/task-planning",
-      "workflow/state-management",
-      "workflow/human-approval",
-      "workflow/error-handling",
-      "workflow/integration-workshop",
-      "workflow/bulk-page-creation"
+      "orchestration/overview",
+      "orchestration/agent-loop-in-depth",
+      "orchestration/workflow-vs-agent",
+      "orchestration/intent-classification",
+      "orchestration/task-planning",
+      "orchestration/task-decomposition",
+      "orchestration/state-management",
+      "orchestration/conversation-and-session",
+      "orchestration/agent-memory",
+      "orchestration/conditional-execution",
+      "orchestration/multi-step-tools",
+      "orchestration/human-in-the-loop",
+      "orchestration/retry-and-recovery",
+      "orchestration/parallel-execution",
+      "orchestration/long-running-tasks",
+      "orchestration/multi-agent-systems"
     ]
   },
   {
-    "name": "安全與測試",
-    "en": "Security & Testing",
+    "name": "可靠性、安全與評估",
+    "en": "Reliability, Security & Evaluation",
+    "stage": "Design",
+    "goal": "用授權、故障演練、測試資料集和監控驗證整條執行路徑。",
+    "prereq": "05 的狀態機及所選專題路線",
+    "outcome": "建立越權、重複寫入、品質退步與成本的驗收標準。",
+    "groups": [
+      {
+        "name": "A · Security 安全",
+        "start": 0
+      },
+      {
+        "name": "B · Reliability 可靠性",
+        "start": 9
+      },
+      {
+        "name": "C · Evaluation & Testing 評估與測試",
+        "start": 17
+      },
+      {
+        "name": "D · Observability 可觀察性",
+        "start": 24
+      }
+    ],
     "docs": [
       "security/authentication",
       "security/authorization",
-      "security/tenant-isolation",
+      "security/least-privilege",
       "security/prompt-injection",
-      "security/tool-permissions",
+      "security/indirect-prompt-injection",
+      "security/data-leakage",
+      "security/tool-security",
+      "security/tenant-isolation",
       "security/human-approval",
-      "testing/agent-testing",
-      "testing/rag-evaluation",
-      "testing/agent-evaluation",
-      "testing/tracing-and-monitoring"
+      "reliability/timeout-handling",
+      "reliability/retry-strategy",
+      "reliability/idempotency",
+      "reliability/rate-limiting",
+      "reliability/concurrency",
+      "reliability/partial-failure",
+      "reliability/state-persistence",
+      "reliability/recovery",
+      "evaluation/llm-evaluation",
+      "evaluation/rag-evaluation",
+      "evaluation/agent-evaluation",
+      "evaluation/tool-calling-evaluation",
+      "evaluation/test-dataset-design",
+      "evaluation/regression-testing",
+      "evaluation/testing-strategy",
+      "observability/logging",
+      "observability/tracing",
+      "observability/metrics",
+      "observability/token-and-cost-monitoring",
+      "observability/latency-monitoring"
     ]
   },
   {
-    "name": "開發路線圖",
-    "en": "Implementation Roadmap",
+    "name": "系統架構與設計模式",
+    "en": "System Architecture & Design Patterns",
+    "stage": "Design",
+    "goal": "將推理、檢索、工具及持久化責任對應至服務和部署邊界。",
+    "prereq": "03 至 06 的資料流與故障模式",
+    "outcome": "繪製 Reference Architecture，說明拆服務和擴容的依據。",
+    "groups": [
+      {
+        "name": "元件與依賴",
+        "start": 0
+      },
+      {
+        "name": "通訊與部署",
+        "start": 8
+      }
+    ],
     "docs": [
-      "roadmap/overall-plan",
-      "roadmap/phase-1-basic-agent",
-      "roadmap/phase-2-rag-chatbot",
-      "roadmap/phase-3-mcp-server",
-      "roadmap/phase-4-first-agent-action",
-      "roadmap/phase-5-bulk-page-creation",
-      "roadmap/phase-6-production-readiness"
+      "architecture/overview",
+      "architecture/reference-architecture",
+      "architecture/application-layer",
+      "architecture/agent-runtime",
+      "architecture/model-layer",
+      "architecture/retrieval-layer",
+      "architecture/tool-integration-layer",
+      "architecture/state-and-persistence",
+      "architecture/communication-patterns",
+      "architecture/synchronous-vs-asynchronous",
+      "architecture/modular-monolith-vs-microservices",
+      "architecture/monorepo-vs-multiple-repositories",
+      "architecture/deployment-architecture",
+      "architecture/scaling-and-fault-isolation",
+      "architecture/design-tradeoffs"
     ]
   },
   {
-    "name": "詞彙與參考",
+    "name": "實戰案例",
+    "en": "Case Studies & Hands-on",
+    "stage": "Build",
+    "goal": "先讀混合型 CMS AI Agent 架構，再從基本 LLM 應用做到統一助手。",
+    "prereq": "01 至 07、TypeScript 與 Node.js",
+    "outcome": "追蹤虛構 CMS 的問答與建頁路徑，驗證批准、回執及故障對帳。",
+    "groups": [],
+    "docs": [
+      "case-studies/hybrid-cms-agent-architecture",
+      "case-studies/basic-llm-application",
+      "case-studies/cms-documentation-qa-agent",
+      "case-studies/cms-page-creation-agent",
+      "case-studies/cms-mcp-bulk-page-creation",
+      "case-studies/unified-cms-ai-assistant"
+    ]
+  },
+  {
+    "name": "技術選型與工程決策",
+    "en": "Technology Selection",
+    "stage": "Decide",
+    "goal": "用同一組需求比較語言、Provider、Framework、儲存與部署。",
+    "prereq": "08 的案例結果和測試基線",
+    "outcome": "撰寫有成本、風險和重評條件的決策矩陣。",
+    "groups": [],
+    "docs": [
+      "technology/selection-overview",
+      "technology/programming-language-comparison",
+      "technology/llm-provider-comparison",
+      "technology/agent-framework-comparison",
+      "technology/rag-solution-comparison",
+      "technology/vector-database-comparison",
+      "technology/tool-integration-comparison",
+      "technology/workflow-engine-comparison",
+      "technology/memory-storage-comparison",
+      "technology/deployment-comparison",
+      "technology/cost-performance-tradeoffs",
+      "technology/decision-matrix"
+    ]
+  },
+  {
+    "name": "常見問題與疑難排解",
+    "en": "FAQ & Troubleshooting",
+    "stage": "Decide",
+    "goal": "由異常症狀回查正式章節，隔離模型、資料與下游故障。",
+    "prereq": "按問題查閱，建議先跑完 08",
+    "outcome": "用最小重現案例找出失效邊界並核實修正。",
+    "groups": [],
+    "docs": [
+      "faq/general-concepts",
+      "faq/rag",
+      "faq/tool-calling-and-mcp",
+      "faq/agent-workflow",
+      "faq/security",
+      "faq/performance-and-cost",
+      "faq/production-issues"
+    ]
+  },
+  {
+    "name": "詞彙與參考資料",
     "en": "Glossary & References",
+    "stage": "Decide",
+    "goal": "查閱術語、協議、官方支援和論文，建立可重複的上線檢查。",
+    "prereq": "全程可查，工程檢查需 06 至 09",
+    "outcome": "比對規格、版本和實測結果，完成上線審查。",
+    "groups": [],
     "docs": [
-      "glossary/ai-agent-terms",
-      "glossary/technical-comparison",
+      "references/glossary",
       "references/official-documentation",
-      "faq/common-questions"
+      "references/research-papers",
+      "references/learning-resources",
+      "references/engineering-checklists"
     ]
   }
 ]

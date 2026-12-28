@@ -1,17 +1,19 @@
 import {randomUUID} from 'node:crypto';
 import {Page, Receipt, samePage} from '../../packages/contracts/page.ts';
 import type {Item, Owner} from '../../packages/contracts/task.ts';
-import type {Grant} from '../cms-mcp-server/create-page.ts';
+import type {Grant} from '../../packages/integration/create-page.ts';
 
 type RecordEntry = {page:Page;receipt:ReturnType<typeof Receipt.parse>};
 type Validation = {grant:Grant; authorised:()=>boolean};
 export type Simulation = {
   loseReceiptAtLine?:number;
+  conflictAtLine?:number;
   afterCommit?:()=>void;
+  journal?:{plan(items:readonly Item[]):void;record(itemKey:string,pageId:string|null):void};
 };
 
 // The maps stand in for a policy service and a CMS with atomic transactions.
-// This lab has a single process. Nothing is retained after shutdown.
+// Only the optional CLI journal retains anonymous operation receipts.
 export function trainingBackend(simulation:Simulation={}) {
   const operations=new Map<string,RecordEntry>();
   const titles=new Set<string>();
@@ -61,8 +63,13 @@ export function trainingBackend(simulation:Simulation={}) {
       const saved=operations.get(op);
       if (saved) return samePage(saved.page,page)?json(201,saved.receipt):json(409,{error:'CONFLICT'});
       const name=JSON.stringify([grant.tenant,grant.site,page.language,page.title.normalize('NFKC').toLowerCase()]);
-      if (titles.has(name)) return json(409,{error:'CONFLICT'});
+      if (titles.has(name) || (simulation.conflictAtLine !== undefined &&
+          simulation.conflictAtLine === lineNumbers.get(token))) {
+        simulation.journal?.record(grant.itemKey,null);
+        return json(409,{error:'CONFLICT'});
+      }
       const receipt=Receipt.parse({pageId:'pg-'+(1001+operations.size),status:'draft',title:page.title,language:page.language});
+      simulation.journal?.record(grant.itemKey,receipt.pageId);
       operations.set(op,{page,receipt});
       titles.add(name);
       simulation.afterCommit?.();

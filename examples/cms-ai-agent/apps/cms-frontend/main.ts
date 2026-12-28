@@ -3,7 +3,7 @@ import type {view,Task} from '../../packages/contracts/task.ts';
 import type {Route} from '../../packages/learning/router.ts';
 
 type Snapshot=ReturnType<typeof view>;
-type Reply=Exclude<Route,{status:'ready'|'needs_input'}>|{intent:'create';status:'needs_input';message:string;issues:string[]}|Snapshot;
+type Reply=Exclude<Route,{status:'ready'|'needs_input'}>|{intent:'create';status:'needs_input';message:string;issues:string[];questionId?:string;hint?:string}|Snapshot;
 function element<T extends HTMLElement=HTMLElement>(id:string) {
   const el=document.getElementById(id);
   if (!el) throw Error('缺少介面欄位');
@@ -30,9 +30,11 @@ const prompts:Record<string,string>={
 };
 let attachment:File|undefined;
 let taskId='';
+let replyTo:string|undefined;
 let busy=false;
 
 function attach(value?:File) {
+  replyTo=undefined;
   attachment=value;
   element('remove').hidden=!value;
   element('filename').textContent=value?'已附加 '+value.name:'可附 .txt、.md 或 .xlsx，一批最多十筆。';
@@ -68,8 +70,9 @@ function displayAnswer(value:Exclude<Reply,Snapshot>) {
     value.status==='needs_input'?'請補齊資料':value.intent==='clarify'?'請澄清目標':
     value.status==='denied'?'沒有權限':'不支援此操作';
   const target=value.intent==='knowledge'?'RAG 查詢（本機手冊）':
-    value.intent==='create'&&value.status==='needs_file'?'Agent + 文件解析 + MCP':
-    value.intent==='create'||value.intent==='update'?'Agent + MCP':'停止處理';
+    value.status==='needs_file'?'等待附件，尚未解析或呼叫 MCP':
+    value.status==='needs_input'?'等待補充，尚未呼叫 MCP':
+    value.intent==='update'?'能力檢查已停止，沒有更新工具':'停止處理，沒有呼叫工具';
   announce(title,value.message,value.intent+' / '+value.status+'　·　'+target);
   if (value.status==='needs_file') {
     button(controls,'填入 '+value.expectedRows+' 筆附件指令',()=>{
@@ -83,8 +86,16 @@ function displayAnswer(value:Exclude<Reply,Snapshot>) {
     link.href='/guide';link.target='_blank';link.rel='noopener';
     link.textContent='來源　'+value.source;controls.append(link);
   }
-  if (value.status==='needs_input') for (const issue of value.issues) {
-    const li=document.createElement('li');li.textContent=issue;rows.append(li);
+  if (value.status==='needs_input') {
+    for (const issue of value.issues) {
+      const li=document.createElement('li');li.textContent=issue;rows.append(li);
+    }
+    if (value.questionId && value.hint) button(controls,'補充這份草稿',()=>{
+      replyTo=value.questionId;
+      message.value=value.hint!;
+      announce('補充缺少的欄位','請按格式填入內文。下一步會預覽整份草稿。','Agent Service');
+      message.focus();message.select();
+    });
   }
 }
 function displayTask(t:Snapshot) {
@@ -178,11 +189,12 @@ async function send(path:string,body?:FormData|object) {
         body:body instanceof FormData?body:body?JSON.stringify(body):undefined,
         signal:AbortSignal.timeout(18000),
       });
-      for(const key of ['tools','requests','commits']) {
+      for(const key of ['discoveries','tools','requests','commits']) {
         element(key).textContent=reply.headers.get('X-Lab-'+key)??'—';
       }
       if (reply.status===413) throw Error('檔案太大，請改用教學範本。');
-      if (reply.status===409) throw Error('這個版本已被處理或過期，請讀取原任務。');
+      if (reply.status===409) throw Error(next==='/agent/messages'?
+        '補充格式不符或對話已失效。請重新輸入完整指令。':'這個版本已被處理或過期，請讀取原任務。');
       if (reply.status===404) {
         taskId='';history.replaceState(null,'','/');
         throw Error('找不到本機任務，請核對工作坊是否曾重新啟動。');
@@ -224,7 +236,11 @@ element('intake').onsubmit=event=>{
     focusResult();
     return;
   }
-  if (!attachment) return void send('/agent/messages',{message:message.value});
+  if (!attachment) {
+    const continuation=replyTo;
+    replyTo=undefined;
+    return void send('/agent/messages',{message:message.value,replyTo:continuation});
+  }
   const form=new FormData();form.set('message',message.value);form.set('file',attachment);
   void send('/agent/messages',form);
 };

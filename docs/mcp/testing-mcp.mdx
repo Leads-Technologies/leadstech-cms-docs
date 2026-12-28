@@ -1,0 +1,98 @@
+---
+title: "讓同一組測試覆蓋 stdio、HTTP 與協議修訂"
+sidebar_label: "MCP 整合測試"
+description: "用可替換的 Transport 測試同一個工具，說明程序內 HTTP 測試與真實網絡測試的差距。"
+---
+
+## 學習目標
+
+用可替換的 Transport 測試同一個工具，說明程序內 HTTP 測試與真實網絡測試的差距。
+
+## 從跨邊界的斷言開始
+
+只測 Handler 看不到錯誤的註冊名稱、遺失的 Schema 或回應序列化問題。先保留[stdio 實驗](../mcp/build-mcp-client.mdx)驗證子程序，再寫一個不開網絡監聽的 HTTP 測試，讓 Client 真正產生 Fetch Request，交給 Server 的 Handler 處理。
+
+## 對照兩種回應模式
+
+在同一練習目錄存成 `lookup-http.ts`，執行 `node --import tsx lookup-http.ts`。本測試只覆蓋公開資料的成功路徑，不向外部傳送請求。
+
+```ts title="lookup-http.ts"
+import assert from 'node:assert/strict';
+import {Client, StreamableHTTPClientTransport} from '@modelcontextprotocol/client';
+import {createMcpHandler, McpServer} from '@modelcontextprotocol/server';
+import {z} from 'zod';
+
+for (const responseMode of ['json', 'sse'] as const) {
+  const handler = createMcpHandler(() => {
+    const server = new McpServer({name: 'guide', version: '1.0.0'});
+    server.registerTool('lookup_code', {
+      inputSchema: z.strictObject({code: z.string().regex(/^E[0-9]{3}$/)}),
+    }, async ({code}) => ({
+      isError: code !== 'E410',
+      content: [{type: 'text' as const, text: code === 'E410' ? '下載連結已過期' : '查無說明'}],
+    }));
+    return server;
+  }, {responseMode, legacy: 'reject'});
+  const methods: string[] = [];
+  const transport = new StreamableHTTPClientTransport(new URL('http://127.0.0.1:1/mcp'), {
+    fetch: async (input, init) => {
+      const req = new Request(input, init);
+      if (req.method === 'POST') {
+        assert.equal(req.headers.get('MCP-Protocol-Version'), '2026-07-28');
+        methods.push(req.headers.get('Mcp-Method') ?? '');
+      }
+      return handler.fetch(req);
+    },
+  });
+  const client = new Client({name: 'reader', version: '1.0.0'}, {
+    versionNegotiation: {mode: {pin: '2026-07-28'}},
+  });
+  try {
+    await client.connect(transport);
+    const list = await client.listTools();
+    assert.equal(list.tools[0]?.name, 'lookup_code');
+    const r = await client.callTool({name: 'lookup_code', arguments: {code: 'E410'}});
+    assert(!r.isError);
+    assert(r.content[0]?.type === 'text' && r.content[0].text === '下載連結已過期');
+    assert.deepEqual(methods, ['server/discover', 'tools/list', 'tools/call']);
+    console.log(responseMode, '通過');
+  } finally {
+    await client.close();
+    await handler.close();
+  }
+}
+```
+
+預期兩個模式都通過。強制使用 JSON 時，SDK 可能提醒途中通知不會送達。這個例子只需要終局結果。測試用的本機 URL 不會被真正連接，因為 Transport 的 Fetch 已注入測試函式。
+
+## 擴展成回歸矩陣
+
+| 變體 | 預期訊號 |
+| --- | --- |
+| stdio，缺少子程序 | 有限時間內失敗並清理 |
+| HTTP，批准後撤權 | 下一次呼叫被拒絕，下游次數不增加 |
+| 舊 Client 與容許舊修訂的 Server | 先看到 initialize，不套用新修訂的標頭斷言 |
+| 真實代理、TLS 及測試身份 | 檢查錯誤 Origin、過期憑證、串流延遲及中斷 |
+
+只跑程序內測試無法驗證最後一行。團隊可讓兩種 Transport 共用工具工廠和領域測試，將網絡部署問題留給獨立的預備環境驗收。
+
+## 動手驗證
+
+只檢查回應文字能發現 SDK 預設回到舊修訂嗎？
+
+<details>
+<summary>查看驗收條件</summary>
+
+不能。應同時核對實際請求方法、版本 metadata 及支援的回應類型。預設值改變而功能表面相同時，協議斷言仍能揭示差異。
+
+</details>
+
+## 本章總結
+
+把方法順序、版本與業務結果同時納入測試，並清楚記下還未經過的網絡和身份邊界。
+
+## 先修與下一步
+
+- 先修　[MCP 錯誤處理](../mcp/mcp-error-handling.mdx)
+- 相關課題　[實作 MCP Client](../mcp/build-mcp-client.mdx)、[Testing Strategy](../evaluation/testing-strategy.mdx)
+- 主線下一篇　[部署與相容性](../mcp/deployment.mdx)

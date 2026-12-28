@@ -1,0 +1,157 @@
+---
+title: "Glossary　AI Agent Engineering 中英術語速查"
+sidebar_label: "Glossary · 十類術語"
+description: "由英文、縮寫或中文定義查找常用術語，對照容易混淆的觀念並返回相應教學。"
+---
+
+import GlossaryLookup from '@site/src/components/GlossaryLookup';
+
+遇到新名詞，先看它屬於模型、資料、通訊還是應用控制。每個詞都連到會實際使用它的文章。想找錯誤訊息或故障處理，請用 [FAQ](../faq/general-concepts.mdx) 或全站搜尋。
+
+<GlossaryLookup />
+
+## LLM
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [LLM · Large Language Model](../fundamentals/what-is-llm.mdx) | 大型語言模型。依輸入估計後續 Token 的分布，可用於文字、結構或操作提案。 |
+| [Inference · 推理](../fundamentals/llm-api.mdx) | 用已訓練模型處理本次輸入。一次應用請求可以包含多次推理。 |
+| [Token · 詞元](../fundamentals/context-window-and-tokens.mdx) | 模型編碼及計量的單位，與字元和字節不一定一對一。 |
+| [Context Window · 上下文窗口](../fundamentals/context-window-and-tokens.mdx) | 指定模型及 API 可容納的 Token 範圍。送出前要為輸出和必要開銷預留空間。 |
+| [Temperature · 溫度](../fundamentals/model-parameters.mdx) | 部分模型提供的採樣控制，改變候選分布的集中程度，不能作正確性保證。 |
+| [Streaming · 串流](../fundamentals/llm-api.mdx) | 逐步交付輸出或事件。第一個片段未必代表完整回應已通過驗證。 |
+| [Hallucination · 幻覺](../rag/grounded-generation.mdx) | 模型產生看似合理但無依據或錯誤的內容。要用可信資料核實。 |
+
+## Prompt Engineering
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [Prompt · 提示](../fundamentals/prompt-engineering.mdx) | 本次提供的任務描述、限制、問題和示例。 |
+| [Message Role · 訊息角色](../fundamentals/messages-and-roles.mdx) | 標記訊息來源及用途，例如 user、assistant。不同 API 支援的角色不盡相同。 |
+| [Instruction Hierarchy · 指令優先次序](../fundamentals/messages-and-roles.mdx) | 用來處理相衝要求的指示層次。不能代替服務端授權。 |
+| [Few-shot Prompting · 少量示例](../fundamentals/prompt-engineering.mdx) | 在請求中給出少量輸入輸出對，說明期望行為及例外。 |
+| [Context Management · 上下文管理](../fundamentals/context-management.mdx) | 選擇本輪可見的指令、問題、歷史、證據及工具觀察，控制範圍及長度。 |
+| [Structured Outputs · 結構化輸出](../fundamentals/structured-outputs.mdx) | 依指定格式或支援的 Schema 限制輸出，語義和權限仍由應用核對。 |
+| [JSON Schema · 資料合約](../fundamentals/structured-outputs.mdx) | 描述 JSON 的型別、必填欄位、允許值等條件。使用前要核實方言和支援子集。 |
+
+## RAG
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [RAG · Retrieval-Augmented Generation](../rag/what-is-rag.mdx) | 檢索增強生成。在回答前取得外部證據，使回答可針對特定資料版本。 |
+| [Ingestion · 文件攝取](../rag/document-ingestion.mdx) | 匯入來源並記錄身份、版本、來源位置及可見範圍的過程。 |
+| [Parsing · 解析](../rag/document-parsing.mdx) | 從檔案擷取段落、表格和結構，保留原始定位資料。 |
+| [Chunking · 切塊](../rag/chunking.mdx) | 把原文分成可獨立搜尋又保留足夠上下文的片段。 |
+| [Retrieval · 召回候選](../rag/retrieval.mdx) | 在可見範圍內搜尋值得後續處理的資料。 |
+| [Reranking · 重排](../rag/reranking.mdx) | 對少量候選重新估算題目關聯度。第一輪已漏掉的片段不會自行出現。 |
+| [Context Assembly · 上下文組裝](../rag/context-assembly.mdx) | 將去重、排序和裁剪後的可用證據連同來源標記交給模型。 |
+| [Grounded Generation · 有據生成](../rag/grounded-generation.mdx) | 要求答案的可核實主張受指定證據支持，缺少依據時應保留未知。 |
+| [Source Citation · 來源引用](../rag/source-citation.mdx) | 把特定主張對應至可核對的版本、位置及片段。 |
+| [GraphRAG · 圖譜檢索](../rag/advanced-rag.mdx) | 以實體關係或群組摘要輔助檢索與整體問題，需要額外建圖和更新。 |
+| [Agentic RAG · 動態檢索](../rag/advanced-rag.mdx) | 由受控的 Agent 決定是否改寫、追加查詢或停止，需要總預算。 |
+
+## Embedding 與 Vector Search
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [Embedding · 向量表示](../rag/embedding.mdx) | 用數值座標表示資料，在相容的編碼空間內比較相似程度。 |
+| [Vector Database · 向量資料庫](../rag/vector-database.mdx) | 保存向量及關聯資料並提供相似查找的系統。只負責 RAG 的部分工作。 |
+| [Semantic Search · 語義搜尋](../rag/semantic-search.mdx) | 依語義相關性尋找資料，適合語意相近但用字不同的查詢。 |
+| [Cosine Similarity · 餘弦相似度](../rag/semantic-search.mdx) | 非零向量點積除以兩個長度的乘積，量度方向的一致程度。 |
+| [ANN · Approximate Nearest Neighbor](../rag/vector-database.mdx) | 近似最近鄰搜尋。以部分召回損失換取搜尋速度，需對照精確搜尋。 |
+| [HNSW · 分層近鄰圖](../technology/vector-database-comparison.mdx) | 以多層鄰接關係導引近似搜尋的索引方法，建置及保存在記憶體中都有成本。 |
+| [Hybrid Search · 混合搜尋](../rag/hybrid-search.mdx) | 結合詞法及語義搜尋，融合分數或名次。 |
+| [Metadata Filtering · 屬性篩選](../rag/retrieval.mdx) | 用租戶、群組、版本等可信條件限制候選。資料範圍須由授權政策決定。 |
+
+## Tool Calling
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [Tool Calling · 工具呼叫](../tool-calling/what-is-tool-calling.mdx) | 應用讓模型提出使用外部能力的結構化請求，再由指定執行者處理。 |
+| [Function Calling · 函式呼叫](../tool-calling/function-calling.mdx) | 以具名函式和參數表達工具提案。實際執行可在本機或遠端。 |
+| [Tool Definition · 工具定義](../tool-calling/tool-definition.mdx) | 陳述工具名稱、用途、限制和參數合約的描述。 |
+| [Tool Selection · 工具選擇](../tool-calling/tool-selection.mdx) | 在當前允許的清單中選擇適當能力，可能不需要任何工具。 |
+| [Call ID · 呼叫識別碼](../tool-calling/tool-execution-lifecycle.mdx) | 將提案與對應觀察配對的識別碼。業務去重另用操作鍵。 |
+| [Tool Result · 工具結果](../tool-calling/tool-result-handling.mdx) | 交回的資料或錯誤。只有通過業務驗證的回執才可作為成功證據。 |
+| [Error Contract · 錯誤合約](../tools/tool-errors.mdx) | 約定錯誤代碼、是否已送出、能否重試及可公開的資訊。 |
+
+## MCP
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [MCP · Model Context Protocol](../mcp/what-is-mcp.mdx) | 讓 AI 應用與外部能力提供方交換訊息的協議。Agent 或 RAG 都能獨立於 MCP 運作。 |
+| [MCP Host · 主應用](../mcp/host-client-server.mdx) | 管理連線、模型上下文、使用者互動及應用政策。 |
+| [MCP Client · 用戶端](../mcp/build-mcp-client.mdx) | 代表 Host 與一個 Server 通訊，處理協議、能力及結果。 |
+| [MCP Server · 服務端](../mcp/build-mcp-server.mdx) | 透過協議公開已實作的能力並執行自身的存取限制。 |
+| [JSON-RPC · 遠端程序呼叫](../mcp/json-rpc-and-protocol.mdx) | 定義請求、結果、錯誤及通知訊息格式。傳輸與業務權限另行處理。 |
+| [Tools · 工具](../mcp/tools.mdx) | 可列舉及調用的操作，有明確的輸入合約和回覆。 |
+| [Resources · 資源](../mcp/resources.mdx) | 可藉資源識別碼取得的內容，由應用控制要讀取和放入 Context 的資料。 |
+| [Prompts · 提示範本](../mcp/prompts.mdx) | 可由 Server 提供的重用互動範本，不能提升使用者權限。 |
+| [stdio · 標準輸入輸出](../mcp/stdio.mdx) | 本機程序以 stdin 和 stdout 交換協議資料，診斷輸出要分流。 |
+| [Streamable HTTP](../mcp/streamable-http.mdx) | 以 HTTP 傳遞 MCP 訊息的方式，須按協議修訂處理標頭及回覆模式。 |
+
+## Agent Workflow
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [AI Agent · 智能代理](../overview/what-is-ai-agent.mdx) | 在已授權範圍內按目標、目前狀態和觀察，決定下一個行動的系統。 |
+| [Agent Loop · 執行迴圈](../agents/agent-loop.mdx) | 反覆取得提案、驗證、執行和觀察，直到達到成功或停止條件。 |
+| [Deterministic Workflow · 確定性工作流](../orchestration/workflow-vs-agent.mdx) | 狀態轉移由明確的程式規則控制。節點可以取用不確定的外部資料。 |
+| [Orchestration · 流程協調](../orchestration/overview.mdx) | 管理執行順序、分支、錯誤、期限與狀態交接。 |
+| [Intent Classification · 意圖分類](../orchestration/intent-classification.mdx) | 辨別使用者想取得的結果。辨認操作不等於可執行該操作。 |
+| [Planning · 任務規劃](../orchestration/task-planning.mdx) | 擬定步驟、依賴、資源上限及成功定義。 |
+| [State · 任務狀態](../orchestration/state-management.mdx) | 完成和恢復任務所需的權威欄位，例如版本、階段和結果。 |
+| [Session · 會話](../orchestration/conversation-and-session.mdx) | 多輪訊息的識別和隔離範圍，可能包含多個獨立任務。 |
+| [Memory · 記憶](../orchestration/agent-memory.mdx) | 跨回合保留並按需要取回的資訊，須有來源、有效期和更正方式。 |
+| [HITL · Human-in-the-loop](../orchestration/human-in-the-loop.mdx) | 人類在明確節點核對、批准、拒絕或更正，系統保留該次決定的範圍。 |
+| [Handoff · 任務交接](../orchestration/multi-agent-systems.mdx) | 將控制交給另一個處理者，必須明定輸入、權限、責任和停止條件。 |
+
+## Security
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [Authentication · 身份驗證](../security/authentication.mdx) | 確定目前是誰在請求及憑證是否有效。 |
+| [Authorization · 授權](../security/authorization.mdx) | 判斷該身份能否對指定範圍的資料執行本次操作。 |
+| [Least Privilege · 最小權限](../security/least-privilege.mdx) | 只給完成任務所需的操作、資料範圍和有效時間。 |
+| [Prompt Injection · 指令注入](../security/prompt-injection.mdx) | 未受信任的輸入試圖影響應用原定行為，須將能力限制放在模型外。 |
+| [Indirect Prompt Injection · 間接指令注入](../security/indirect-prompt-injection.mdx) | 影響來自文件、工具結果等間接資料來源。 |
+| [Guardrails · 行為限制](../security/tool-security.mdx) | 對輸入、輸出或工具提案的檢查及約束，不會自動提供業務授權。 |
+| [Tenant Isolation · 租戶隔離](../security/tenant-isolation.mdx) | 在資料、快取、記憶、背景工作和回覆等各層防止跨租戶存取。 |
+| [Audit Log · 稽核紀錄](../observability/logging.mdx) | 供核實行為、授權及責任的受控紀錄，與一般偵錯輸出用途不同。 |
+
+## Evaluation
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [Evaluation Dataset · 評估資料集](../evaluation/test-dataset-design.mdx) | 包含案例、預期行為、判定依據、分組及版本的測試集合。 |
+| [Hit@k · 前 k 名命中率](../rag/rag-evaluation.mdx) | 有相關結果的問題中，前 k 名至少命中一項的問題比例。 |
+| [Recall@k · 前 k 名召回率](../rag/rag-evaluation.mdx) | 對一題來說，前 k 名覆蓋的相關項數除以全部已知相關項數。需說明如何彙總。 |
+| [MRR · Mean Reciprocal Rank](../rag/rag-evaluation.mdx) | 各題第一個相關項目的排名倒數之平均，未命中題按所定窗口計零。 |
+| [Faithfulness · 忠實度](../evaluation/rag-evaluation.mdx) | 答案內可檢查的主張是否受指定證據支持。仍需另查證據本身是否正確。 |
+| [Abstention · 拒答](../evaluation/llm-evaluation.mdx) | 資訊不足時避免作出無根據判斷。應同時測試錯誤拒答和應拒未拒。 |
+| [Task Success · 任務成功](../evaluation/agent-evaluation.mdx) | 使用者的目標和必要條件均已達成，包含真實狀態或可信回執。 |
+| [Regression Testing · 回歸測試](../evaluation/regression-testing.mdx) | 固定基線及反例，找出改動前後的退步及新增風險。 |
+
+## Infrastructure
+
+| 詞彙 | 工程定義與界線 |
+| --- | --- |
+| [Agent Runtime · 執行環境](../architecture/agent-runtime.mdx) | 協調模型回合、工具、狀態與預算的執行層。 |
+| [Modular Monolith · 模組化單體](../architecture/modular-monolith-vs-microservices.mdx) | 具明確模組及依賴邊界、以同一部署單位交付的應用。 |
+| [Microservices · 微服務](../architecture/modular-monolith-vs-microservices.mdx) | 可獨立部署、透過明確服務合約協作的系統單位，同時引入網絡故障面。 |
+| [Idempotency Key · 冪等鍵](../reliability/idempotency.mdx) | 在指定範圍內辨認同一次業務操作，配合原子記錄避免重複副作用。 |
+| [Checkpoint · 檢查點](../reliability/state-persistence.mdx) | 保存足以恢復控制流程的一致狀態，外部提交仍要查回執。 |
+| [Queue · 工作佇列](../orchestration/long-running-tasks.mdx) | 在受理與執行之間暫存可分派工作，消費者要考慮重複交付。 |
+| [Rate Limit · 速率限制](../reliability/rate-limiting.mdx) | 限制時間窗口內的請求或用量，和同時在途工作的數量不同。 |
+| [Tracing · 分散式追蹤](../observability/tracing.mdx) | 將同一請求的多個執行區段關聯，找出等待時間及失敗位置。 |
+| [p95 · 第 95 百分位](../observability/latency-monitoring.mdx) | 依指定樣本和計算方法，約 95% 觀察值不高於此值。 |
+| [SLO · Service Level Objective](../observability/metrics.mdx) | 以明確時間窗和分母定義的服務品質目標，用於判定是否需要干預。 |
+
+## 本章總結
+
+開發時常見的三組混淆是 Context 與長期 Memory、Call ID 與冪等鍵、檢索命中與可信回答。遇到具體協議欄位或 SDK 行為，還要查核所使用的版本。
+
+## 先修與下一步
+
+- 先修　全程可查，工程檢查需 06 至 09
+- 主線下一篇　[官方文件與版本](../references/official-documentation.mdx)

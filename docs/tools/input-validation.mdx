@@ -1,0 +1,70 @@
+---
+title: "分層驗證模型參數、業務條件與執行範圍"
+sidebar_label: "Input Validation"
+description: "辨認格式合法但不能執行的要求，建立拒絕額外欄位、控制數量並核實範圍的輸入邊界。"
+---
+
+## 學習目標
+
+辨認格式合法但不能執行的要求，建立拒絕額外欄位、控制數量並核實範圍的輸入邊界。
+
+## 型別在哪一刻才可信
+
+網絡正文和模型輸出的 JSON 都是執行期資料。TypeScript 的型別斷言不會檢查字串長度、重複項目或當前可見性。若工具接受一批代碼，問題還包括使用者能否查看整批，以及一個請求最多會放大成多少次下游查詢。
+
+## 從原始資料收窄到可執行命令
+
+先在入口限制正文大小，再解碼及驗證。以下例子允許一至五個不重複的代碼，採用全批符合才執行的政策。`allowed` 由後端按當前身份載入。
+
+```ts
+import {z} from 'zod';
+const Batch = z.strictObject({
+  codes: z.array(z.string().trim().regex(/^E[0-9]{3}$/)).min(1).max(5),
+});
+type Batch = z.infer<typeof Batch>;
+
+function prepare(raw: unknown, allowed: ReadonlySet<string>) {
+  const result = Batch.safeParse(raw);
+  if (!result.success) return {ok: false, reason: 'format'} as const;
+  const batch: Batch = result.data;
+  if (new Set(batch.codes).size !== batch.codes.length) {
+    return {ok: false, reason: 'duplicate'} as const;
+  }
+  if (batch.codes.some(code => !allowed.has(code))) {
+    return {ok: false, reason: 'unavailable'} as const;
+  }
+  return {ok: true, batch} as const;
+}
+console.log(prepare({codes: ['E410', ' E410 ']}, new Set(['E410'])));
+```
+
+預期是 `duplicate`。先按合約裁剪首尾空白，再判斷是否重複。若順序倒轉，兩個字串會通過第一次檢查，錯誤地觸發兩次工作。
+
+## 驗證失敗時讓誰修正
+
+- 多傳 `admin` 或 `tenant` 欄位時整份拒絕。默默移除會讓呼叫者以為已套用某個範圍。
+- 格式錯誤可以向使用者展示一個合法例子。權限錯誤則避免回傳受限的代碼及名稱。
+- 金額、資源名稱等有業務含義的值，先明確約定正規化方式。不要自行補小數、改大小寫或捨棄不支援的字元。
+
+全批拒絕便於維持一致性，代價是其中一項失效便要重做。如允許部分成功，需逐項檢查並回傳可安全展示的結果。預覽與執行分開時，寫入前要重新核實會變動的條件。
+
+## 動手驗證
+
+批次含五項合法代碼，第六項無權讀取。應回傳甚麼，應有多少次下游呼叫？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先在數量上限拒絕，回傳 format，零次下游呼叫。即使攻擊者修改最後一項，也不會由回應推斷它的可見性。
+
+</details>
+
+## 本章總結
+
+輸入驗證將未知資料收窄到可以理解的命令，後續業務及授權檢查再決定這個命令能否在當前範圍執行。
+
+## 先修與下一步
+
+- 先修　[API Contracts 與版本](../tools/api-contracts.mdx)
+- 相關課題　[Authorization](../security/authorization.mdx)、[Tool Security](../security/tool-security.mdx)
+- 主線下一篇　[Tool Errors](../tools/tool-errors.mdx)

@@ -1,5 +1,8 @@
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
+import {z} from 'zod';
+import {Page} from '../../packages/contracts/page.ts';
 import {Client} from '@modelcontextprotocol/client';
 import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import {ToolResult, finish, type Item, type Outcome, type Task} from '../../packages/contracts/task.ts';
@@ -40,7 +43,12 @@ export async function execute(task:Task, origin:string, backend:ReturnType<typeo
     await client.connect(transport);
     if (client.getProtocolEra()!=='modern') throw Error('協議版本不符');
     const {tools,nextCursor}=await client.listTools();
-    if (nextCursor || tools.length!==1 || tools[0].name!=='create_page') throw Error('工具清單不符');
+    // A pinned client and server share one versioned contract in this lab.
+    if (nextCursor || tools.length!==1 || tools[0].name!=='create_page' ||
+        !isDeepStrictEqual(tools[0].inputSchema,z.toJSONSchema(Page,{io:'input'}))) {
+      throw Error('工具清單或合約不符');
+    }
+    audit('tools_discovered');
     for (const item of task.items) {
       if (!authorised()) break;
       const release=backend.activate(scope,task.owner,item,task.expiresAt,authorised);

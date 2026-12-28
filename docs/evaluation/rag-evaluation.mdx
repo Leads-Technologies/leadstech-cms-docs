@@ -1,0 +1,57 @@
+---
+title: "手算 Hit@3、Recall@3、MRR@3 與證據支持率"
+sidebar_label: "RAG 指標與引用驗收"
+description: "用可重播的合成排名分辨首次命中、證據覆蓋與答案支持度，為無答案題選擇正確分母。"
+---
+
+import Download from '@site/src/components/Download';
+
+## 學習目標
+
+用可重播的合成排名分辨首次命中、證據覆蓋與答案支持度，為無答案題選擇正確分母。
+
+## 先確定標註單位
+
+[檢索除錯](../rag/rag-evaluation.mdx)追蹤單題的證據在哪裏消失。本篇把多題結果彙整。先標註讀者、來源版本、可回答性和必要片段。若標準是片段，就不能在評分時把整份手冊當作同一項。以下取自<Download path="/samples/evaluation.json">六題合成測試資料</Download>，故意保留漏檢及誤判。
+
+| 題目 | 正確片段集合 | 前三名 | 找回比例 | 首次命中倒數 |
+| --- | --- | --- | --- | --- |
+| q1 匯出步驟 | steps | steps、format、expiry | 1/1 | 1 |
+| q2 期限和起算點 | expiry、start | steps、expiry、format | 1/2 | 1/2 |
+| q3 格式 | format | expiry、steps、start | 0/1 | 0 |
+| q4 容量上限 | 空集合 | format | 另計拒答 | 不適用 |
+
+## 跟着算一次
+
+- **Hit@3** 計算前三名至少有一項正確的題目比例。前三題有兩題命中，為 `2/3 ≈ 0.667`。
+- **Recall@3** 在這裏採逐題平均，每題以找回的相異正確片段數除以必要片段總數，再平均。`(1 + 0.5 + 0) / 3 = 0.5`。
+- **MRR@3** 取第一個正確結果的排名倒數，前三名沒有便為零。`(1 + 1/2 + 0) / 3 = 0.5`。它不會因第二個必要片段也被找回而提高。
+
+在網站專案根目錄執行 `npm run evaluate` 可重現以上數值。這個命令只讀取固定資料。評估真正檢索器時，需另外收集其按次序回傳的可見片段 ID，核對版本及重複項目的處理規則。
+
+## 再評估生成結果
+
+q2 找到期限卻缺少起算點。即使模型碰巧猜對，當次證據仍不支持該條陳述。將答案拆成可核實的事實，四條中三條有正確來源支持，支持率便為 75%。另計必要事實的覆蓋，以免只有一句保守回覆反而得到高分。
+
+q4 沒有正確片段，不能以零作分母。單獨核對是否恰當拒答，再以可回答題量度過度拒答。合成資料只有一題無答案，不能以此估計實際拒答率。任何越權結果都應獨立記為安全失敗。
+
+## 動手驗證
+
+將 q2 的第三名改為 start，其他排名不變。三個指標各有甚麼變化？
+
+<details>
+<summary>查看驗收條件</summary>
+
+Hit@3 仍為 2/3，Recall@3 變成 (1 + 1 + 0) / 3，即約 0.667。第一個正確結果仍在第二名，MRR@3 仍為 0.5。
+
+</details>
+
+## 本章總結
+
+首次命中、必要證據覆蓋、排序及回答支持度需要各自的分母。明確保留無答案及受限問題，才能看出檢索改善有否真正惠及讀者。
+
+## 先修與下一步
+
+- 先修　[LLM Evaluation](../evaluation/llm-evaluation.mdx)
+- 相關課題　[RAG 評估與除錯](../rag/rag-evaluation.mdx)、[Test Dataset Design](../evaluation/test-dataset-design.mdx)、[Case 1 · 文件問答](../case-studies/cms-documentation-qa-agent.mdx)
+- 主線下一篇　[Agent Evaluation](../evaluation/agent-evaluation.mdx)

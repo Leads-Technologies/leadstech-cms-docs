@@ -1,70 +1,62 @@
 ---
-title: "Tenant Isolation 要覆蓋哪些資料？"
+title: "讓租戶隔離延伸到向量、快取和背景工作"
 sidebar_label: "Tenant Isolation"
-description: "追蹤租戶邊界如何由入口延續至工作佇列、文件、快取、SSE 和回執，並寫出跨租戶回歸測試。"
+description: "追蹤一個租戶識別從登入到交付的傳遞方式，建立能找出跨租戶誤用的成對測試。"
 ---
 
 ## 學習目標
 
-追蹤租戶邊界如何由入口延續至工作佇列、文件、快取、SSE 和回執，並寫出跨租戶回歸測試。
+追蹤一個租戶識別從登入到交付的傳遞方式，建立能找出跨租戶誤用的成對測試。
 
-<div className="scope-note">文中的 CMS 資料、介面與限制皆為教學示例，實際規格由公司確認。</div>
+## 兩個租戶都有 R7
 
-## 兩個租戶都有一頁 About Us
+A 和 B 可以各自擁有代號 R7 的報告。同一句「上次匯出完成了嗎？」在兩邊應得到不同結果。即使資料庫查詢正確，若快取只使用問題文字、狀態事件只使用任務 ID，後來的請求仍可能拿到先前租戶的結果。
 
-如果租戶 A 和 B 都有相同標題、版本及提問，快取若只用問題文字作鍵，B 的編輯可能拿到 A 的引用。類似問題也會出現在任務查詢、上傳檔案和瀏覽器返回歷史。
+## 把已核實的範圍帶到每個邊界
 
-租戶隔離的核心是讓每次存取都帶有可信的範圍。ID 再難猜也不能代表有權讀取。
+登入後由伺服器根據成員關係確認目前租戶。瀏覽器傳來的選項只表示希望切換的範圍。每一層都要能在範圍缺失時拒絕操作。
 
-## 建立一張資料路徑表
-
-| 資料 | 建議的隔離條件 | 必須再檢查的時機 |
+| 邊界 | 隔離方法 | 測試的失效情境 |
 | --- | --- | --- |
-| Conversation / Task | tenant、site、owner 或明確共享權限 | 每次查詢、修改及恢復 |
-| 暫存 Excel | 租戶專屬物件路徑、短期存取權、上傳者 | 解析前、下載及刪除時 |
-| RAG 候選及摘要 | 授權索引、ACL 版本、語言及文件版本 | 檢索、生成與再次追問前 |
-| 佇列和去重紀錄 | tenant、site、operation、item key | 消費者接手和重試時 |
-| SSE 和結果頁 | 經授權的 Task 訂閱及快照 | 建連、重連、權限變動時 |
-| Trace 與報表 | 受限讀取、遮罩及保留期限 | 查詢、匯出和支援人員存取時 |
+| 資料庫 | 以受信租戶及資源 ID 查詢，另檢查讀取關係 | 不同租戶使用相同本地 ID |
+| 向量搜尋 | 按租戶分區或在搜尋前套用權限過濾 | 另一租戶的片段更相似 |
+| 快取與對話 | 鍵包含租戶、權限範圍和資料版本 | 切換帳戶後命中舊摘要 |
+| 佇列及 Worker | 依受控任務識別載入原範圍並重驗 | 訊息缺租戶或權限已變 |
+| 事件、暫存檔及下載 | 訂閱及讀檔都驗證歸屬 | 舊連結在另一帳戶開啟 |
 
-## 一個查詢模式
+## 一條安全查詢需要兩種限制
 
-```ts
-type Viewer = {tenantId:string; siteId:string; userId:string};
-type Criteria = {tenant:string; site:string; owner:string; taskId:string};
-type Repository<T> = {findOne:(where:Criteria)=>Promise<T|null>};
+以下為教學資料表和參數化 SQL。`$1` 是服務已確認的租戶，`$2` 是請求的報告編號，`$3` 是當前主體。參數化可分開指令與值，資料可見範圍由條件和服務政策決定。
 
-// principal 已通過身份、站點和讀取權檢查。ORM 必須套用所有條件。
-async function readTask<T>(repository:Repository<T>, principal:Viewer, requestedId:string) {
-  if (![principal.tenantId,principal.siteId,principal.userId,requestedId]
-    .every(value=>typeof value==='string' && value.trim())) return null;
-  return repository.findOne({
-    tenant:principal.tenantId,
-    site:principal.siteId,
-    owner:principal.userId,
-    taskId:requestedId,
-  });
-}
+```sql
+SELECT r.id, r.state
+FROM reports AS r
+JOIN report_readers AS p
+  ON p.tenant = r.tenant AND p.report_id = r.id
+WHERE r.tenant = $1 AND r.id = $2 AND p.subject = $3;
 ```
 
-找不到合法紀錄時，對外層返回 `null`，由路由統一處理。若認證資料缺漏應在到達 Repository 前就停止。若 ORM 預設忽略 undefined 條件，尤其要測試這種情況。
+只在 `reports` 上限制租戶仍可能因另一張表的 R7 而錯誤授權。共享儲存降低成本，但需要全面的範圍檢查。更嚴格的隔離可採分區、獨立索引或資料庫，代價是維護、更新和跨租戶統計更複雜。詳見 [OWASP Multi Tenant Security](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html)。
 
-如需主管代審，要以明確共用政策擴大可見範圍，不能省略 tenant 條件。對不存在和不可見的資源採用公司一致的安全回應，避免洩漏其他租戶的存在。
+## 動手驗證
 
-## 驗收切換站點和背景工作
+A 的 R7 已完成，B 的 R7 還在等候。依次查 A、B、A，並在第二次查詢前預熱 A 的快取。驗收哪些地方？
 
-先以 A 身份建立待批准任務，記錄其 ID。轉換到 B 身份後，嘗試開啟同一筆快照、事件串流、檔案及批准入口。所有路徑應拒絕存取。接着模擬舊工作節點重新投遞，確認服務按原任務的權威範圍核對，缺少範圍時停止。
+<details>
+<summary>查看驗收條件</summary>
 
-## 常見錯誤與注意事項
+回覆應依次是已完成、等候、已完成。還要檢查 B 的候選文件、模型請求、背景任務及事件串流均沒有 A 的資料。只看頁面文字可能漏掉中途外洩。
 
-不要以全域變數維持「目前租戶」。同一程序可同時處理多個請求。只按租戶分區也未處理租戶內的角色差異，仍須做物件級授權。
+</details>
 
 ## 本章總結
 
-逐一追蹤每份資料從哪個身份進來、可以流向哪裏、何時失效。同步和背景處理應接受同等嚴格的租戶隔離測試。
+Tenant Isolation 必須沿整條資料流維持。用相同識別和不同內容的測試資料，才能看出誤用全域狀態的問題。
 
-## 延伸閱讀
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
 
-- [OWASP 多租戶安全](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html)
-- [RAG 撤權測試](../rag/rag-security.mdx)
-- [測試分層](../testing/agent-testing.mdx)
+## 先修與下一步
+
+- 先修　[Tool Security](../security/tool-security.mdx)
+- 相關課題　[Retrieval 與 Filtering](../rag/retrieval.mdx)、[Conversation 與 Session](../orchestration/conversation-and-session.mdx)、[State 與 Persistence](../architecture/state-and-persistence.mdx)
+- 主線下一篇　[批准與防重播](../security/human-approval.mdx)

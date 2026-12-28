@@ -1,8 +1,8 @@
 import {McpServer} from '@modelcontextprotocol/server';
 import {serveStdio} from '@modelcontextprotocol/server/stdio';
 import {Page} from '../../packages/contracts/page.ts';
-import {createPage} from './create-page.ts';
-import {demoGrant, startDemoCms} from './demo-cms.ts';
+import {createPage} from '../../packages/integration/create-page.ts';
+import {demoGrant, startDemoCms} from '../cms-backend/demo-cms.ts';
 
 // A CLI flag only controls the fictional lab. Production uses a verified
 // principal, a versioned approval record and a CMS-scoped credential.

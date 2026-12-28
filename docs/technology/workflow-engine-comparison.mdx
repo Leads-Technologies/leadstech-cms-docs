@@ -1,0 +1,65 @@
+---
+title: "自訂狀態機、Agent Graph 與 Durable Workflow Engine"
+sidebar_label: "Workflow Engine 比較"
+description: "以跨日批准、程序失效和重播行為比較工作流執行方式，判斷何時要採用獨立的持久化引擎。"
+---
+
+## 學習目標
+
+以跨日批准、程序失效和重播行為比較工作流執行方式，判斷何時要採用獨立的持久化引擎。
+
+## 讓每個候選面對同一場故障
+
+報告重建需要兩個步驟。第一天等候主管批准，第二天呼叫外部服務。服務已成功，但 Worker 在寫回結果之前停止。新版本的應用此時剛好上線。要知道工作是否能完成，必須同時回答誰喚醒它、從哪裏繼續、哪段程式會重跑和如何認出已提交的工作。
+
+| 方案 | 恢復單位 | 團隊必須補足 | 何時適合 |
+| --- | --- | --- | --- |
+| Custom State Machine | 資料庫中的狀態、版本和操作列 | 原子領取、排程、租約、逾時、重試與遷移 | 既有後端已管理批准，流程狀態少且清晰 |
+| Agent Framework Workflow | 節點、Thread 或 Run State，依框架而異 | 持久化後端、語義相容、業務授權、重入行為 | 模型判斷和固定節點交錯，需觀察中斷和分支 |
+| Durable Workflow Engine | 持久歷史、計時器及工作分派 | 引擎維運、工作版本相容、活動冪等及資料保留 | 大量跨日任務、等待外部事件、頻繁重試和部署 |
+
+## 同一件事只能有一個權威狀態
+
+```text
+工作引擎記錄等待和分派 → Activity 呼叫外部系統 → 外部操作簿保存提交結果
+         ↑                                          ↓
+         └──────────── 帶着原操作鍵核對後繼續 ──────────┘
+```
+
+若引擎與 Agent Graph 同時記錄「正在等批准」，必須指定誰接受使用者決定。否則一方取消，另一方仍可能喚醒。常見分工是外層工作管理期限、批准與重試，內層 Agent 只產生有上限的候選。
+
+以 [Temporal Workflow](https://docs.temporal.io/workflow-definition) 為例，重播依賴決定性行為。模型推理及外部 HTTP 放在 [Activity](https://docs.temporal.io/activities)，重試仍要附相同的操作鍵。查核日 [TypeScript SDK](https://github.com/temporalio/sdk-typescript) 的 `@temporalio/worker` 為 1.28.0。另可用 [LangGraph Persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence) 比較節點恢復。兩者都需要真正的持久化設定才能驗證跨程序行為。
+
+## 恢復驗收表
+
+| 停機位置 | 新 Worker 的第一個動作 | 禁止的行為 |
+| --- | --- | --- |
+| 批准之前 | 恢復等待並核對期限 | 把等待視為同意 |
+| 批准後、呼叫前 | 重驗當前授權和操作鍵 | 用新版規則重新展開範圍 |
+| 外部成功後、回寫前 | 先查原操作結果 | 產生新操作鍵再呼叫 |
+| 舊工作遇上新程式 | 按已記錄版本重播或明確遷移 | 靜默忽略舊的狀態欄位 |
+
+只需要十秒內完成的唯讀操作時，先估算引擎帶來的持久歷史和維護成本。相反，已有多組服務重寫同一套租約、排程和恢復邏輯時，應把值班成本也算入比較。
+
+## 動手驗證
+
+團隊接入 Durable Workflow Engine 後，是否可移除原有的操作鍵？
+
+<details>
+<summary>查看驗收條件</summary>
+
+保留。工作歷史可以記錄分派，但外部寫入與歷史回寫之間仍有故障窗口。要用同一鍵重播可信結果，或在不明時先核對。
+
+</details>
+
+## 本章總結
+
+選擇執行器要能指出實際的恢復位置。持久化控制流和下游寫入的冪等性是兩份不同合約。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Function、REST 或 MCP](../technology/tool-integration-comparison.mdx)
+- 相關課題　[State Management](../orchestration/state-management.mdx)、[Long-running Tasks](../orchestration/long-running-tasks.mdx)、[State Persistence](../reliability/state-persistence.mdx)、[Agent Framework 比較](../technology/agent-framework-comparison.mdx)
+- 主線下一篇　[Memory 與儲存選擇](../technology/memory-storage-comparison.mdx)

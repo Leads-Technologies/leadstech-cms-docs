@@ -1,0 +1,83 @@
+---
+title: "用一份跨語言合約比較 TypeScript、Python 和 Java"
+sidebar_label: "TypeScript、Python、Java"
+description: "根據現有團隊、運行時、資料處理工作和合約一致性選擇語言，識別跨語言遷移的隱性成本。"
+---
+
+## 學習目標
+
+根據現有團隊、運行時、資料處理工作和合約一致性選擇語言，識別跨語言遷移的隱性成本。
+
+## 先問哪一層需要換語言
+
+一個系統可以由 Web API、索引工作和既有交易服務組成。若只為新增向量化工作而搬遷原有交易程式，權限、部署、監控及值班機制都要重新驗證。先把候選語言對應至真正受限的邊界。
+
+| 選擇 | 常見優勢 | 需要支付的成本 | 值得先試的情境 |
+| --- | --- | --- | --- |
+| TypeScript 與 Node.js | 前後端共享合約，非同步 API 整合直接 | 型別不會驗證外部 JSON，長時間 CPU 工作可能阻塞事件迴圈 | 現有 Web 團隊整合串流、工具與前端 |
+| Python | 文件處理、實驗和模型評估可共用資料工具 | 需要管理原生套件、執行環境及靜態檢查，分離阻塞工作 | 已有資料處理流程，需要快速比較解析器或排序器 |
+| Java | 可沿用 JVM 身份、交易、觀測和部署基礎設施 | 要驗證選用 SDK 的功能覆蓋、啟動資源與相依版本 | 主要風險在企業交易和既有服務的整合 |
+
+## 同一個上限為何會得到兩個答案
+
+假設工具標籤最多四個 Unicode 碼點。輸入為英文字母 A、火箭符號、e 及一個組合重音。若前端直接取 `length` 而後端取 `len`，同一個值會得到不同的判斷。
+
+```ts
+const value = "A🚀e\u0301";
+console.log(value.length, Array.from(value).length, Array.from(value.normalize("NFC")).length);
+// 5 4 3
+```
+
+```python
+import unicodedata
+value = "A🚀e\u0301"
+print(len(value), len(unicodedata.normalize("NFC", value)))
+# 4 3
+```
+
+```java
+import java.text.Normalizer;
+class Count {
+  public static void main(String[] args) {
+    String s = "A🚀e\u0301";
+    String n = Normalizer.normalize(s, Normalizer.Form.NFC);
+    System.out.println(s.length()+" "+s.codePointCount(0, s.length())+" "+n.codePointCount(0,n.length()));
+  }
+}
+// 5 4 3
+```
+
+[JavaScript 的 length](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length) 和 [Java String](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html) 的長度按 UTF-16 碼元計算。[Python 的 str](https://docs.python.org/3/library/stdtypes.html) 以 Unicode 碼點表示字串。NFC 把可合成的 e 和重音合成單一碼點。先規範是否正規化和計數單位，再寫三端共用的測試向量。使用者看見的字素群仍是另一個單位。
+
+## 確認支援週期與測試版本
+
+2026-12-28 查核時，[Node.js](https://nodejs.org/en/about/previous-releases) 將 22、24、26 列為 LTS。[Python 官方分支](https://devguide.python.org/versions/)將 3.14、3.15 列為 bugfix，3.13 處於 security 階段。[Oracle Java 路線](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)將 21 和 25 列為 LTS，其他 JDK 發行商的支援條件應另查。
+
+上面三段分別以 Node.js 22.24.0、Python 3.13.1 和 JDK 21.0.12 驗算。網站與案例鎖定 TypeScript 5.9.3，查核日 npm 的 [typescript 發行標籤](https://registry.npmjs.org/typescript/latest) 為 7.1.2。升級編譯器前應在獨立分支執行型別、建置和跨服務合約測試。
+
+## 何時值得混用
+
+若單一團隊已能維護整條路徑，保留同一技術棧可減少部署和事件格式。只有資料工作的特定函式庫、隔離需要或既有交易邊界足以抵消通訊成本時，才引入第二個運行時。跨語言時以版本化的 JSON Schema、失敗代碼和整合測試為準。
+
+## 動手驗證
+
+規格寫「字串上限 4」。上面輸入在三個服務之間應通過嗎？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先確認計數單位和正規化規則。上限若按原始碼點計算剛好通過，按 UTF-16 碼元則失敗。合約測試要記錄原文、正規化後的值及各自預期結果。
+
+</details>
+
+## 本章總結
+
+語言選擇會影響團隊成本，也會改變資料邊界的預設行為。以同一組合約反例比較能避免把小差異帶入正式服務。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[技術選型的起點](../technology/selection-overview.mdx)
+- 相關課題　[API Contracts 與版本](../tools/api-contracts.mdx)、[Testing Strategy](../evaluation/testing-strategy.mdx)
+- 主線下一篇　[LLM Provider 比較](../technology/llm-provider-comparison.mdx)

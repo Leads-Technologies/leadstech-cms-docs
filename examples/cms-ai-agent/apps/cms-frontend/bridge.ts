@@ -72,8 +72,10 @@ export async function startWorkshop(lostReceipt=false) {
       });
       const data=await reply.text();
       const {tools,cmsRequests,commits}=lab.counters();
+      const discoveries=lab.log.filter(event=>event.event==='tools_discovered').length;
       res.writeHead(reply.status,{
         'Content-Type':'application/json; charset=utf-8',
+        'X-Lab-Discoveries':discoveries,
         'X-Lab-Tools':tools,'X-Lab-Requests':cmsRequests,'X-Lab-Commits':commits,
       });
       res.end(data);

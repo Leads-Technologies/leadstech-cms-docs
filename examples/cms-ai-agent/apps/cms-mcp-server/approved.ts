@@ -2,7 +2,7 @@ import {McpServer} from '@modelcontextprotocol/server';
 import {serveStdio} from '@modelcontextprotocol/server/stdio';
 import {z} from 'zod';
 import {Page} from '../../packages/contracts/page.ts';
-import {createPage} from './create-page.ts';
+import {createPage} from '../../packages/integration/create-page.ts';
 
 // Obtained from the trusted process launcher, never from the model or a file.
 const origin=process.env.TRAINING_ORIGIN;

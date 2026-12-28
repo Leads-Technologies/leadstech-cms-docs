@@ -1,0 +1,40 @@
+---
+title: "FAQ　從沒有 Tool Call 到 MCP 連線與回執失敗"
+sidebar_label: "FAQ · Tool Calling 與 MCP"
+description: "用工具發現、請求及結果三個觀察點區分模型、Host、協議及下游錯誤。"
+---
+
+遇到整合問題時，先用合成資料和只讀工具。用已知參數直接測 Handler，再用沒有模型的 Client 測協議，最後才讓模型選擇工具。
+
+## 模型一直回答文字，為甚麼不呼叫工具？
+
+查看送出的實際工具清單和選擇模式，檢查該模型是否支援這種呼叫。用一條一定需要外部資料的題目和一條不需要工具的題目對照。若重複工具的描述難以區別，先縮小候選集。見 [工具定義與 Schema](../tool-calling/tool-definition.mdx)、[工具選擇](../tool-calling/tool-selection.mdx)。
+
+## Function Calling 和 MCP 可以同時使用嗎？
+
+可以。模型提出函式，Host 驗證後透過 MCP Client 調用對應工具。若直接呼叫本機函式已足夠，毋須加入協議。若模型沒有原生工具介面，應用仍可由固定工作流程呼叫 MCP。見 [三種整合方式](../tools/overview.mdx)、[Function、REST 或 MCP](../technology/tool-integration-comparison.mdx)。
+
+## stdio 已啟動，為甚麼 Client 無法讀取回應？
+
+檢查執行檔、工作目錄、套件和子程序環境。協議輸出使用 stdout，診斷訊息移到 stderr。先跑已知的 `lookup_code` 測試，確認能列出並呼叫工具，再接回原 Host。見 [stdio](../mcp/stdio.mdx)、[實作 MCP Client](../mcp/build-mcp-client.mdx)。
+
+## 為甚麼預期 initialize 卻看到 server/discover？
+
+先核對 Client 實際選用的協議修訂和協商模式。舊版初始化序列與 2026-07-28 的每次請求中繼資料不同。記錄 SDK 版本及協議修訂各自的值，以匹配該模式的測試判斷。見 [Lifecycle 與版本](../mcp/mcp-lifecycle.mdx)、[JSON-RPC 訊息](../mcp/json-rpc-and-protocol.mdx)。
+
+## tools/list 成功，tools/call 卻失敗？
+
+列舉只能說明該次連線看到工具。檢查作用域、當次授權、Schema、版本及業務限制。Streamable HTTP 還要檢查代理是否符合所選修訂的標頭和回覆格式。用合法參數、非法參數和撤權三組請求比較。見 [Tools 發現與呼叫](../mcp/tools.mdx)、[Streamable HTTP](../mcp/streamable-http.mdx)、[MCP 身份與授權](../mcp/mcp-authentication.mdx)。
+
+## 已收到工具回應，為甚麼模型仍說操作失敗？
+
+先查看 JSON-RPC error，再看工具結果的 `isError`、結構及業務回執，最後檢查模型的回合識別碼。若回執已驗證但最後生成失敗，直接展示可信結果，禁止重做寫入。見 [MCP 錯誤處理](../mcp/mcp-error-handling.mdx)、[處理 Tool Result](../tool-calling/tool-result-handling.mdx)。
+
+## 本章總結
+
+把失敗位置縮小到提案、工具發現、協議呼叫、下游執行或結果回送。不同階段需要的重試策略並不相同。
+
+## 先修與下一步
+
+- 先修　[FAQ · RAG](../faq/rag.mdx)
+- 主線下一篇　[FAQ · Workflow](../faq/agent-workflow.mdx)

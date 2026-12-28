@@ -6,56 +6,9 @@ import Link from '@docusaurus/Link';
 import type {Entry} from '../../../plugins/localSearch';
 import styles from './styles.module.css';
 
-const normalize = (s: string) => s.normalize('NFKC').toLowerCase();
-const popular = ['create_page', 'RAG', 'MCP', 'Excel', '權限'];
+import {prepareSearch, search} from '../../learning/search';
 
-function search(entries: Entry[], query: string) {
-  // Treat 圖2, 圖 2 and 圖　２ as a reference, not two unrelated tokens.
-  const input = normalize(query.trim()).replace(/^圖\s*(\d+)(?=\s|$)/, '圖 $1');
-  const figure = input.match(/^圖 (\d+)(?:\s|$)/)?.[1];
-  const terms = input.split(/\s+/).filter(Boolean);
-  if (!terms.length) return [];
-  const phrase = terms.join(' ');
-  return entries.flatMap(({id, title, label, category, sections: allSections}) => {
-    const sections = figure ? allSections.filter(s => s.diagram?.number === figure) : allSections;
-    if (!sections.length) return [];
-    const header = normalize(title + ' ' + label + ' ' + category);
-    const normalizedLabel = normalize(label);
-    const normalizedTitle = normalize(title);
-    const allText = normalize(sections.map(s => s.heading + ' ' + s.text).join(' '));
-    if (terms.some(t => !header.includes(t) && !allText.includes(t))) return [];
-    const matchesDiagram = ({diagram, heading}: Entry['sections'][number]) => {
-      if (!diagram) return false;
-      if (figure) return true;
-      // Keep broad searches like "Agent" at article level. Only an explicit
-      // heading or caption (including its Chinese subject) jumps to the figure.
-      const caption = normalize(diagram.title);
-      return normalize(heading).replace(/^圖 \d+\s+/, '') === phrase ||
-        caption === phrase || (phrase.length >= 4 && caption.startsWith(phrase + '與'));
-    };
-    const scores = sections.map(s => {
-      const heading = normalize(s.heading);
-      const line = normalize(s.text);
-      return terms.reduce((sum,t) => sum + (heading.includes(t) ? 5 : 0)
-        + (line.includes(t) ? 3 : 0), matchesDiagram(s) ? 24 : 0);
-    });
-    const best = Math.max(...scores);
-    const section = sections[scores.indexOf(best)];
-    const {text, heading, diagram} = section;
-    const target = diagram && matchesDiagram(section) ? diagram : undefined;
-    const index = Math.max(0, ...terms.map(t => normalize(text).indexOf(t))) || 0;
-    const start = Math.max(0, index-18);
-    const snippet = target ? heading + ' · ' + target.title :
-      (start ? '…' : '') + text.slice(start, start + 82)
-      + (text.length > start+82 ? '…' : '');
-    const score = terms.reduce((n,t) => n + (normalizedTitle.includes(t) ? 12 : 0)
-      + (normalizedLabel.includes(t) ? 10 : 0), best)
-      + (normalizedLabel === phrase ? 100 : 0)
-      + (normalizedTitle.includes(phrase) ? 18 : 0);
-    const path = target ? id + '#' + encodeURIComponent(target.anchor) : id;
-    return [{id, path, title, label, category, snippet, score}];
-  }).sort((a,b) => b.score-a.score).slice(0,14);
-}
+const popular = ['RAG', 'Tool Calling', 'MCP Client', 'FAQ 429', 'Glossary MRR', 'Excel'];
 
 export default function SearchBar() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -66,14 +19,15 @@ export default function SearchBar() {
   const [current,setCurrent] = useState(0);
   const [isMac,setIsMac] = useState(true);
   const history = useHistory();
-  const docsPath = useBaseUrl('/docs/');
-  const matches = useMemo(() => search(articles, query), [articles,query]);
+  const base = useBaseUrl('/');
+  const index = useMemo(() => prepareSearch(articles), [articles]);
+  const matches = useMemo(() => search(index, query), [index,query]);
   function open() {
     if (!dialog.current?.open) dialog.current?.showModal();
     field.current?.focus();
     field.current?.select();
     setFailed(false);
-    import('@generated/cms-search/default/articles.json')
+    import('@generated/course-search/default/articles.json')
       .then(data => setArticles(data.default)).catch(() => setFailed(true));
   }
   function change(value: string) { setQuery(value); setCurrent(0); }
@@ -98,7 +52,7 @@ export default function SearchBar() {
       <div className={styles.panel}>
         <div className={styles.field}>
           <Search size={22}/>
-          <input ref={field} type="search" aria-label="搜尋關鍵字" placeholder="輸入關鍵字或技術名詞" value={query}
+          <input ref={field} type="search" aria-label="搜尋關鍵字" placeholder="搜尋文章、圖號、FAQ 或詞彙" value={query}
             onChange={e => change(e.target.value)}
             onKeyDown={e => {
               if (e.nativeEvent.isComposing) return;
@@ -111,7 +65,7 @@ export default function SearchBar() {
               if (e.key==='Enter') {
                 e.preventDefault();
                 dialog.current?.close();
-                history.push(docsPath + matches[current].path);
+                history.push(base + matches[current].path.slice(1));
               } else if (e.key==='ArrowDown' || e.key==='ArrowUp') {
                 e.preventDefault();
                 setCurrent((current + (e.key==='ArrowUp'?-1:1) + matches.length) % matches.length);
@@ -126,7 +80,7 @@ export default function SearchBar() {
             !articles.length ? <p>正在載入索引…</p> : !matches.length ?
               <p role="status">找不到相關文章。可縮短關鍵字，或改用英文技術名詞。</p> :
               <><span className={styles.announcement} role="status">共顯示 {matches.length} 篇，已選取 {matches[current].title}</span>
-                {matches.map((item,i) => <Link key={item.id} to={'/docs/' + item.path} id={'doc-result-'+i}
+                {matches.map((item,i) => <Link key={item.id} to={item.path} id={'doc-result-'+i}
                   className={i === current ? styles.selected : ''} onClick={() => dialog.current?.close()}>
                   <FileText size={18}/><div><small>{item.category} ／ {item.label}</small>
                     <strong>{item.title}</strong><span>{item.snippet}</span></div><ArrowRight size={16}/>

@@ -1,0 +1,61 @@
+---
+title: "怎樣讓一項工作安全地等候數小時？"
+sidebar_label: "Long-running Tasks"
+description: "將長時間操作拆成接收、持久等待、處理及查詢，設計逾期、取消與重新連線的行為。"
+---
+
+## 學習目標
+
+將長時間操作拆成接收、持久等待、處理及查詢，設計逾期、取消與重新連線的行為。
+
+## 請求已結束，工作仍未完成
+
+產生三份報告可能只需一秒，也可能因排程等候半小時。若整段期間保持原始 HTTP 請求，瀏覽器或代理中斷後，使用者很難知道是否應重新提交。長時間工作通常需要穩定的任務 ID 和可以重新查詢的狀態。
+
+## 先交付可觀察的承諾
+
+下例是虛構的應用回應。伺服器已保存任務及待派送紀錄，允許使用者稍後查詢。`202` 代表受理，尚未證明檔案存在。
+
+```http
+HTTP/1.1 202 Accepted
+Location: /tasks/t-42
+Content-Type: application/json
+
+{"taskId":"t-42","state":"queued","version":2,"seq":7}
+```
+
+1. 以已核實的批准建立工作，將任務及派送意圖持久化，再回應受理。
+2. Worker 領取有期限的執行權，開始前核對版本和授權。每次完成一個項目就記錄回執及遞增事件序號。
+3. 等外部排程時保存下次可查時間，釋放 Worker。收到通知要核實來源及對象，無通知時按有界間隔查詢。
+4. 重連時先讀最新快照，再收取之後的事件。若事件序號跳躍，重新取得快照，避免以缺少中間步驟的事件還原狀態。
+
+## 三種不同的期限
+
+| 期限 | 到期時可以確定甚麼 | 下一步 |
+| --- | --- | --- |
+| 一次 HTTP 請求 | 呼叫者停止等待 | 用原任務識別查詢 |
+| Worker 租約 | 舊 Worker 不再擁有執行權 | 新 Worker 先核對已提交項目 |
+| 任務期限 | 不應再啟動新工作 | 保存已完成及未決項目，通知使用者 |
+
+取消同樣要分層。可以立即標記停止領取新工作，已經送到外部系統的項目則等待可驗證的取消或完成結果。若只有毫秒級唯讀操作，引入佇列和持久租約會令排錯及部署更複雜。
+
+## 動手驗證
+
+畫面顯示 seq=7，重連後第一個事件是 seq=10，內容是第三份完成。可以直接顯示三份全部成功嗎？
+
+<details>
+<summary>查看驗收條件</summary>
+
+先重新讀取任務快照並核實各項回執，再從快照序號之後繼續。第三項成功無法推論前兩項的結果，重連也不能觸發重新提交。
+
+</details>
+
+## 本章總結
+
+讓業務進度獨立於連線和 Worker 的壽命。長等待要能釋放資源，重連則從權威狀態恢復。
+
+## 先修與下一步
+
+- 先修　[Parallel Execution](../orchestration/parallel-execution.mdx)
+- 相關課題　[State Persistence](../reliability/state-persistence.mdx)、[Communication Patterns](../architecture/communication-patterns.mdx)、[同步與非同步](../architecture/synchronous-vs-asynchronous.mdx)
+- 主線下一篇　[Advanced · Multi-Agent](../orchestration/multi-agent-systems.mdx)

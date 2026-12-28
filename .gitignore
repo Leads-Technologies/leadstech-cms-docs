@@ -11,4 +11,5 @@ playwright-report/
 test-results/
 static/samples/cms-ai-agent.zip
 static/samples/openai-practice.zip
+.lab-data/
 /outputs/

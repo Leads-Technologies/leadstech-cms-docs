@@ -1,0 +1,60 @@
+---
+title: "用 MCP Resources 安全地提供上下文"
+sidebar_label: "Resources 與 URI"
+description: "以 URI 讀取一份已知文件，處理多個內容項目、更新與資料可見性。"
+---
+
+## 學習目標
+
+以 URI 讀取一份已知文件，處理多個內容項目、更新與資料可見性。
+
+## 已知道要讀哪一份資料
+
+使用者在版本選擇器指定第八版手冊的下載章節。既然目標已經明確，就可以按識別符讀取原文，無須先取近似向量或讓模型挑選一個操作。MCP Resource 讓 Server 以 URI 公開這類資料。Host 決定取回哪些內容，以及哪些片段可交給模型。
+
+## 從目錄到正文
+
+1. `resources/list` 列舉可見項目，可能有分頁。若 Server 提供參數化 URI，可用 `resources/templates/list` 讀取模板，再按受控參數建立 URI。
+2. 使用者選擇教學 URI `guide://manual/v8/downloads`。Client 透過原來的 Server 發出 `resources/read`，參數為該 URI。
+3. Server 檢查存取權，傳回 `contents`。以下只摘錄終局結果中的內容陣列。
+
+```json
+[
+  {
+    "uri": "guide://manual/v8/downloads",
+    "mimeType": "text/plain",
+    "text": "E410 表示下載連結已過期。"
+  }
+]
+```
+
+`guide` 是這個虛構應用自定的 URI Scheme。識別資源與允許從本機讀檔是兩回事。Host 不應把 URI 直接當成任意檔案路徑或網絡目的地。一次讀取也可能有多個內容項目。只接納支援的 MIME 類型，分項及整體限制大小，二進位資料另行解碼和檢查。
+
+## 把更新及引用一起處理
+
+當同一 URI 的內容可變，快取應帶上 Server、身份範圍、URI、版本及有效期。若對端支援並啟用更新通知，可提早令快取失效。沒有通知保證時，按時重新檢查來源及權限。要讓使用者日後核對回答，保留當次使用的快照標記和小段引文。
+
+查詢「哪些手冊包含下載錯誤」仍需要搜尋能力或檢索服務。Resource 提供資料的識別和讀取，不會自動建立索引、排序或驗證引文。參閱 [Resources 規格](https://modelcontextprotocol.io/specification/2026-07-28/server/resources)。
+
+## 動手驗證
+
+預期一段純文字，回應卻同時有圖片和另一份受限文件。可否把整個 contents 放進 Context？
+
+<details>
+<summary>查看驗收條件</summary>
+
+只接納符合目前身份、已批准 URI、格式及長度的項目。無法確定來源的回應應拒用並記錄異常。測試要檢查送到模型的實際內容。
+
+</details>
+
+## 本章總結
+
+Resource 讓應用能按識別符取資料。從讀取、快取到組裝 Context 都要維持同一個可見範圍。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[Tools 發現與呼叫](../mcp/tools.mdx)
+- 相關課題　[Context Assembly](../rag/context-assembly.mdx)、[Indirect Prompt Injection](../security/indirect-prompt-injection.mdx)
+- 主線下一篇　[Prompts 與範本](../mcp/prompts.mdx)

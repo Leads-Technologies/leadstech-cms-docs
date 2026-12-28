@@ -1,0 +1,96 @@
+---
+title: "從 Client 啟動、發現到驗收第一個 MCP Tool"
+sidebar_label: "實作 MCP Client"
+description: "用真實子程序完成工具發現及呼叫，透過明確斷言分辨有效回應和失敗個案。"
+---
+
+## 學習目標
+
+用真實子程序完成工具發現及呼叫，透過明確斷言分辨有效回應和失敗個案。
+
+## 在同一目錄建立 Client
+
+沿用[上一個實驗](../mcp/build-mcp-server.mdx)的目錄與套件。Client 只准許已知的 `lookup_code`。練習中的 Server 恰好只有一個工具，清單和預期不同時先停止。真實 Host 可以管理多個經審核的工具，仍須確認來源及完整合約。
+
+```ts title="lookup-client.ts"
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {Client} from '@modelcontextprotocol/client';
+import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
+
+const entry = fileURLToPath(new URL('./lookup-server.ts', import.meta.url));
+const client = new Client({name: 'guide-reader', version: '1.0.0'}, {
+  versionNegotiation: {mode: {pin: '2026-07-28'}},
+});
+const transport = new StdioClientTransport({
+  command: process.execPath, args: ['--import', 'tsx', entry],
+});
+
+try {
+  await client.connect(transport);
+  assert.equal(client.getProtocolEra(), 'modern');
+  const list = await client.listTools();
+  assert(!list.nextCursor);
+  assert.deepEqual(list.tools.map(t => t.name), ['lookup_code']);
+  const schema = list.tools[0]!.inputSchema;
+  assert.deepEqual(schema.required, ['code']);
+  assert.equal(schema.additionalProperties, false);
+  const lookup = (code: string) =>
+    client.callTool({name: 'lookup_code', arguments: {code}});
+
+  const result = await lookup('E410');
+  assert(!result.isError);
+  const first = result.content[0];
+  assert(first?.type === 'text');
+  assert.equal(first.text, '下載連結已過期');
+  console.log('E410', first.text);
+  for (const code of ['E999', '410']) {
+    assert.equal((await lookup(code)).isError, true);
+    console.log(code, '已拒絕');
+  }
+} finally {
+  await client.close();
+}
+```
+
+## 執行與對照
+
+```bash
+npx tsc --strict --noEmit --module nodenext --target es2022 --skipLibCheck lookup-server.ts lookup-client.ts
+node --import tsx lookup-client.ts
+```
+
+```text
+E410 下載連結已過期
+E999 已拒絕
+410 已拒絕
+```
+
+`connect` 由 SDK 準備 Transport 和版本探測。`listTools` 在任何工具呼叫之前驗證清單。三次呼叫分別走過已知代碼、缺少資料和輸入無效。`finally` 讓某個斷言失敗時也能釋放子程序。
+
+## 發生錯誤時先查哪裏
+
+找不到 `tsx` 時，確認從這個專案的根目錄執行，父子程序都能解析套件。若列舉失敗，先看子程序 stderr、版本和清單內容。若列舉成功但語義不同，檢查資料及 Handler。這個測試只覆蓋固定本機服務，並未驗證遠端身份或網絡路徑。參閱 [SDK Client 教學](https://ts.sdk.modelcontextprotocol.io/v2/get-started/first-client.html)。
+
+## 動手驗證
+
+在 Server 加一個額外工具再執行 Client，哪個檢查會停止流程？為甚麼？
+
+<details>
+<summary>查看驗收條件</summary>
+
+工具名稱陣列不再符合測試設定，會在第一次呼叫之前停止。正式 Host 可將額外項目隔離並發出變更通知，再依已核准的清單決定是否繼續。
+
+</details>
+
+## 本章總結
+
+先在無模型環境驗證協議和資料，再接入 Tool Calling。這樣能把模型選錯工具和整合本身失效分開。
+
+<small>外部連結核實於 2026-12-29（香港時間）。[查閱版本和測試範圍](../references/official-documentation.mdx)</small>
+
+## 先修與下一步
+
+- 先修　[實作 MCP Server](../mcp/build-mcp-server.mdx)
+- 相關課題　[Lifecycle 與版本](../mcp/mcp-lifecycle.mdx)、[Tools 發現與呼叫](../mcp/tools.mdx)
+- 主線下一篇　[工具 Schema 設計](../mcp/tool-schema-design.mdx)

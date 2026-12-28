@@ -14,8 +14,8 @@ const outcomes={
 };
 const reasons={
   knowledge:'目標流程為 RAG 查詢。這裏用合成手冊示範，只讀取可見證據。',
-  update:'目標流程為 Agent + MCP。更新需要獨立工具和差異預覽，本版停止於能力檢查。',
-  create:'目標流程為 Agent + MCP。只處理新草稿，先檢查欄位和權限，再要求人工批准。',
+  update:'停在能力檢查。更新需要獨立工具和差異預覽，本版未開放更新，不會轉成建頁。',
+  create:'先檢查欄位及權限，再要求人工批准。本機工作坊在批准後才啟動 MCP Client。',
   clarify:'意圖不清、資料有衝突或同時有多個目標時，先請使用者澄清。',
   unsupported:'要求超出首版的操作範圍。不能擅自改成另一項操作。',
 };
@@ -81,7 +81,9 @@ export default function UnifiedInput({onDraft}:{onDraft:(rows:Row[],source:strin
         <p>{route.message}</p>
         {route.status==='answered' && <a className={u.source} href={book} download><BookOpen size={15}/>來源　{route.source}</a>}
         <div className={u.explain}>
-          <span>{route.status==='needs_file'?'目標流程為 Agent + 文件解析 + MCP。先確認資料來源和筆數，批准後才可逐筆建立。':route.intent==='create'&&file?'目標流程為 Agent + 文件解析 + MCP。檢查每筆資料並預覽，明確批准後才可建立。':reasons[route.intent]}</span><strong><Check size={14}/>工具呼叫 0 次</strong>
+          <span>{route.status==='needs_file'?'等待附件。先確認資料來源和筆數，尚未啟動 MCP。':
+            route.status==='needs_input'?'等待補齊欄位。確認資料完整後仍需預覽和批准，尚未啟動 MCP。':
+            route.status==='denied'?'未通過建頁權限檢查，沒有建立任務。':reasons[route.intent]}</span><strong><Check size={14}/>工具呼叫 0 次</strong>
         </div>
         {route.intent==='knowledge' && file && <p className={s.hint}>查詢只使用問題和授權手冊，這次沒有解析附件。</p>}
         {route.status==='needs_file' && <button type="button" className="action secondary"
@@ -94,6 +96,7 @@ export default function UnifiedInput({onDraft}:{onDraft:(rows:Row[],source:strin
         </>}
       </section>}
     </div>
-    <div className={u.more}><SquareTerminal size={18}/><Link to="/docs/workflow/integration-workshop">在 Node.js 跑同一入口，觀察真實 MCP 呼叫</Link></div>
+    <div className={u.more}><BookOpen size={18}/><Link to="/docs/case-studies/hybrid-cms-agent-architecture">從架構圖追蹤前端、分流器與 CMS 後端</Link></div>
+    <div className={u.more}><SquareTerminal size={18}/><Link to="/docs/case-studies/unified-cms-ai-assistant">在 Node.js 跑同一入口，觀察真實 MCP 呼叫</Link></div>
   </>;
 }

@@ -107,9 +107,9 @@ export default function DraftLab({unified=false}:{unified?:boolean}) {
   const name=unified?'統一入口練習':'批量建頁模擬器';
   return <Layout title={name} description={unified?'從同一個輸入框查詢 CMS 手冊或準備新草稿，逐步驗證意圖、權限、人工批准及結果。':'在瀏覽器練習 Excel 匯入、驗證、預覽、批准與逐筆結果核對。'}>
     <main className={s.page}>
-      <Link to={unified?'/docs/workflow/unified-entry':'/docs/workflow/bulk-page-creation'} className={s.back}><ArrowLeft size={16}/> {unified?'返回統一入口教學':'返回實戰教學'}</Link>
+      <Link to={unified?'/docs/case-studies/unified-cms-ai-assistant':'/docs/case-studies/cms-mcp-bulk-page-creation'} className={s.back}><ArrowLeft size={16}/> {unified?'返回統一入口教學':'返回實戰教學'}</Link>
       <h1>{name}</h1>
-      {unified?<p>在同一個輸入框查手冊或準備新草稿。先選例句，再送出訊息。這裡用固定規則和虛構手冊示範分流，檔案留在瀏覽器內，不會呼叫模型、MCP 或公司 CMS。</p>:
+      {unified?<p>在同一個輸入框查手冊或準備新草稿。先選例句，再送出訊息。這裡用固定規則和虛構手冊示範分流，檔案留在瀏覽器內，不會呼叫模型、MCP 或外部 CMS。</p>:
         <p>只在瀏覽器內模擬。文字按範例格式解析，檔案不會上傳，也不會呼叫模型、MCP 或真實 CMS。重新整理會清除進度。也可先到<Link to="/assistant">統一入口練習</Link>判斷使用者意圖。</p>}
       {(!unified||stage!=='input') && <ol className={s.steps}>
         {[unified?'意圖分流':'輸入資料','檢查欄位','確認預覽','執行結果'].map((label,i)=><li key={label} aria-current={current===i?'step':undefined} className={i<=current?s.active:''}>
@@ -198,7 +198,7 @@ export default function DraftLab({unified=false}:{unified?:boolean}) {
             {!!summary.failed && <button type="button" className="action primary" onClick={fixConflict}>修正失敗項目</button>}
             {!!summary.unknown && <button type="button" className="action primary" onClick={reconcile}>模擬核對原操作</button>}
             <button type="button" className="action secondary" onClick={reset}><RotateCcw size={16}/>重新練習</button>
-            <Link to="/docs/workflow/error-handling">了解錯誤處理 <ArrowRight size={15}/></Link>
+            <Link to="/docs/reliability/partial-failure">了解錯誤處理 <ArrowRight size={15}/></Link>
           </div>}
         </>}
         {stage==='cancelled' && <><p>本次沒有執行任何工具，也沒有建立新草稿。</p>

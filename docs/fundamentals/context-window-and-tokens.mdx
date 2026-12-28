@@ -1,0 +1,70 @@
+---
+title: "如何為一次請求分配 Context Window？"
+sidebar_label: "Context Window 與 Token"
+description: "計算一次推理可容納的輸入量，分辨 Token、字元、輸出上限及實際用量。"
+---
+
+## 學習目標
+
+計算一次推理可容納的輸入量，分辨 Token、字元、輸出上限及實際用量。
+
+## 為甚麼少送一頁資料仍會超出上限
+
+Token 是特定 Tokenizer 將輸入編碼後使用的單位。字串 `ERR_CONNECTION_RESET`、中文標題、程式碼和 JSON 可能被切成不同數量的 Token。字元數、UTF-8 位元組數和 Token 數解決三個不同問題。限制 HTTP Body 能保護傳輸資源，無法直接保證模型可處理整份輸入。
+
+**Context Window** 表示一次處理可容納的上下文範圍。有的模型按輸入與輸出總量約束，也可能另有獨立輸入、輸出、推理或多媒體限制。先確認實際模型如何計算，再決定預留方式。
+
+## 逐項分配示意預算
+
+假設某教學模型總上限 8,192 Tokens，最大輸出另限 2,048。這次計劃保留 1,200 給生成，包括該模型計入輸出額度的推理。數字只用來練習。
+
+| 項目 | 預留量 | 餘額 |
+| --- | ---: | ---: |
+| 生成與推理 | 1,200 | 6,992 |
+| 指示和訊息格式 | 540 | 6,452 |
+| 工具定義 | 700 | 5,752 |
+| 最新問題 | 180 | 5,572 |
+| 本輪必要歷史 | 900 | 4,672 |
+| 估算誤差緩衝 | 272 | 4,400 |
+
+剩餘 4,400 可用於檢索證據及來源標記。每段連同標記 900 Tokens 就只能放四段。若工具回傳新資料，下一輪要重算，不能再沿用上一輪的餘額。
+
+## 在送出前做決定
+
+```ts
+function remaining(window: number, reserved: number, items: number[]) {
+  if (![window, reserved, ...items].every(n => Number.isSafeInteger(n) && n >= 0)) {
+    throw new RangeError('無效 Token 數');
+  }
+  const rest = items.reduce((n, used) => n - used, window - reserved);
+  if (rest < 0) throw new RangeError('必要輸入超出預算');
+  return rest;
+}
+console.log(remaining(8192, 1200, [540, 700, 180, 900, 272])); // 4400
+```
+
+這段只做算術。正式服務先用匹配的 Tokenizer 或提供者的計數介面估算，完成後將實際 usage 和估值比較，按語言和輸入類別調整緩衝。一次性短摘要可以用保守長度上限。需要長文、工具結構或多輪推理時才值得精確分配。
+
+## 上限也影響品質
+
+讓所有資料都塞得下，未必能讓模型找到關鍵條件。對照一份只含必要證據的請求和一份額外混入相似舊版的請求，分別量度引用、延遲與費用。必要證據仍放不下時，先要求縮窄問題，或分段處理後保留可追溯來源。
+
+## 動手驗證
+
+若再加入一個 1,100 Token 的工具定義，900 Token 的證據可以放入幾段？少放一段有何風險？
+
+<details>
+<summary>查看驗收條件</summary>
+
+餘額成為 3,300，只能放三段。若第四段是必要例外，應移除不用的工具、縮減歷史或拆題，不能靜默省略限制。
+
+</details>
+
+## 本章總結
+
+先保留必要輸入及生成空間，再分配可變資料。估計值要定期與實際用量校準。
+
+## 先修與下一步
+
+- 先修　[Prompt Engineering](../fundamentals/prompt-engineering.mdx)
+- 主線下一篇　[Context Management](../fundamentals/context-management.mdx)

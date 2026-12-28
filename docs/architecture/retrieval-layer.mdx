@@ -1,0 +1,68 @@
+---
+title: "檢索層應交付片段、答案還是證據？"
+sidebar_label: "Retrieval Layer"
+description: "設計帶身份範圍、版本及來源的檢索合約，隔離排序實作並區分找不到、證據不足與服務失效。"
+---
+
+## 學習目標
+
+設計帶身份範圍、版本及來源的檢索合約，隔離排序實作並區分找不到、證據不足與服務失效。
+
+## 從引用需要的資料倒推
+
+Runtime 要回答「多久後不能下載」並給出可查證的來源。如果檢索層只回一段文字，生成器無法知道哪句來自哪個版本，介面也無法建立安全的來源入口。如果回傳整個索引紀錄，又可能夾帶其他欄位及內部路徑。
+
+## 為一次受限搜尋定義結果
+
+```ts
+type Scope = {tenant: string; subject: string; policyRevision: string};
+type Evidence = {
+  chunkId: string; documentId: string; revision: string;
+  section: string; excerpt: string;
+};
+type Retrieval =
+  | {kind: 'found'; indexVersion: string; ranked: readonly Evidence[]}
+  | {kind: 'empty'; indexVersion: string}
+  | {kind: 'unavailable'};
+interface SearchPort {
+  find(scope: Scope, query: string, limit: number, signal: AbortSignal): Promise<Retrieval>;
+}
+```
+
+`Scope` 由已核實的請求上下文產生，真正的檢索服務必須核實存取範圍。`limit` 有上限，結果在送入模型之前已過濾。`ranked` 保存次序，讓上層可以重建本次使用的片段。不同索引的分數不可直接比較，除非另有經校準的語義。
+
+## 分清四種回應
+
+| 已知事實 | 系統行為 |
+| --- | --- |
+| 找到適用規則及起算條件 | 組裝最小 Context，驗證引用 |
+| 找到同一主題但缺乏起算條件 | 說明不足，按允許方式補查 |
+| 可見集合沒有命中 | 回覆沒有找到可用證據，不透露不可見資料 |
+| 服務或授權檢查失效 | 暫停查詢或使用經核實仍有效的來源，另記故障 |
+
+`found` 只代表有候選，判定「足以回答」仍需要結合問題、來源及版本。模型回覆引用代號後，由應用映射回此次實際交付的集合，使用者開啟時再驗證來源可見性。
+
+## 元件拆分的時機
+
+索引建立和線上讀取使用不同資源，可以分開排程，先建立新版本並驗證後才切換。當資料很少，檢索可直接在同一程序讀取。當數個產品共用可見性政策、重排或高流量索引，才考慮獨立服務，額外處理 API 版本、延遲及快取失效。
+
+## 動手驗證
+
+將自管索引換為只回覆答案及檔案 ID 的服務。原本要求引用段落及修訂，合約是否仍然成立？
+
+<details>
+<summary>查看驗收條件</summary>
+
+未必。要補回原始證據、段落及版本的可驗證映射，或明確調整引用規格再驗收。不能在沒有定位資料時自行產生引文。
+
+</details>
+
+## 本章總結
+
+檢索層提供已授權且可定位的候選證據。保留版本和故障語義，讓 Runtime 可以判斷生成、補查或停止。
+
+## 先修與下一步
+
+- 先修　[Model Layer](../architecture/model-layer.mdx)
+- 相關課題　[Retrieval 與 Filtering](../rag/retrieval.mdx)、[Source Citation](../rag/source-citation.mdx)、[Managed 或 Self-managed RAG](../technology/rag-solution-comparison.mdx)
+- 主線下一篇　[Tool Integration Layer](../architecture/tool-integration-layer.mdx)

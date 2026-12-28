@@ -1,0 +1,46 @@
+---
+title: "FAQ　上線後的 503、錯誤回執及版本回退"
+sidebar_label: "FAQ · Production"
+description: "在服務異常時先控制影響，再以版本、狀態、操作紀錄和測試證據決定可恢復的流量。"
+---
+
+import ChapterCheck from '@site/src/components/ChapterCheck';
+
+先分開唯讀與寫入路徑。若確認存在越權或重複提交風險，先限制受影響的操作，保存必要的稽核證據，按既有事故流程處理。服務恢復回應不代表所有在途任務都已核對。
+
+## 本機成功，部署後卻收到 503，先檢查甚麼？
+
+確認是哪一層產生狀態碼。從請求 ID 串起 Gateway、應用、模型及下游 Trace。依次核對執行身份、區域、DNS、出站網絡、套件與服務期限。用部署環境的唯讀測試隔離故障，避免用正式寫入探測。見 [Deployment Architecture](../architecture/deployment-architecture.mdx)、[Tracing](../observability/tracing.mdx)。
+
+## HTTP 202 後工作一直沒有完成？
+
+受理表示進入處理流程。查任務列、待發事件、佇列最老工作年齡、Worker 租約及最後一次進度。若任務已保存而事件沒有送達，使用原事件鍵補發，不能重新建立另一份任務。見 [同步與非同步](../architecture/synchronous-vs-asynchronous.mdx)、[State Persistence](../reliability/state-persistence.mdx)。
+
+## 工具已提交但前端顯示逾時，能按重試嗎？
+
+先以原任務和操作鍵查權威紀錄。若已有成功回執，直接恢復展示。若仍未知，明確標為待核對，阻止用新鍵寫入。只有能確認未送出或下游能安全去重時才考慮重試。見 [Timeout Handling](../reliability/timeout-handling.mdx)、[Recovery](../reliability/recovery.mdx)。
+
+## 發布後正確率突然下降，如何判斷是模型還是索引？
+
+固定相同的保留題和授權。先比較舊模型配新索引和舊模型配舊索引，再固定索引換模型。保留每次候選 ID、Context、輸出及合格判定。若兩者單獨正常但組合異常，測排序與預算的交互影響。見 [Regression Testing](../evaluation/regression-testing.mdx)、[RAG 評估與除錯](../rag/rag-evaluation.mdx)。
+
+## 回退程式版本會自動撤銷寫入嗎？
+
+程式回退只影響之後執行的程式碼。對已提交操作先保存原回執，檢查舊版能否理解目前的事件及狀態。若業務需要更正，由獲授權的獨立補償流程處理並記錄結果。見 [重試與恢復](../orchestration/retry-and-recovery.mdx)、[State 與 Persistence](../architecture/state-and-persistence.mdx)。
+
+## 事故後如何確認可重新開放流量？
+
+先在隔離環境重播最小故障，再通過同類反例、撤權測試及操作簿核對。分批開放並監察錯誤、待核對項、延遲和成本。保留停止條件、責任人和回退路徑。見 [擴容與故障隔離](../architecture/scaling-and-fault-isolation.mdx)、[工程上線檢查](../references/engineering-checklists.mdx)。
+
+## 本章總結
+
+先限制事故範圍，才重建故障時間線。恢復的證據包括服務指標正常、在途工作可追溯，以及相同故障已能在測試環境被攔截。
+
+## 章末自測
+
+<ChapterCheck />
+
+## 先修與下一步
+
+- 先修　[FAQ · 效能與成本](../faq/performance-and-cost.mdx)
+- 主線下一篇　[Glossary · 十類術語](../references/glossary.mdx)
