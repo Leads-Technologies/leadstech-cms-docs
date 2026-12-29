@@ -11,14 +11,20 @@ description: "讀取 Payload REST 和 Local API，處理權限、過濾、分頁
 ```mermaid
 flowchart TD
   accTitle: 不同入口進入內容服務
-  accDescr: REST 與 GraphQL 從請求取身分，在伺服器內的 Local API 則必須明確保留用戶與存取檢查。業務服務可在操作前後增加規則。
-  HTTP["REST 或 GraphQL"] --> Request["解析請求與使用者"]
-  Service["CMS 內部服務"] --> Local["Local API · req / user"]
-  Request --> Operation["集合或全域操作"]
-  Local -->|套用使用者權限| Operation
-  Operation --> Rules["存取控制、驗證及 Hooks"]
-  Rules --> DB[("文件與版本")]
-  DB --> Response["欄位選取與關聯展開"]
+  accDescr: 代表使用者呼叫 Local API 必須顯式啟用存取檢查。Delivery 先驗證網站，再自行收窄查詢和結果。
+  A["一般 REST 或 GraphQL 操作"] --> B["解析請求及有效身分"]
+  C["內部服務代表使用者"] --> D["Local API<br/>req、user、overrideAccess=false"]
+  B --> E["檢查存取條件<br/>集合、文件及欄位"]
+  D --> E
+  E -->|不允許| F["拒絕或收窄結果"]
+  E -->|允許| G["按操作驗證及執行適用 Hooks"]
+  G --> H[("文件及版本")]
+  I["Delivery pages 依 path 讀取"] --> J{"網站金鑰有效？"}
+  J -->|否| K["401"]
+  J -->|是| L["判斷 preview<br/>限制 site、prefix、path 和版本"]
+  L --> M["查詢使用 overrideAccess=true"]
+  M --> H
+  H -->|交付資料| N["Delivery 選取和清理欄位、過濾關聯"]
 ```
 
 後台同來源通常透過 `POST /api/users/login` 取得 `payload-token` Cookie。伺服器腳本可用 `Authorization: JWT <token>`。從非瀏覽器用 Cookie 時亦要符合允許的 Origin。MCP 與 Delivery 使用各自的金鑰。
@@ -80,9 +86,94 @@ export async function listPublishedPages(req: PayloadRequest, root: number) {
 
 通用 PATCH 可能接受條件式批次更新。若意圖是修改一份文件，先按 ID 及網站檢查內容與最新版，再傳最小修改。需要保留格式、政策與引用的視覺編輯，請跟隨[編輯器契約](/docs/editing/editor)。有副作用的要求不應因網絡錯誤直接重送。
 
+### 示範一　保留已發佈版本，只修改單一草稿
+
+只在可拋棄的示範庫練習。使用有權編輯示範站的帳戶。先以登入身分取得精確的頁面 ID、站點及語言根，檢查鎖、審批及最後更新時間。有未審閱的草稿時停止。下例可在 Node 執行，從程序環境取得 `CMS_ORIGIN`、`CMS_JWT`、`DEMO_SITE`、`DEMO_ROOT`、`DEMO_PAGE`。把網址限於獲准的本機後台。JWT 由 `POST /api/users/login` 的回應取得，請勿把它輸出到終端或放入前端程式。
+
+這組示範使用獨立的 `127.0.0.1:4390`，與[本機開發](/docs/operations/local)的 4380 分開。請先確認該連接埠只屬於本次示範伺服器，後台網址和測試資料庫相符，沒有其他 E2E 程序共用。若用另一個示範埠，須同時更新 `CMS_ORIGIN` 和下例的來源檢查。
+
+```js
+import assert from 'node:assert/strict'
+const origin = new URL(process.env.CMS_ORIGIN)
+assert.equal(origin.origin, 'http://127.0.0.1:4390')
+const [site, root, id] = ['DEMO_SITE', 'DEMO_ROOT', 'DEMO_PAGE'].map(k => Number(process.env[k]))
+for (const n of [site, root, id]) assert.ok(Number.isSafeInteger(n) && n > 0)
+async function request(path, body, login = true) {
+  const headers = login ? { Authorization: 'JWT ' + process.env.CMS_JWT } : {}
+  if (body) headers['Content-Type'] = 'application/json'
+  const response = await fetch(new URL(path, origin), {
+    method: body ? 'PATCH' : 'GET', headers, redirect: 'error',
+    body: body && JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error('Check permissions and current version, HTTP ' + response.status)
+  return response.json()
+}
+const path = '/api/pages/' + id + '?depth=0'
+const live = await request(path, undefined, false)
+const before = await request(path + '&draft=true')
+for (const doc of [live, before]) {
+  assert.deepEqual([doc.id, doc.site, doc.root, doc._status], [id, site, root, 'published'])
+}
+assert.equal(live.updatedAt, before.updatedAt)
+const title = 'Demo draft check'
+assert.notEqual(title, live.title)
+const saved = await request(path + '&draft=true', { title, _status: 'draft' })
+assert.equal(saved.doc.id, id)
+const draft = await request(path + '&draft=true')
+assert.deepEqual([draft.id, draft.site, draft.root, draft._status, draft.title], [id, site, root, 'draft', title])
+const current = await request(path, undefined, false)
+assert.deepEqual([current._status, current.title, current.updatedAt], ['published', live.title, live.updatedAt])
+const versions = await request('/api/pages/versions?where[parent][equals]=' + id + '&depth=0&sort=-updatedAt&limit=3')
+const revision = await request('/api/pages/versions/' + versions.docs[0].id + '?depth=0')
+assert.deepEqual([revision.parent, revision.version._status, revision.version.title], [id, 'draft', title])
+```
+
+`saved.doc`、兩次讀取的文件本體和 `revision.version` 是三種不同形狀。時間比對只檢查讀取當刻，並不提供原子式併發保護。若回應遺失、版本有變或公開值不同，停止自動動作，回讀並交由負責人處理。這個流程沒有回復或發佈操作。
+
+### 示範二　新增子頁與副本失敗
+
+在同一個示範庫可向 `POST /api/pages/site-tree/add-child` 送出 `{"parent":null,"root":10,"language":"en","template":"blocks","slug":"demo-draft","title":"Demo draft","autoTranslate":false}`。請把 10 換成已核實的示範根。選了 parent 會跟隨父頁的語言和根。先按根、父頁、slug 及草稿查重，保存回傳的 `id`，依示範一讀取。
+
+開啟 `autoTranslate` 可能產生模型用量。下列為**局部失敗示意**，原頁已建立。
+
+```json
+{"id":40,"builder":"blocks","copyFailures":["/demo/zh: Translation failed"]}
+```
+
+按原頁 ID 逐個核對目的根及副本，使用[翻譯流程](/docs/ai/translation)補做缺少的語言。不要重送整個新增請求。連線中斷時先查根、路徑及關聯，再決定是否需要重試。
+
+### 示範三　上載素材及核對私有預設
+
+使用與第一例相同的環境，另備一張不含個人資料的示範 PNG。在 Node 將以下片段接在 `request` 及識別值定義後執行。表單只有 `file` 和 `_payload` 必要的傳輸結構，後者是 JSON 字串。讓程式庫產生 multipart boundary。
+
+```js
+import { readFile } from 'node:fs/promises'
+const body = new FormData()
+body.set('file', new Blob([await readFile('demo.png')], { type: 'image/png' }), 'demo.png')
+body.set('_payload', JSON.stringify({
+  site, alt: 'Demo blue sample', customMetadata: { title: 'Demo sample', slug: 'demo' },
+}))
+const response = await fetch(new URL('/api/media?locale=en&depth=0', origin), {
+  method: 'POST', redirect: 'error', body, headers: { Authorization: 'JWT ' + process.env.CMS_JWT },
+})
+assert.equal(response.status, 201)
+const { doc } = await response.json()
+const stored = await request('/api/media/' + doc.id + '?depth=0&locale=en')
+assert.deepEqual([stored.site, stored.publicDownload, stored.customMetadata.slug], [site, false, 'demo'])
+```
+
+- 確認格式、實際檔案大小、像素、代理及儲存端限制。此集合並無獨立訂明檔案大小和 MIME 白名單。附件建頁的 8 MiB 只適用該入口。
+- 指定 `folder` 要有編輯權。若目標資料夾有站點會同步該站點。標籤傳 `tagTree` ID 陣列。逐檔記錄結果，只處理失敗檔，網絡中斷先核對是否已建立。
+- 隔離測試中，已授權示範 PNG 回 201，登入回讀為 200，未登入上載、讀私有紀錄及取私有檔均回 403。不存在的資料夾、無效標籤 ID、無效 `rights.licence` 各回 400。`customMetadata` 是 JSON，不能假定它會驗證所有自訂欄位。
+- 下載另查 `publicDownload`、資料夾及特定分享授權。紀錄可見不代表二進位檔已向公眾開放。
+
 ## 原始碼索引
 
 - `apps/cms/src/app/(payload)/api/[...slug]/route.ts`
 - `apps/cms/src/collections/Pages/index.ts`
 - `apps/cms/src/editor/server/server.ts`
 - `docs/api/CONVENTIONS.md`
+- `apps/cms/src/siteTree/tree.ts`
+- `apps/cms/src/collections/Media.ts`
+- `apps/cms/src/dam/downloadAccess.ts`
+- `apps/cms/src/components/AssetLibrary/Library.tsx`

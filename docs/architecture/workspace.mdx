@@ -17,6 +17,7 @@ flowchart TB
   CMS --> Conf["core-config"]
   CMS --> CA["central-api"]
   CMS --> Pack["code-package"]
+  Pack --> Block
   Central["apps/central"] --> CA
   CMS -.->|套件執行請求| Host["apps/code-host"]
   Pub["apps/publish"] -.->|讀網站輸出| CMS
@@ -35,6 +36,8 @@ flowchart TB
 | `packages/core-config` | 版本方案與功能開關解析。 |
 | `packages/central-api` | 實例與 Central 間的共用合約及用戶端。 |
 | `packages/code-package` | 程式套件規格、打包、驗證及 CLI。 |
+
+實線表示工作區套件的直接依賴，虛線是執行時的服務或輸出交換。修改 `block-contract` 時，除了 CMS，也要核對 `code-package` 的打包檢查及相容性。
 
 ## 從網址找到來源
 
@@ -61,6 +64,17 @@ rg 'editor-save|mcp' apps/cms/tests
 
 `payload-types.ts`、Admin import map 與 `docs/api/` 的合約來自產生器。需要修改時先改配置，再[重新產生及檢查](/docs/operations/testing)。
 
+## 一份資料如何交給瀏覽器
+
+| 邊界 | 在哪裡執行 | 可以傳下去的內容 |
+|---|---|---|
+| `app/(frontend)/[...sitePath]/page.tsx` 及 SitePage | 非同步 Server Component 從請求定位網站、根及版本 | 取回所需資料，再交給分支和網站元件。資料庫連線和憑證留在伺服器 |
+| `customer/server.ts` | 伺服器 Loader 透過 `LoadContext.content` 讀取受限資料 | 只回 View 所需的可序列化結果。缺資料時安排空狀態 |
+| 畫布及網站共用的 View | 顯示元件須可在瀏覽器運行。編輯器使用對應畫布資料 | 純 props 輸出標記。不要把 PayloadRequest、資料庫物件、節點專用程式或秘密帶進瀏覽器 |
+| 局部互動 | 只在需要事件或瀏覽器狀態的葉節點使用 `'use client'` | 限制用戶端依賴。公開頁不得載入 `@puckeditor/core` |
+
+驗收時，把同一示範資料分別經儲存回讀、畫布、草稿預覽及公開版本比較。檢查 HTML、鍵盤互動及瀏覽器載入的資產，再跑公開路由依賴檢查。詳見[網站模組實例](/docs/extensions/blocks)。
+
 ## 原始碼索引
 
 - `pnpm-workspace.yaml`
@@ -69,3 +83,8 @@ rg 'editor-save|mcp' apps/cms/tests
 - `apps/cms/src/editor/address.ts`
 - `apps/cms/src/blocks/rendering/RenderBlocks.tsx`
 - `apps/cms/scripts/generate-api-docs.ts`
+- `packages/code-package/package.json`
+- `apps/cms/src/app/(frontend)/[...sitePath]/page.tsx`
+- `apps/cms/src/website/pages/SitePage/index.tsx`
+- `apps/cms/src/editor/config.tsx`
+- `apps/cms/src/customer/server.ts`

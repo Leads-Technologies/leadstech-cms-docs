@@ -1,0 +1,18 @@
+﻿status,priority,name,kind,category,purpose,input,output,http,source,acceptance
+提案，未實作,P1,searchContent,擴充,模型搜尋,修正自訂語言前綴的索引，支援按網站搜尋。簡中可在 P3 再加。,query、locale、siteId?、limit?,已授權的搜尋結果、來源、語言、摘要,GET /api/ai-models/search,src/ai/mcp.ts、src/ai/search.ts,同站 /en 及自訂 /…/en 都要找到已發佈內容。重建索引後驗證跨站範圍。簡中須另測模型與參數。
+提案，未實作,P1,listSiteRoots,新增,只讀,列出使用者可操作的網站、地區和語言,siteId?,siteId、rootId、language、prefix、canEdit,GET /api/pages/site-tree,src/siteTree/tree.ts,只回傳獲授權範圍。已有 listSitePackages 且符合最小權限時可省略。
+提案，未實作,P1,listPageTree,新增,只讀,瀏覽指定語言的頁面階層，找出目標頁面,rootId、parentId?、cursor?、limit?,頁面 ID、標題、路徑、子頁數、下一頁游標,GET /api/pages/site-tree,src/siteTree/tree.ts,按根目錄及父頁分頁。兩站同名頁面不會混在一起。
+提案，未實作,P1,getPageContext,新增,只讀,取得 AI 可讀的頁面文字及可編輯欄位,id、version（draft 或 published）,網站、語言、區塊及欄位識別、文字、updatedAt,GET /api/pages/:id,src/ai/assist.ts、src/customer/fieldPaths.ts,遵守用途設定及權限。保留區塊識別，不預設交出整份原始版面。
+提案，未實作,P1,getReferences,新增,只讀,修改前檢查內容引用和未發佈依賴,collection、id,引用來源、待發佈依賴、可見連結,GET /api/references,src/references/index.ts,初期限 pages、posts、media。只回傳有權查看的文件。
+提案，未實作,P1,getMediaUsage,新增,只讀,查明一張圖片正被哪些內容使用,mediaId,可見的頁面、文章和引用位置,GET /api/media/:id/usage,src/dam/usage.ts,沿用素材庫及引用文件權限。只提供使用情況，不能改動或刪除檔案。
+提案，未實作,P1,getSiteLayoutContext,新增,只讀,查看指定網站的實際頁首、頁尾與共用區塊來源,siteId、rootId、version,版面設定、繼承關係及可見區塊清單,GET /api/site-layouts、GET /api/site-layouts/:id/chrome-impact、GET /api/studio-sections/:id/usage,src/sharedBlocks/siteLayout.ts、src/sharedBlocks/usage.ts,分清網站繼承與舊全域設定。檢查共用區塊時使用可見結果。
+提案，未實作,P2,listArticles,新增,只讀,依語言、目錄、年份或標題搜尋有獨立頁面的動態文章,rootId、folder?、year?、query?、page?,文章清單、可用目錄、頁碼,GET /api/content-entries/sites-articles,src/siteTree/articles.ts,按網站權限及目錄限制回傳。清楚區分 content-entries 和 posts。
+提案，未實作,P2,listArticleTemplates,新增,只讀,建立文章前找出指定位置能選的範本及模型,rootId、parentId?、folderId?,範本和模型 ID、欄位型別、必要條件,GET /api/page-templates、GET /api/content-definitions,src/pageTemplates/allowed.ts、src/contentModels/articleWriter.ts,只列同站、已發佈、啟用且符合放置規則的範本。建立時重新驗證。
+提案，未實作,P2,getArticleContext,新增,只讀,讀取動態文章現有欄位、內容和修訂版本,id、version,可讀文字、可改欄位、範本和 updatedAt,GET /api/content-entries/:id/page-properties,src/contentModels/entryEditor.ts,編輯屬性沿用現有編輯權限。禁止把隱藏或禁止 AI 使用的欄位交給模型。
+提案，未實作,P2,createArticleDraft,新增,建立草稿,按範本新增一篇動態文章,rootId、templateId、位置、draft、requestId,新草稿 ID、後台連結、版本,POST /api/content-entries/article-create,src/contentModels/articleWriter.ts,伺服器限定草稿，同站、唯一地址及範本均須檢查。相同請求重送只建立一份。
+提案，未實作,P2,updateArticleDraft,新增,修改草稿,只更新一篇動態文章中獲准修改的欄位,id、expectedUpdatedAt、changes,欄位差異、草稿版本、後台連結,POST /api/content-entries/:id/editor-save,src/contentModels/entryEditor.ts,保留其餘正文、欄位及關聯。舊版本回報衝突，拒絕發佈及自動送審。
+提案，未實作,P2,updatePageTextDraft,新增,修改草稿,精準修改一頁內指定文字，減少誤改其他區塊,id、expectedUpdatedAt、blockId、field、before、after,變更摘要、新修訂、預覽位置,POST /api/pages/:id/editor-save,src/editor/server/server.ts、src/customer/fieldPaths.ts,只改單一頁面。拒絕批次、鎖定、原文不符或版本過期，保留格式及其他區塊。
+提案，未實作,P2,compareDraft,新增,只讀,交付人員審核前比較頁面草稿與指定版本,id、baseVersion、draftVersion,依欄位整理差異、未發佈引用提示,GET /api/pages/:id/compare、GET /api/pages/:id/timeline,src/pageVersions/index.ts,先支援頁面。核對版本讀取權限，只顯示獲准查看的內容。
+提案，未實作,P3,submitDraftForReview,新增,送審,由人確認變更後，提交指定修訂給審批人員,collection、id、versionId、note?、確認憑證,送審狀態、申請識別及後台連結,POST /api/pages/:id/review、POST /api/editorial-approvals,src/workflow/index.ts、src/workflow/requests/service.ts,依內容類型擇一。需人手確認，過期或重複請求被拒，AI 無審批或發佈權。
+提案，未實作,P3,checkPageSeo,新增,模型分析,檢查頁面標題、描述及 SEO 問題並提出建議,pageId、version、language,問題、修改建議、模型用量,POST /api/ai-models/assist,src/ai/assist.ts,重用 seoCheck 與 AI Gateway。事先確認模型和預算，只回傳建議。
+提案，未實作,P3,translateDraft,新增,翻譯草稿,在指定語言建立翻譯草稿,sourceId、targetRootId、sourceVersion、targetVersion?,譯文差異、未翻譯欄位、目標草稿,POST /api/ai-models/translate、POST /api/pages/:id/language-copy,src/ai/translate.ts、src/ai/gateway.ts,先檢查來源及目的權限、欄位用途和預算。經人確認，不覆寫已更新語言副本。

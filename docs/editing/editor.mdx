@@ -29,13 +29,14 @@ sequenceDiagram
   E->>P: 以使用者讀取草稿
   P-->>E: 頁面及所需關聯
   E->>C: toEditorData
-  C-->>B: 畫布元件與根層資料
+  C-->>E: 畫布元件<br/>及根層資料
+  E-->>B: loadEditorData 回傳及渲染畫布
   B->>E: POST editor-save
   E->>P: 重新讀取前一份草稿
   E->>C: fromEditorData 與富文字轉換
   C-->>E: hero、layout
   E->>P: update，執行集合規則
-  opt 要求驗證
+  opt 此分支支援且要求驗證
     E->>P: rereadEditorData
   end
   E-->>B: 狀態、時間及可選 verifiedData

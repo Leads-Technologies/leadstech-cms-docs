@@ -11,15 +11,17 @@ description: "從改動選擇單元、整合、瀏覽器及正式建置驗證，
 ```mermaid
 flowchart TD
   accTitle: 核心變更與測試證據
-  accDescr: 所有改動先經靜態檢查。依邏輯、資料與介面選擇不同測試，然後執行正式建置和公開頁依賴檢查。部署前另驗收具體實例。
-  Code["界定改動與預期結果"] --> Static["型別與 lint"]
-  Static --> Unit["純函式與合約 · Vitest"]
-  Static --> Int["資料庫與 API<br/>Vitest"]
-  Static --> Browser["操作與渲染 · Playwright"]
-  Unit --> Build["正式建置<br/>公開頁依賴檢查"]
-  Int --> Build
-  Browser --> Build
-  Build --> Instance["實例組裝<br/>視覺及編輯驗收"]
+  accDescr: 本版 Core 工作流程自動執行指定檢查。整合、瀏覽器及實例驗收屬於不同證據，不能只從綠色 CI 推論。
+  Scope["界定改動、測試<br/>及預期結果"] --> CI["同庫 PR 或符合條件的 main<br/>Core CI"]
+  CI --> Dependencies["安裝及遷移"]
+  Dependencies --> Static["型別、lint、單元測試"]
+  Static --> Build["建置並檢查公開頁<br/>沒有載入 Puck"]
+  Scope --> Int["另行執行對應的整合測試"]
+  Scope --> UI["介面變更另附瀏覽器及視覺證據"]
+  Build --> Audit["核對必要證據"]
+  Int --> Audit
+  UI --> Audit
+  Audit --> Instance["部署前由實例流程驗收組裝結果"]
 ```
 
 ## 先分隔環境
@@ -63,6 +65,20 @@ node apps/cms/scripts/check-no-puck-on-public.mjs
 
 本版核心 `.github/workflows/ci.yml` 在同一倉庫 PR 和 main 更新時，使用暫時的 PostgreSQL 17，執行鎖檔安裝、遷移、型別、lint、單元測試、建置及無 Puck 檢查。該檔案沒有列入全部整合、E2E 或實例視覺回歸。應按改動補上相關證據，再依[發行流程](/docs/operations/release)驗收。
 
+## 技術文件的人工驗收
+
+文件庫的 `npm run check:core` 可以核對指定版本、來源行號、簽名及部分工具輸入。Pages 工作流程只讀文件庫的已提交資料，取不到私有 Core 實例。結構檢查通過時，操作意義、圖中關係及證據描述仍可能出錯。以下列出每次更新時應以固定版本另外核對的反例。
+
+| 抽查對象 | 合格例子 | 應阻止發行的反例 |
+|---|---|---|
+| HTTP 與啟用條件 | `POST /api/pages/:id/review` 更新頁面審核流程。以實際註冊和具名處理器再核對方法與路徑差集 | 註記成即時發佈、漏列資料夾權限或把未啟用版本列為可用 |
+| GraphQL | `Query.Page` 按 ID 讀取。按整份 SDL 核對欄位、引數、輸入型別及輸出 | 根欄位總數相同就忽略輸入差異，或將讀取寫成建立 |
+| MCP 參數與權限 | `findPages.where` 是 JSON 字串。對照該工具的開關、參數與服務分支 | 把字串寫成可直接傳物件、調換開關或忽略以 ID 查詢的分支 |
+| 測試證據 | 分清列出工具、成功回應、內容解析、獨立回讀及副作用 | 以 HTTP 200 保證已寫入，或把抽驗擴大為全部操作成功 |
+| 資料關係 | `site-layouts.site` 必填且唯一。每個站點可有零或一份版面 | 將歷史版本當成多份目前版面，或由圖推斷資料會一併刪除 |
+
+發行紀錄要列出文件及 Core 的 commit、差異、通過和失敗項、未測範圍與複核依據。另查[下載清單](/docs/operations/reference)可否重新開啟和正確去重，在寬窄視窗檢查圖、表格及鍵盤導覽。發佈前檢查來源、下載檔、搜尋索引和建置產物，移除實例資料、憑證及本機私有路徑。不要把私有倉庫的憑證或實測原始回應交給公開 PR。
+
 ## 原始碼索引
 
 - `TESTING.md`
@@ -73,3 +89,6 @@ node apps/cms/scripts/check-no-puck-on-public.mjs
 - `apps/cms/playwright.config.ts`
 - `apps/cms/scripts/check-no-puck-on-public.mjs`
 - `apps/cms/tests/int/api.int.spec.ts`
+- `apps/cms/src/sharedBlocks/siteLayout.ts`
+- `apps/cms/src/ai/mcp.ts`
+- `docs/api/schema.graphql`

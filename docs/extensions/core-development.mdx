@@ -1,0 +1,180 @@
+---
+title: "從 Core 集合到受限 API 與 MCP 工具"
+sidebar_label: "核心擴充實例"
+description: "以獨立的示範集合及共用的公開頁面狀態查詢，說明 Payload 註冊、站點權限、文件讀取、版本產物及驗收。"
+---
+
+:::info[三個未安裝的示範]
+下列程式碼只用來解釋開發方式。`demo-notes`、`GET /api/demo-page-state` 和 `demoPageState` 都不在本版 Core，亦未計入 [HTTP](/docs/api/explorer) 或 [23 個 MCP 工具](/docs/ai/tools)。範例只用示範資料，沒有執行結構變更、發證或發佈。
+:::
+
+## 先選變更層級
+
+1. 先查現有設定、集合及服務。只需讀取已發佈資料時，先看 [Delivery](/docs/api/delivery) 或內建查詢。
+2. 多個網站可共用的新資料模型、授權規則及服務才考慮加入 Core。遵循專案規則，先定義驗收條件、分支和審查範圍。涉及存取控制的設計先由負責人審核。
+3. 單站的呈現及互動放在[網站模組](/docs/extensions/blocks)。網站模組不能增加集合、欄位、SQL 或遷移。內容、圖片及示範記錄經 CMS 寫入，勿隨程式提交。
+
+範例一說明獨立集合。範例二和三共用現有 pages，因此不用先安裝範例一。所有路徑相對 `apps/cms`。
+
+## 一　新增只准管理員維護的集合
+
+需求是讓具指定站點讀權的後台帳戶查閱該站的示範記錄，只有平台管理員可以維護，內部註記亦只供管理員讀取。先比較 `collections/Categories.ts` 和 `access/sites.ts`。這裏刻意不開放匿名讀取。
+
+```ts
+// Proposed file: src/collections/DemoNotes.ts
+import type { CollectionConfig } from 'payload'
+import { adminFieldOnly, adminOnly } from '@/access/roles'
+import { siteFilter } from '@/access/sites'
+
+export const DemoNotes: CollectionConfig = {
+  slug: 'demo-notes',
+  admin: { useAsTitle: 'label' },
+  access: {
+    read: ({ req }) => siteFilter(req.user, 'site', 'read'),
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
+  },
+  fields: [
+    { name: 'site', type: 'relationship', relationTo: 'sites', required: true, index: true },
+    { name: 'label', type: 'text', required: true, maxLength: 100 },
+    { name: 'internalNote', type: 'textarea',
+      access: { read: adminFieldOnly, create: adminFieldOnly, update: adminFieldOnly } },
+  ],
+  hooks: {
+    beforeValidate: [({ data }) => {
+      if (typeof data?.label === 'string') return { ...data, label: data.label.trim() }
+      return data
+    }],
+  },
+}
+```
+
+在 `src/payload.config.ts` 匯入 `DemoNotes`，加進目前會經 `.map(withAudit)` 的集合清單一次。保留原有集合、外掛和 `blocksAsJSON`。`beforeValidate` 在驗證前整理值，`withAudit` 在已有 hooks 後附加 beforeChange、afterChange 和 afterDelete。若有額外通訊副作用，先確認交易完成及可安全重試，再考慮交給既有工作機制。
+
+**存取驗收。** 建立兩個示範站各一筆資料，用平台管理員、只獲配甲站的 viewer 及匿名身分核對。viewer 清單只可出現甲站，指定乙站 ID 也不得取得文件。檢查 viewer 讀取時沒有 `internalNote` 且不能建立或更新。再驗證空白標題、缺少站點、不存在的關聯和合法更新的稽核。新增含站點關聯的集合還要明確設計刪站、封存、匯出及還原時如何處理，不能假定現有移除規劃會包括新集合。
+
+## 二　為既有頁面提供單筆狀態查詢
+
+假設只需核實「獲配站點的一個頁面有沒有已發佈版」，不需要正文或草稿。服務先檢查後台資格及站點，再用相同請求和有效使用者執行受限查詢。只回明確選取的欄位。示範站點與 ID 皆由調用者提供，沒有固定任何真實站點。
+
+```ts
+// Proposed file: src/demo/pageState.ts
+import type { Endpoint, PayloadRequest } from 'payload'
+import { z } from 'zod'
+import { canUseAdmin } from '@/access/roles'
+import { canAccessSite } from '@/access/sites'
+
+const id = z.number().int().positive().safe()
+export const stateInput = z.object({ site: id, id }).strict()
+
+export async function publishedState(req: PayloadRequest, input: unknown) {
+  if (!req.user) return { status: 401, body: { ok: false, reason: 'sign_in' } }
+  const parsed = stateInput.safeParse(input)
+  if (!parsed.success) return { status: 400, body: { ok: false, reason: 'invalid_input' } }
+  const { site, id } = parsed.data
+  if (!canUseAdmin(req.user) || !canAccessSite(req.user, site, 'read')) {
+    return { status: 403, body: { ok: false, reason: 'forbidden' } }
+  }
+  const result = await req.payload.find({
+    collection: 'pages', req, user: req.user, overrideAccess: false,
+    draft: false, limit: 1, depth: 0,
+    where: { and: [
+      { site: { equals: site } }, { id: { equals: id } },
+      { _status: { equals: 'published' } },
+    ] },
+    select: { updatedAt: true, _status: true },
+  })
+  const page = result.docs[0]
+  if (!page || page._status !== 'published') {
+    return { status: 404, body: { ok: false, reason: 'unavailable' } }
+  }
+  return { status: 200, body: { ok: true, site, id: page.id, updatedAt: page.updatedAt } }
+}
+
+export const demoPageStateEndpoint: Endpoint = {
+  method: 'get',
+  path: '/demo-page-state',
+  async handler(req) {
+    const query = req.searchParams
+    const values = (name: string) => query.getAll(name)
+    const number = (name: string) => {
+      const entries = values(name)
+      return entries.length === 1 && /^[1-9][0-9]*$/.test(entries[0]) ? Number(entries[0]) : null
+    }
+    const unknown = [...query.keys()].some(k => k !== 'site' && k !== 'id')
+    const input = unknown ? null : { site: number('site'), id: number('id') }
+    const { status, body } = await publishedState(req, input)
+    return Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
+  },
+}
+```
+
+在 `src/payload.config.ts` 匯入 `demoPageStateEndpoint` 並加入頂層 `endpoints`。`path` 不重複加 `/api`。此範例只查詢一項資源，沒有額外寫入交易。要改成寫入時，須重新設計權限、文件鎖、版本衝突、冪等及失敗回滾。不能單純改 method。
+
+| 示範要求 | 應驗證的結果 |
+|---|---|
+| 已登入，`?site=10&id=41` 符合甲站已發佈頁 | 200，`ok:true`、site、id、updatedAt。沒有正文、標題或草稿 |
+| 未登入 | 401，`sign_in` |
+| 已登入但缺 ID、重複參數、負數、超出安全整數或傳入 draft | 400，`invalid_input` |
+| viewer 查詢未獲配的乙站 | 403，`forbidden` |
+| 查甲站但給乙站文件 ID、查無資料或只有草稿 | 404，`unavailable`，不揭露其他站點資訊 |
+| 同一頁另有未公開修改 | 應對照公開版的時間，不能用最新草稿冒充公開版 |
+
+## 三　給同一服務加一個 MCP 入口
+
+若只有 MCP 使用，不必同時建立 REST 入口。可直接註冊服務。下面的 `parameters` 傳入 Zod 的欄位 shape，handler 再驗證實際收到的參數及身分。
+
+```ts
+// Proposed file: src/demo/pageStateTool.ts
+import type { PayloadRequest } from 'payload'
+import { publishedState, stateInput } from './pageState'
+
+export const demoPageStateTool = {
+  name: 'demoPageState',
+  description: 'Read the published timestamp of one accessible demo page. No drafts or content.',
+  parameters: stateInput.shape,
+  async handler(args: Record<string, unknown>, req: PayloadRequest) {
+    const result = await publishedState(req, args)
+    return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] }
+  },
+}
+```
+
+在 `src/ai/mcp.ts` 匯入 `demoPageStateTool`，加入既有 `mcp.tools` 陣列，保留現有工具。預期金鑰開關是 `payload-mcp-tool.demoPageState`，按目前外掛覆寫規則應預設關閉。要對照生成型別、舊金鑰及新金鑰驗證，不能只靠程式名稱推論授權已生效。
+
+對於已協商連線，使用 `tools/list` 檢查開關前後差異。明確授權後才用 `tools/call` 傳入 `{"site":10,"id":41}`。SDK 或外掛可能先拒絕無效輸入。進入 handler 的請求在 `result.content` 文字中包一個含 status、body 的 JSON 物件，需同時驗證傳輸、協議、`status === 200`、`body.ok === true`、ID 與站點。傳回的 status 是本例的應用欄位，不能當成實際 HTTP 狀態。
+
+正式接入前加上服務例外、空結果、未知欄位及撤銷重連測試。此示範只回公開版時間，沒有處理 `getPageContext` 的文字提取、`use.ai` 或編輯提案。詳見[受限工具設計](/docs/ai/tool-design)。
+
+## 如何交付結構及合約變更
+
+在已核實、可拋棄的開發庫，按實際變更執行。新增集合一般會改變結構，MCP 工具開關也可能增加欄位。單純新增讀取路由通常不涉及遷移。先看差異再決定。
+
+```bash
+./pnpmw generate:types
+./pnpmw --filter @leadstech/cms run generate:importmap
+./pnpmw generate:api-docs
+./pnpmw payload migrate:status
+# Run only when the schema changes, then review the generated migration.
+./pnpmw payload migrate:create demo_notes
+```
+
+1. 審閱型別、import map、SQL、快照和遷移順序。在空庫以及有舊示範資料的升級庫驗證，再做結構差異檢查。步驟見[結構及還原](/docs/operations/database)。
+2. `apps/cms/scripts/generate-api-docs.ts` 會列出頂層自訂端點。若需要準確摘要，同步維護 `OTHER_ENDPOINT_PURPOSE`。核對 REST、schema 及實際註冊，新增的集合和 HTTP 操作要有角色與失敗案例。
+3. 用[分隔的測試環境](/docs/operations/testing)執行型別、lint、單元及相關整合測試。有畫面改動才加入相應瀏覽器驗證。確認預設模組仍能建置。任何失敗先保留證據。
+4. Core 變更經獨立審查合併後，再把 Docs 基線更新到已驗證的 commit，更新相應靜態索引、統計及測試。新增工具需比對完整與最低權限清單，才可由「示範」改為「已提供」。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/collections/Categories.ts`
+- `apps/cms/src/audit/index.ts`
+- `apps/cms/src/access/roles.ts`
+- `apps/cms/src/access/sites.ts`
+- `apps/cms/src/collections/Pages/index.ts`
+- `apps/cms/src/ai/mcp.ts`
+- `apps/cms/src/ai/report.ts`
+- `apps/cms/scripts/generate-api-docs.ts`
+- `apps/cms/scripts/check-migration-drift.ts`
+- `docs/ARCHITECTURE-APPROACH-2.md`

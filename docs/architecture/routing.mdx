@@ -13,19 +13,20 @@ description: "逐步解讀 Host 解析、網站前綴、商店路由、後台路
 ```mermaid
 flowchart TD
   accTitle: 請求由入口到渲染器
-  accDescr: 專用媒體、商店、網站與後台各有分支。網站主機只接受自己的語言根，後台入口才會交給管理路由。
-  Start["Host + 路徑"] --> File{"專用路徑？"}
-  File -->|符合| Media["對應處理器及讀取檢查"]
-  File -->|其餘| Shop{"商店主機？"}
-  Shop -->|是| Store["商店頁及指定 API"]
-  Shop -->|否| Domain{"網站主機？"}
-  Domain -->|是| Allowed{"路徑與語言<br/>獲准？"}
-  Allowed -->|否| Fail["404"]
-  Allowed -->|是| Root["補齊前綴或解析別名"]
-  Domain -->|否| Author["管理路由或預設語言分流"]
-  Author --> CMS["Admin / Editor / API"]
-  Author --> Web["網站頁面"]
-  Root --> Web
+  accDescr: 僅展開排除商店、特定媒體、交付與商店捷徑後的網站主機分支。主機別名轉址先於頁面語言解析。
+  A["已命中一般網站 Host"] --> B{"作者專用路徑？"}
+  B -->|是| X["404"]
+  B -->|否| C{"具主網域的別名？"}
+  C -->|是| Y["301 至主網域<br/>保留路徑及查詢"]
+  C -->|否| D{"特殊檔名？"}
+  D -->|robots 或 sitemap| E["回傳對應內容"]
+  D -->|favicon| F["交給 Next.js"]
+  D -->|其餘帶副檔名| X
+  D -->|一般頁面| G{"前綴指向其他站？"}
+  G -->|是| X
+  G -->|否| H{"可由現有前綴或語言根取得 hostedPath？"}
+  H -->|否| X
+  H -->|是| I["website 檢查頁面轉址<br/>否則放行或 rewrite"]
 ```
 
 這是主要分支的概念圖。`/_next/image`、`/media`、商店及分享等專用途徑要看各自的 handler。代理層會重建內部的商店、追蹤及預覽標記。權限要在資料讀寫階段再次檢查。
@@ -43,23 +44,23 @@ flowchart TD
 ```mermaid
 sequenceDiagram
   accTitle: 從公開網址找出已發佈頁面
-  accDescr: 網站域名解析後，代理層找出該網站的語言根，內部改寫為前綴及相對路徑，再查公開版本。
+  accDescr: 網站路由函式由代理在程序內調用。只有內部改寫後才交由頁面元件讀取內容。
   participant B as 訪客
   participant P as Proxy
-  participant R as 網站路由
+  participant R as 頁面元件
   participant D as Payload
   B->>P: GET /about
-  P->>R: 以主機名稱找網站及語言根
-  R-->>P: site 與 roots
-  P->>P: 選 master 或語言匹配的 root
-  P->>D: 檢查已發佈的頁面轉址
-  alt 有有效轉址
+  P->>P: routeSiteHost 查詢站點及語言根
+  P->>P: hostedPagePath 補回前綴
+  Note over P,D: 未帶語言時依序查 master、預設語言、首個 root
+  P->>D: 查已發佈的頁面轉址
+  alt 有效轉址
     P-->>B: 301 或 302
-  else 正常頁面
+  else 命中可改寫的網站頁面
     P->>R: 內部改寫至 prefix + /about
-    R->>D: 讀取頁面及內容
-    D-->>R: 已發佈版本
-    R-->>B: 網站 HTML
+    R->>D: 依站點、語言根及地址查詢
+    D-->>R: 公開版本或無相符內容
+    R-->>B: 頁面或找不到內容
   end
 ```
 

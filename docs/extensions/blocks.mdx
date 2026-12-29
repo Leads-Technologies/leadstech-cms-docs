@@ -30,6 +30,21 @@ flowchart TD
 - `index.ts` 用 `defineCustomerModule` 登記 `blocks` 或 `customBlocks`。顯示元件必須能在瀏覽器執行。行內可編輯文字使用 `plainText`。
 - `server.ts` 用 `defineCustomerServer` 登記 loaders。只有此層讀取核心提供的內容能力。回傳可交給顯示元件的資料，沒有資料時提供可理解的空狀態。
 
+## 編譯模組適用於哪些網站
+
+`CUSTOMER_MODULE_SITES` 只決定編譯模組的適用範圍。它按逗號分隔，去空白並用 `Number` 解析，只保留正整數。下表的 10 和 20 都是虛構示範 ID。
+
+| 設定 | 已建立請求上下文時的站點選擇 |
+|---|---|
+| 未設定、空白 | 不限制站點 |
+| `oops,0,-2` | 沒有有效 ID，視為不限制站點。配置錯誤可能擴大範圍 |
+| `10` | 只限 10，未能取得有效站點時不套用 |
+| `10,20,oops` | 10 和 20，有效清單以外的站點不套用 |
+
+- 伺服器在頁面與導覽渲染前應等待 `setCustomerSite`。若連請求上下文也未建立，解析器回 `undefined`。沒有其他顯式狀態時，伺服器僅在環境值空白時預設啟用。無效但非空的清單在此階段與表中結果不同。
+- 編輯器可用 `setCustomerActive` 顯式指定狀態。瀏覽器未設定時預設啟用。這些選擇不提供資料授權。
+- 另有適用程式套件時，編輯與已驗證預覽用 installed，訪客用 live。優先使用該套件的宣告，缺少對應元件時回核心。發佈前用兩個示範站分別比較畫布、預覽和公開頁，包含清單外站點、無效清單、套件尚未發佈及已發佈四種情況。
+
 ## 條件覆寫範例
 
 以下是**示範網站模組片段**，只針對置中的二級標題選擇自訂 View。元件保留原有文字及語義。其餘標題交由核心處理。可把含 JSX 的範例放在模組內的 `views.tsx`，再由 `index.ts` 具名匯出 `customer`。
@@ -63,6 +78,71 @@ export const customer = defineCustomerModule({
 
 根目錄缺失時應處理空清單。畫布由核心的 `/api/customer-block-data` 取得所需結果，隔離套件的畫布 HTML 另有 `/api/customer-block-html`。網站程式碼不能直接連資料庫或取得整合密鑰。
 
+## 示範模組　新增一個純文字區塊
+
+以下範例只供獨立示範網站模組使用，未安裝到 Core。先確認現有設定、範本及 View 無法表達需要的結構。此處為了示範，將一個可翻譯的說明和一個不應交給模型的代碼放在同一區塊。所有實際文字由編輯者在 CMS 輸入。
+
+**第一步**　在網站模組的 `src/schema.ts` 宣告可序列化欄位。schema 不匯入 React、樣式或伺服器函式。
+
+```ts
+// Demo module: src/schema.ts
+import { defineCustomerSchema } from '@leadstech/block-contract'
+
+export const customerSchema = defineCustomerSchema({
+  name: 'demo',
+  blocks: [{
+    slug: 'demoNotice',
+    label: 'Demo notice',
+    fields: [
+      { name: 'message', type: 'textarea', label: 'Message' },
+      { name: 'reference', type: 'text', label: 'Reference',
+        use: { translate: false, ai: false, search: false } },
+    ],
+    defaults: { message: '', reference: '' },
+  }],
+})
+```
+
+**第二步**　在 `src/blocks/demoNotice/View.tsx` 建立可在瀏覽器畫布及網站執行的純顯示元件。`use.ai` 等為指定內容流程的用途標記，不能當成通用存取控制。請勿把秘密放入 reference。
+
+```tsx
+// Demo module: src/blocks/demoNotice/View.tsx
+import { plainText } from '@leadstech/block-contract'
+
+export function DemoNotice({ message, reference }: Record<string, unknown>) {
+  const text = plainText(message)
+  if (!text) return null
+  const code = plainText(reference)
+  return <aside className="demo-notice">
+    <p>{text}</p>
+    {code && <small>{code}</small>}
+  </aside>
+}
+```
+
+**第三步**　由 `src/index.ts` 匯出模組，`src/server.ts` 匯出伺服器設定。名稱需與 schema 對應。已有模組時合併到既有匯出，勿重複宣告或覆蓋原有 blocks。
+
+```ts
+// Demo module: src/index.ts
+import { defineCustomerModule } from '@leadstech/block-contract'
+import { DemoNotice } from './blocks/demoNotice/View'
+
+export const customer = defineCustomerModule({
+  name: 'demo', blocks: {}, customBlocks: { demoNotice: DemoNotice },
+})
+```
+
+```ts
+// Demo module: src/server.ts
+import { defineCustomerServer } from '@leadstech/block-contract'
+
+export const customerServer = defineCustomerServer({ loaders: {} })
+```
+
+這個例子只使用儲存欄位。現有合約的 `loaders` 鍵由 `OverridableBlocks` 定義，不能假設每個新增的 customBlocks slug 都可註冊相同名稱的 Loader。
+
+**第四步**　由[實例組裝及驗收](/docs/operations/release)載入示範模組。在准許的示範站新增區塊，輸入兩個示範值，保存後關閉再開。核對 `layout` 內的 `blockType`、欄位值和排序，對照畫布、預覽、獲批後的公開版本。再測空字串、複製、翻譯、未選用模組的站點和原有頁面。網站只依賴合約及允許的依賴，公開路由不得載入 Puck。不需要修改核心資料表。
+
 ## 新增欄位時的驗收
 
 `FieldV1` 支援 text、textarea、media、link 及巢狀 array。`use.translate`、`use.search`、`use.ai` 預設對文字類型啟用。存放代碼、SKU 和網址的文字欄位應明確關閉不適合的用途。`structuredData` 保留作語義標記，不能推斷會自動輸出完整結構化資料。
@@ -79,3 +159,6 @@ export const customer = defineCustomerModule({
 - `apps/cms/src/customer/module/schema.ts`
 - `apps/cms/src/customer/module/server.ts`
 - `apps/cms/src/customer/module/index.ts`
+- `apps/cms/src/customer/siteScope.ts`
+- `apps/cms/src/customer/remote/live.ts`
+- `packages/block-contract/src/index.test.ts`

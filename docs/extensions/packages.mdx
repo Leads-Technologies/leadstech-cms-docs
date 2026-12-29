@@ -27,7 +27,7 @@ sequenceDiagram
   S-->>A: id、path 及 draft
 ```
 
-`leadstech-page-package` 的 `schemaVersion` 為 1，上限 2 MiB，`requires` 最多 20 項，layout 最多 300 項。匯出使用標準區塊頁，不能將 Studio 視覺頁當作同一格式。列表每頁 30 項，列得出來仍需驗證是否可匯出。
+`leadstech-page-package` 的 `schemaVersion` 為 1，匯出上限為 2 MiB 減 1 KiB，`requires` 最多 20 項，layout 最多 300 項。匯出使用標準區塊頁，不能將 Studio 視覺頁當作同一格式。列表每頁 30 項，列得出來仍需驗證是否可匯出。
 
 | REST 操作，相對 `/api/package-manager` | MCP 對應 |
 |---|---|
@@ -37,22 +37,47 @@ sequenceDiagram
 | `POST /preview` | `previewPagePackage` |
 | `POST /install` | `installPagePackageDraft` |
 
+**檢查預覽的最終路徑。** 候選清單按根及標題或 slug 找頁，`visual` 頁可以出現在清單內而被匯出拒絕。指定新的 `slug` 會將目的地改為該根的頂層路徑，須重新核對父子位置與衝突。相依超額、輸入太大或目的地不可用時停止安裝。REST 的大小檢查包括整體請求，MCP 檢查 `packageJson` 的 UTF-8 位元組，不能直接用字串長度估算。
+
 REST 預覽使用 `package` 物件。MCP 使用 `packageJson` 字串，最後安裝另要求 `confirmed=true`。就緒時計劃有效 10 分鐘，綁定操作者、輸入及當時摘要。目標已變、相依改變或預覽過期時要重新請求預覽。這套工具不提供整站安裝或直接發佈。
+
+### 候選頁、內容大小和目的地
+
+`findPackagePages` 根據語言根、slug 及選用的標題查詢列出候選，每頁 30 筆。真正匯出時重讀含草稿的文件，另查站點、根、引用和編輯器類型。Visual 頁即使出現在清單，匯出仍回 422。
+
+- 單頁 JSON 匯出以序列化後的位元組計，上限為 2 MiB 減 1 KiB。REST 檢查整個請求，MCP 額外檢查 `packageJson` 的字串長度及位元組數。不要以畫面字數推斷是否合格。
+- 來源為 `/guide/start` 時，省略新 slug 會查目的根下的 `/guide`。明傳 `start-new` 會改用頂層的 `/start-new`。必須核對預覽傳回的完整 path。父頁缺失、地址衝突、缺依賴和多重匹配都要先解決。
 
 ## 整站 ZIP 的相依解析
 
 ```mermaid
 flowchart TD
   accTitle: 網站 ZIP 的預覽、映射與發佈
-  accDescr: 先驗證封包與程式相容性，按相依次序比對原有記錄，重建識別與引用，審閱草稿後才切換公開內容。
-  Archive["網站內容 ZIP"] --> Check["驗證檔案、來源<br/>及程式版本"]
-  Check --> Keys["比對來源識別與自然鍵"]
-  Keys --> Mapping["建立來源至目的 ID 對照"]
-  Mapping --> Plan["建立、覆寫、略過或相同"]
-  Plan --> Journal["核對修改紀錄及安裝計劃"]
-  Journal --> Drafts["安裝及檢查草稿"]
-  Drafts --> Live["核准後發佈及檢查網站"]
+  accDescr: 重裝已發佈的版本可在同次安裝寫入公開狀態。首次安裝產生 pending，部分記錄有例外。
+  A["讀取封包、站點<br/>及衝突策略"] --> B{"封包狀態？"}
+  B -->|previous| X["拒絕歷史版本操作"]
+  B -->|uploaded 或 pending| C["預覽並確認變更與相依"]
+  B -->|published| D["預覽 live 重裝<br/>確認時查 publish 權限"]
+  C --> E{"重驗 token 與相同計劃"}
+  D --> E
+  E -->|失效或變更| Z["停止並重新預覽"]
+  E -->|通過| F["按相依次序寫入<br/>重建 ID 和引用"]
+  F --> G{"live 重裝？"}
+  G -->|否| H["頁面及版面草稿<br/>保留待覆寫項<br/>及 pending 日誌"]
+  H -.-> N["無草稿的資源<br/>及普通頁面範本<br/>可能即時生效"]
+  H --> J["另行執行 publish<br/>重檢權限與待發佈內容"]
+  G -->|是| I["同次安裝可覆寫及發佈<br/>合併日誌<br/>維持 published"]
+  I --> K["核對網站、CDN<br/>及回復條件"]
+  J --> K
 ```
+
+:::danger[安裝前先讀 phase，重裝可能立即改變公開網站]
+`previous` 拒絕歷史版本重裝。`uploaded` 初次安裝及 `pending` 重裝走待發佈流程，但無草稿能力的資料會直接寫入。普通 `page-templates` 若沒有 `contentModel`，為供相依頁面使用，安裝時會強制發佈。
+
+`published` 的重裝走 `live`。確認時計劃須相符、預覽憑證有效且操作者有發佈權。同一次安裝可立即套用覆寫及發佈，並合併變更日誌。若另有待安裝版本，先停下核對衝突。禁止將此操作交由無人監管的代理執行。
+:::
+
+預覽時保留目標站點、封包版本、`phase`、衝突策略、相依項目及公開前後的驗收網址。負責人確認影響及回復點後才提交相同計劃。再讀安裝日誌、公開頁面和快取結果。`pending` 另走 publish，勿在 `live` 重裝後假設仍有第二次發佈確認。
 
 網站 ZIP 上限為 100,000,000 bytes。`websiteRecords.ts` 以指定順序處理標籤、模型資料夾與定義、活動和新聞、共用內容、表單、範本、內容條目及商品相關資料。自動對照會考慮相同網站下的 ID 與建立時間、預設範本和自然鍵。跨實例不能直接沿用數字 ID。
 

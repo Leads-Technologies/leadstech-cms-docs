@@ -11,17 +11,18 @@ description: "從 Payload 配置、外掛、環境開關到應用啟動，分辨
 ```mermaid
 flowchart TD
   accTitle: 應用初始化與可選服務
-  accDescr: 由配置組裝集合及外掛，載入 PostgreSQL 適配器，生產服務啟動時處理遷移。Central 探測另外執行。
-  Config["payload.config.ts"] --> Schema["Collections · Globals<br/>Hooks"]
-  Config --> Plugins["商務、MCP<br/>表單及搜尋等外掛"]
-  Schema --> Ready["整理後的 Payload 配置"]
-  Plugins --> Ready
-  Ready --> PG["PostgreSQL Adapter"]
-  PG --> Phase{"生產建置階段？"}
-  Phase -->|是| Skip["建置階段略過遷移"]
-  Phase -->|否| Run["生產啟動處理待執行遷移"]
-  Run --> App["HTTP 請求及排程"]
-  Boot["Node instrumentation"] -.-> Probe["可選 Central 探測"]
+  accDescr: 設定載入既可發生在建置亦可發生在其他程序。遷移清單、啟動程序和工作排程各有條件。
+  A["組裝 Payload 配置、外掛與 PostgreSQL Adapter"] --> B{"NEXT_PHASE 是 phase-production-build？"}
+  B -->|是| Build["建置時留空<br/>prodMigrations"]
+  B -->|否| C["載入已登記的<br/>migrations 清單"]
+  C --> D{"正式伺服器啟動？"}
+  D -->|否| E["開發、測試或 CLI<br/>依命令與隔離環境處理"]
+  D -->|是| F["正式啟動處理待執行遷移"]
+  F --> G["提供 HTTP 服務"]
+  H["工作排程設定"] --> I{"production 且 JOBS_AUTORUN 未設為 off？"}
+  I -->|是| K["nightly autoRun"]
+  I -->|否| J["不自動輪詢"]
+  L["Node register"] -.->|有配置時| N["非阻塞 Central 探測"]
 ```
 
 這張圖表示配置依賴。Next.js 可以在不同程序或工作程序載入同一配置。`NEXT_PHASE` 為 `phase-production-build` 時不傳入 `prodMigrations`，避免多個建置程序競爭更改資料庫。正式服務仍需有效的遷移檔及可連線的資料庫。`PAYLOAD_DB_PUSH` 只可在可拋棄的本機環境選用。
@@ -57,6 +58,8 @@ flowchart TD
 ## 兩種語言配置
 
 `localization` 配置內容語言 `en`、`zh-Hant`、`zh-Hans`，預設英文並開啟欄位回退。`i18n` 為管理介面提供英文及 `zh-TW`。換後台語言不會建立新的頁面樹。詳見[多語內容](/docs/content/locales)。
+
+跨程序的設定、載入位置、缺值和停用行為請看[設定與功能開關](/docs/architecture/configuration)。其中包括 Central 範本與執行環境的名稱差異、編譯模組選站，以及快照和原生頁使用的不同設定。
 
 ## 原始碼索引
 

@@ -23,6 +23,8 @@ flowchart TB
   Restore --> Test["驗收內容與關聯<br/>圖片、版本及權限"]
 ```
 
+首次新增集合時，先看[集合註冊、欄位權限與稽核示例](/docs/extensions/core-development)及其站點隔離驗收條件。
+
 ## 結構變更的順序
 
 核心啟用 `blocksAsJSON`，讓區塊陣列使用 JSONB。網站模組以合約描述欄位，不增加核心集合或資料表。核心自身的結構變更仍須連同 Payload migration 交付。此版本登記 136 項遷移，實際順序由 `migrations/index.ts` 決定。
@@ -43,6 +45,40 @@ flowchart TB
 ```
 
 `check-migration-drift.ts` 把最後的 JSON 快照複製到臨時目錄，從配置計算有沒有新的結構差異。它不會逐筆驗證現存業務資料。正式服務啟動可使用 `prodMigrations`。`next build` 階段停用該設定，避免建置程序同時套用遷移。`PAYLOAD_DB_PUSH=true` 只適合可拋棄的本機資料庫。
+
+## 儲存條目遇到 503
+
+`contentModels/address.ts` 的 `lockContentAddress` 需從 `req.transactionID` 找到當前連線的交易 session，再以站點為單位取得交易級 advisory lock。檢查同一個交易內的 `transaction_isolation` 必須為 `read committed`。缺少 session 及其他隔離級別都會得到 503。這項規則適用於內容條目地址檢查，不能直接推廣到所有寫入。
+
+1. 先記錄狀態、處理器、時間與已遮蔽的錯誤類別。檢查呼叫鏈是否共用 `req`、交易有否開始，避免另建一個連線查詢。
+2. 在示範庫從出錯的同一交易執行 `SHOW transaction_isolation`，另查連線池預設。即使另一個終端顯示正確，也不證明應用的 session 符合要求。
+3. 讓負責人修正交易邊界或連線配置。不要全庫降級或跳過檢查。以同站兩筆競爭相同地址、異站同名、失敗回滾後再建三例驗收。先回讀再重試。
+
+本版空白 PostgreSQL 17 套用 136 項遷移後，public schema 有 **236 張實體表及 2,360 欄**。使用 `information_schema.tables` 的 `BASE TABLE` 及相應的 `columns` 計，與 Payload 欄位、遷移快照分開比對。
+
+### 為甚麼遷移快照只見 225 張表
+
+最後一份 `20261228_101528_ltcms_520_521_shared_approval.json` 列出 225 張表、2,247 個欄位。下列差異來自逐張表、逐個欄名比對，供同一版本的空庫驗收。
+
+| 實體資料庫多出的項目 | 來源及判斷 |
+|---|---|
+| 11 張表，共 109 欄 | `20261206_053243_language_trees` 以 SQL 建立 `m503_zh_pages` 與 10 張同前綴的語言遷移表。空庫完成遷移後仍然存在 |
+| 兩個版本欄位 | `_products_v.autosave` 和 `_variants_v.autosave` 在早期商店遷移建立 |
+| 兩個原始標籤 | `variant_options.label` 和 `variant_types.label`。語言遷移複製標籤到 locales 表並放寬原欄位的非空約束 |
+
+先按實際遷移紀錄和表名比對，再判定是否有結構偏差。表數相等也可能有欄位、索引、約束或資料差異。不要因快照缺項就刪除表或欄位。
+
+### 刪除父記錄如何影響關聯
+
+同一份 JSON 快照定義 **462 個外鍵**。其中 246 個為 `ON DELETE CASCADE`、216 個為 `ON DELETE SET NULL`。這是快照統計。演練時另以目標庫的 `pg_constraint` 核對外鍵方向和實際約束，再查應用怎樣處理關係。
+
+| 快照中的引用 | 刪除被引用記錄時 | 判讀 |
+|---|---|---|
+| `pages.parent_id` 指向 `pages.id` | SET NULL | 可空。只描述該欄，頁面服務仍會檢查階層、連結和權限 |
+| `pages_breadcrumbs._parent_id` 指向 `pages.id` | CASCADE | 刪除所屬頁面會連帶影響麵包屑子列，與刪除子頁不同 |
+| `form_submissions.form_id` 指向 `forms.id` | SET NULL | 同一快照把欄位列為非空。若仍有引用，直接將它置空可能違反約束，必須核對實際遷移及服務處理 |
+
+從[欄位路徑](/docs/content/dictionary)追溯候選位置，再查實際引用、草稿、已發佈版本及歷史版本。上述資料只供分析，不能單憑外鍵推斷一個站點的移除結果。
 
 ## 備份應包含甚麼
 
@@ -68,7 +104,49 @@ tar -tzf "${DEMO_PACKAGES_ARCHIVE}" | wc -l
 
 真正的驗收還要在獨立空庫和空檔案目錄讀回，先停用外寄、付款與背景動作。檢查一份有草稿的已發佈頁、一個跨語言關聯、一張受限圖片、一份套件及非管理員存取結果。記錄還原耗時、可回到的最後時間及缺漏，與可接受的停機時間和資料損失比較。
 
+### 把示範資料還原到空庫
+
+以下只供本機演練。先建立兩個隔離的示範服務設定，來源與目標分開。`demo_restore` 必須指向僅供本次演練的 loopback 服務及**新空庫**，使用只可寫入該庫的測試角色。先用第一行人工核實資料庫、角色、位址及埠，確認沒有應用表，確認備份來自可信示範環境。使用連線服務設定，避免在命令列寫入密碼。
+
+```bash
+psql "service=demo_restore" -X -c 'SELECT current_database(), current_user, inet_server_addr(), inet_server_port()'
+psql "service=demo_restore" -X -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'"
+```
+
+兩項確認都通過才繼續。以下會寫入示範目標。遇到錯誤就停止，保存首個錯誤的去識別摘要。先查擴充、擁有人與版本，重新準備隔離空庫再演練，避免在部分還原的庫重跑。
+
+```bash
+pg_restore --exit-on-error --no-owner --no-privileges --dbname="service=demo_restore" "${DEMO_DB_DUMP:?}"
+```
+
+1. 逐一比對遷移名稱、實體表與欄位，以及備份時記錄的頁面、版本、媒體與關聯數。上例略過角色授權，還要另外套用示範環境的最小權限並以非管理員重試。
+2. 將同一時間點的示範媒體和套件還原到新目錄，確認路徑不越界、檔案摘要相符，再接上獨立應用。先禁用外寄、排程、付款、快取清除及外部整合。真實客戶資料只可留在指定的受控環境。
+3. 以備份截止時間與最後可讀紀錄估計可能損失的時間，對照復原點目標（RPO）。從演練開始計至驗收可用，對照復原時間目標（RTO）。資料、角色或媒體無法對上時，不可切換流量。
+
+本版曾在獨立 PostgreSQL 17 示範環境把自訂格式備份讀入另一空庫，對上 236 張表、2,360 欄，以及 4 筆頁面、10 筆頁面版本、2 筆媒體紀錄。這次只驗證資料庫，未演練媒體原檔、正式權限、外部供應商及流量切換。
+
 **版本回退不會自動回退資料庫。** 若新結構仍兼容，先驗證舊應用可讀寫。若需復原資料，先決定如何保存備份後的新寫入，再由獲授權人員執行和驗收。
+
+### 演練決策紀錄
+
+| 記錄項目 | 填寫內容 |
+|---|---|
+| 基線 | 演練編號、應用及模組版本、最後遷移、備份時間、來源摘要、隔離目標 |
+| 復原點 | 最新可讀紀錄時間、後續新增及修改的處理方式、允許及實際資料缺口 |
+| 耗時 | 開始時間、資料庫完成時間、檔案完成時間、業務核對完成時間、目標及實際總耗時 |
+| 驗收 | 草稿與公開版、關聯、受限媒體、非管理員、秘密是否相符、舊版相容性。逐項填「通過」、「失敗」或「未測」 |
+| 決策 | 維持原狀、繼續演練、回退應用或復原資料。填決策人、時間、依據、待辦、責任人及下一次核對時間 |
+
+這份紀錄留在受控的操作環境。公開文件只保留空白格式。
+
+## 整合金鑰能否在還原後使用
+
+程式套件的整合金鑰另依賴 `PAYLOAD_SECRET`。密文綁定網站、整合識別、鍵名及當時的主機清單。即使資料表已完整還原，秘密不同或綁定不符仍會視為缺失。套件要求的每個主機也必須獲原有設定涵蓋。
+
+1. 在獨立演練環境關閉對外網絡，使用測試用秘密和虛構整合。先確認原網站、套件版本、鍵名、允許主機及缺少項目，避免記錄秘密或密文。
+2. 用相符配置驗收「可用」，再以獨立測試設定模擬無法開啟或新增未授權主機。應出現缺少項目，依賴該整合的元件顯示降級內容。不可把其他站點的密文抄過來。
+3. 復原時由獲授權者從受控備份載入相符配置。若原秘密已撤銷，使用新設定重新登記所需的整合憑證，逐一檢查 published、pending 及 previous。重新預覽套件和附件，重新驗證工作階段。只在審批後恢復外部呼叫。
+4. 分開記錄資料庫、媒體、整合、身份及回退的驗收結果。沒有實測外部供應商時，保留「待驗證」。
 
 ## 原始碼索引
 
@@ -77,3 +155,12 @@ tar -tzf "${DEMO_PACKAGES_ARCHIVE}" | wc -l
 - `apps/cms/scripts/check-migration-drift.ts`
 - `scripts/backup.sh`
 - `docs/ARCHITECTURE-APPROACH-2.md`
+- `apps/cms/src/contentModels/address.ts`
+- `apps/cms/src/packageManager/integrationKeys.ts`
+- `apps/cms/src/packageManager/service.ts`
+- `apps/cms/src/ai/pageAttachments/endpoints.ts`
+- `apps/cms/src/migrations/20261206_053243_language_trees.ts`
+- `apps/cms/src/migrations/20261209_034358_site_commerce.ts`
+- `apps/cms/src/migrations/20261209_073220_storefront_variants.ts`
+- `apps/cms/src/migrations/20261209_135512_commerce_sites_languages.ts`
+- `apps/cms/src/migrations/20261228_101528_ltcms_520_521_shared_approval.json`

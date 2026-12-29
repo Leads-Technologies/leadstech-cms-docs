@@ -11,47 +11,104 @@ description: "工作區 AI 如何取得編輯上下文、受限修改欄位，�
 ```mermaid
 flowchart TD
   accTitle: 從畫布選取到可確認的編輯
-  accDescr: 助手依畫面及使用者權限建立有限欄位清單。模型給出建議後，編輯器按欄位比對，儲存仍走原有服務。
-  Screen["畫面、選取範圍與問題"] --> Auth["文件及角色檢查"]
-  Auth --> Text["擷取准許的文字與欄位鍵"]
-  Text --> Mode["判斷問答、編輯或審閱"]
-  Mode --> Model["AI Gateway"]
-  Model --> Reply["解析語言及建議"]
-  Reply --> Compare["比對目標欄位與原文"]
-  Compare --> Editor["人工採用後<br/>經編輯器儲存"]
+  accDescr: 問答、審閱、澄清與編輯提案是不同結果。只有獲確認的修改才交由編輯器保存。
+  Context["畫面及問題"] --> Check["檢查身分、文件<br/>及允許欄位"]
+  Check --> Intent{"使用者意圖？"}
+  Intent -->|不清楚| Clarify["要求澄清"]
+  Intent -->|問答或審閱| Reply["只回覆或建議"]
+  Intent -->|確定的直接替換| Candidate["建立 change 提案"]
+  Intent -->|需要生成的編輯| Model["AI Gateway"]
+  Model -->|無有效修改| Reply
+  Model -->|有合適建議| Candidate
+  Candidate --> Compare{"欄位、範圍及原文仍相符？"}
+  Compare -->|否| Stop["重新載入或重新選取"]
+  Compare -->|是| Review["顯示差異供使用者選擇"]
+  Review -->|採用| Save["經編輯器另行保存"]
 ```
 
-`assistantLimits.ts` 定義文字項及區塊各最多 300，單一文字 2,500 字，文字合計 20,000 字，歷史輪次上限 6。欄位鍵採 `f` 加數字。長文被截取後，助手未必看見所有段落。處理單一欄位建議時應核對目前選取和文字是否仍相符。
+`assistantLimits.ts` 定義文字項及區塊各最多 300，單一文字 2,500 字，文字合計 20,000 字，模型上下文最多採用 6 輪，每問答字串上限 600 字。瀏覽器的 sessionStorage 或記憶體另可保留最近 12 輪。欄位鍵採 `f` 加數字。長文被截取後，助手未必看見所有段落。處理單一欄位建議時應核對目前選取和文字是否仍相符。
 
 `POST /api/ai-models/assist` 提供標題、草稿、改善、縮短、擴充、自訂指令、SEO 和 FAQ 等動作。`extractText` 處理 Lexical 純文字及網站欄位的用途設定。圖片另有 `describe-image`、`missing-alt`、`fill-alt`。批次套用前要核對素材權限與替代文字的實際用途。
+
+### 頁面品質審閱的範圍
+
+在 Page Editor 開啟頁面，選擇網站品質審閱。若只覆核一個元件，先在畫布選取目標。工作區請求以 `skill: "website-quality-review"` 啟用，元件範圍用 `reviewScope: "component"`。服務限制來源為 pages，其他集合會被拒絕。結果是建議及 `change: null`。先確認建議引用的文字、所屬元件和目前頁面，再由人決定是否編輯。
+
+這個流程讀取獲准的摘錄，無法驗證所有截斷內容、實機互動、對比或鍵盤流程，不能用於無障礙認證。一般問答可只回覆，目標含糊時會要求澄清，明確替換可以直接提出 change。現有頁的附件更新有獨立的編輯判斷。沒有已載入文件或處於一般管理畫面時，不應把文字摘錄當作可修改欄位。
+
+## 圖片建議與批次寫入
+
+| 入口 | 儲存行為及範圍 |
+|---|---|
+| `POST /api/ai-models/describe-image`，傳 `id` | 產生建議，沒有儲存。上傳模型前先確認使用授權 |
+| `GET /api/ai-models/missing-alt` | 按可讀權及支援格式，分別讀取 en 和 zh-Hant 最新最多 500 筆缺值素材，關閉語言回退，按 ID 去重後回 `count`。此值不代表全部素材或所有語言 |
+| `POST /api/ai-models/fill-alt` | **直接更新 Media**。傳 `limit` 預設 3，使用 1 至 10。`skip` 可略過指定 ID。逐件生成，逐語言回讀，僅填寫仍空白且有建議的欄位，以當前使用者權限更新 |
+
+例如只在示範資料測試 `{"limit":2,"skip":[8]}`，可能收到以下局部結果。
+
+```json
+{"done":[11],"failed":[{"id":12,"error":"Example failure"}],"remaining":3}
+```
+
+`remaining` 是這輪候選扣除跳過、已處理及失敗後的數量。`done` 不保證兩種語言都新增了文字，`failed` 也可能已經寫入其中一種語言。逐一用 `fallback-locale=none` 回讀兩種語言，核對舊值、生成值及實際用途。停止後不會撤銷已寫入的欄位。需要事前審閱時使用單張建議流程。
 
 ## 由附件建立新頁面
 
 ```mermaid
 sequenceDiagram
   accTitle: 附件預覽與新草稿交易
-  accDescr: 預覽解析文件及圖片並傳回有效十五分鐘的計劃。確認後重新核對使用者、圖片、語言根及地址，才建立選中素材和頁面草稿。
+  accDescr: 預覽將文字和影像交給模型。服務解析計劃。確認時須重新提交全部原圖，交易只保存計劃中使用的圖片和頁面草稿。
   participant U as 編輯者
   participant A as 附件服務
   participant G as Gateway
   participant P as Payload
   U->>A: multipart 預覽請求
-  A->>A: 核對容量、格式及網站
-  A->>G: 文件文字及適用圖片
-  G-->>A: 結構化計劃
+  A->>A: 核對網站、容量及格式
+  A->>G: 文件文字、全部附圖及掃描頁
+  G-->>A: 模型回傳的文字
+  A->>A: 解析並驗證計劃、篩選圖片段落
   A-->>U: plan、token、prefix、truncated
-  U->>A: 確認計劃及原圖片
-  A->>A: 驗證預覽、圖片及地址
-  A->>P: 交易內寫入素材和新草稿
-  P-->>U: id 及編輯連結
+  U->>A: token 及全部原始附圖，次序不變
+  alt 預覽過期或圖片改變
+    A-->>U: 409，重新預覽
+  else 通過
+    A->>A: 驗證地址、準備目錄與圖片
+    A->>P: 要求開始交易
+    alt 沒有可用交易
+      A-->>U: 503
+    else 可以提交
+      A->>P: 建立引用素材和新草稿
+      P-->>A: 文件 ID 或錯誤
+      alt 寫入失敗
+        A->>P: 回滾交易
+        A-->>U: 錯誤
+      else 成功
+        A->>P: 提交交易
+        A-->>U: id 及編輯連結
+      end
+    end
+  end
 ```
 
 1. `POST /api/workspace-page/preview` 使用 multipart/form-data，帶 `root`、`prompt`、`useImages` 及 `files`。提示長度 1–2,000，最多五份附件，整個請求有 8 MiB 上限。支援的來源包括 DOCX、PDF 和圖片。
 2. 文件或圖片是參考資料。檢查輸出計劃中的標題、段落、圖片順序與 `truncated`。掃描文件的頁面影像只作參考。若有模型圖片輸入走 image 任務，否則走 writing。
-3. 預覽 token 綁定操作者、語言根、計劃及圖片指紋，有效 15 分鐘。`POST /api/workspace-page/draft` 重新提交 token、所需原圖片及可選 slug。圖片或順序有改變應重做預覽。
+3. 預覽 token 綁定操作者、語言根、計劃及圖片指紋，有效 15 分鐘。`POST /api/workspace-page/draft` 重新提交 token、全部原圖片及可選 slug。只重送附圖，不重送文件。圖片或順序有改變應重做預覽。
 4. 服務檢查地址及儲存目錄，交易內新增所需媒體和草稿。地址衝突回 409，無可用交易時可回 503。最後打開 `href` 逐段審閱。
 
 附件建頁和[頁面套件](/docs/extensions/packages)有各自的預覽格式、權限、時效及輸入欄位，兩種 token 不可互換。
+
+## 哪些資料會送往模型
+
+`useImages=false` 仍會把附圖及掃描頁作為參考交給 Gateway。它控制是否保留圖片段落。圖片與掃描頁總數上限為 8。不要附上不容許傳送的內容，必要時先在受控環境遮蔽。
+
+| 預覽輸入 | 模型收到 | 確認時重新附上 | 持久化 |
+|---|---|---|---|
+| 文件、圖 A、圖 B，`useImages=true`，計劃只用了 B | 提示、文件文字或掃描頁、兩張處理後的照片及相關檔名 | A、B 兩張原圖片，依原順序，不加文件 | 建立引用的 B 和新頁面草稿 |
+| 同一批附件，`useImages=false` | 同樣的來源資料 | 同樣重送 A、B | 新頁面草稿，不從這批圖片產生圖片段落 |
+
+DOCX 和 PDF 文字會各自截取至最多 35,000 字元。`truncated` 是檔名陣列，文字型 PDF 超過 16 頁或掃描模式超過 3 頁時會標記。即使它是空陣列，仍可能已經截短文字。請對照原文件尾段。
+
+少交 A、改動圖片、順序互換或預覽過期可回 409。重新產生預覽並確認。若為地址已用或正在建立，先核對既有紀錄，再決定是否改 slug。429 表示預覽正忙，413 表示超過容量。例子按處理器分支撰寫，沒有向付費模型發送附件。
 
 ## 原始碼索引
 
@@ -65,3 +122,6 @@ sequenceDiagram
 - `apps/cms/src/ai/pageAttachments/files.ts`
 - `apps/cms/src/ai/pageAttachments/endpoints.ts`
 - `apps/cms/src/ai/pageAttachments/plan.ts`
+- `apps/cms/src/components/WorkspaceAssistant/history.ts`
+- `apps/cms/src/components/WorkspaceAssistant/Chat.tsx`
+- `apps/cms/src/ai/skills/websiteQualityReview.ts`

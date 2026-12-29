@@ -9,43 +9,59 @@ description: "翻譯欄位與整棵頁面分支時，理解文字分段、模型
 ## 文字如何分段
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: 保留結構的翻譯流程
-  accDescr: 擷取允許翻譯的文字及寫回位置，分批送到 Gateway。核對回應數量與格式，再把翻譯放回對應欄位。
-  Field["本地化欄位"] --> Pick["collectSegments"]
-  Block["允許翻譯的區塊"] --> Pick
-  Pick --> Batch["batchSegments"]
-  Batch --> Gateway["translation 任務"]
-  Gateway --> Verify["核對陣列及格式"]
-  Verify -->|符合| Write["寫回目標草稿"]
-  Verify -->|不符| Reject["保留原資料及檢查錯誤"]
+  accDescr: 整批陣列無法解析會逐項重試。只有特定候選做中文和 HTML 比較，未解決會記警告。
+  A["collectSegments → batchSegments"] --> B["Gateway 批次翻譯"]
+  B --> C{"陣列長度及<br/>字串型別正確？"}
+  C -->|否| D["逐段再呼叫<br/>空白用來源文字"]
+  C -->|是| E{"符合中文重試條件？"}
+  D --> E
+  E -->|是| F["重新批次翻譯，核對漢字及適用的 HTML 標記"]
+  F -->|候選合格| G["採用重試結果"]
+  F -->|未解決| H["保留當時結果並累計警告"]
+  E -->|否| I["非空值寫入<br/>空值改用來源文字"]
+  G --> I
+  H --> I
+  I --> J["由呼叫方保存草稿<br/>人工覆核結構與文字"]
+  B -.->|呼叫拋錯| K["通知呼叫方處理錯誤"]
+  D -.->|呼叫拋錯| K
 ```
 
-`collectSegments` 保留每段文字的寫回位置，跳過 ID、網址、slug 和結構欄位。網站自訂欄位還需按 `use` 用途處理。分批目標為 6,000 字及 40 個項目，回傳陣列必須與輸入對應。翻譯後逐項驗證內嵌標記、連結及不可翻譯的識別。
+`collectSegments` 保留每段文字的寫回位置，跳過 ID、網址、slug 和結構欄位。網站自訂欄位還需按 `use` 用途處理。分批目標為 6,000 字及 40 個項目，回傳須是與輸入等長的字串陣列。格式不合便逐段再呼叫模型。空白譯文用原文。一般批次或單段呼叫拋錯時，交由呼叫方處理。格式回退可增加模型呼叫與費用。
 
-`POST /api/ai-models/translate` 接受 `collection`、`id` 與可選 `locale`。單一文件翻譯使用現有可繼承欄位設定。頁面樹的翻譯則交由 `translatePage` 建立目標 Live Copy 或將翻譯套入既有副本。
+中文目標遇到 `needsChineseRetry` 判定的候選時，會再批次嘗試一次。候選須有漢字，適用時還要保持 HTML 標記次序。重試失敗會保留當時文字並記警告。這項檢查只用於該批候選，人工審閱仍須逐項對照連結、識別、空譯與漏譯。
+
+`POST /api/ai-models/translate` 接受 `collection`、`id` 與可選 `locale`。單件限 pages 與 posts，目標只接受 zh-Hant 或 zh-Hans，預設 zh-Hant。分支工作另按 SITE_LOCALES 接受同站有相應根且與來源不同的目標語言，包含 en。頁面樹的翻譯則交由 `translatePage` 建立目標 Live Copy 或將翻譯套入既有副本。
 
 ## 分支工作與進度
 
 ```mermaid
-stateDiagram-v2
+flowchart TD
   accTitle: 整批翻譯的狀態
-  accDescr: 建立後每頁逐項處理。讀進度可恢復未完成工作。部分頁面失敗會令整批標記失敗，已完成項目仍要個別核對。
-  [*] --> queued
-  queued --> running: 開始逐頁處理
-  running --> done: 全部完成
-  running --> failed: 有項目失敗
-  queued --> cancelled: 停止
-  running --> cancelled: 要求停止
+  accDescr: 程序內的 running 集合避免同一程序重複處理。逐頁檢查取消，已完成的草稿保留。虛線是端點仍可能接受的終態取消。
+  Queue["queued"] --> Running["running<br/>按頁處理"]
+  Queue -->|取消| Cancel["cancelled"]
+  Running --> Check{"每頁之間讀回工作"}
+  Check -->|已要求停止| Cancel
+  Check -->|尚有待處理項| Next["嘗試下一頁<br/>記錄成功或失敗"]
+  Next --> Check
+  Check -->|處理完畢| Result{"有失敗項？"}
+  Result -->|是| Failed["failed"]
+  Result -->|否| Done["done"]
+  Restart["讀取 progress<br/>找出本程序<br/>尚未處理的未完工作"] --> Retry["將中斷的 running 項重新排隊"]
+  Retry --> Running
+  Failed -.->|端點未限定舊狀態| Cancel
+  Done -.->|端點未限定舊狀態| Cancel
 ```
 
 | 操作 | 行為 |
 |---|---|
 | `POST /api/translation-jobs/start` | `pageId`、`withChildren`、`locale`。預設目標 zh-Hant，單批上限 200 頁，回傳工作 id 和頁數。 |
 | `GET /api/translation-jobs/:id/progress` | 讀每頁狀態、片段量、成本與可用審閱連結。若工作未完成而目前程序沒有執行，可重新啟動處理。 |
-| `POST /api/translation-jobs/:id/cancel` | 標記停止。迴圈在處理項目時核對取消狀態，已保存的頁面仍保留。 |
+| `POST /api/translation-jobs/:id/cancel` | 驗編輯能力及工作讀權後直接改狀態，未要求舊狀態必為 queued 或 running。處理器在頁面之間重讀狀態，進行中頁面仍可能完成，已保存的草稿不會撤銷。 |
 
-工作記錄存在 `translation-jobs`。`processJob` 在應用程序內運行，以原發起人的身分逐頁處理，與 Payload 的 `liveCopyRollout` 佇列分開。重啟後會把處理中的項目放回待處理狀態。不要把進度查詢視作絕對沒有副作用的探測。
+工作記錄存在 `translation-jobs`。`processJob` 在應用程序內運行，以原發起人的身分逐頁處理，與 Payload 的 `liveCopyRollout` 佇列分開。活躍工作 ID 放在當前程序的 Set，不能代替跨程序鎖。未完成工作再次被觸發後，會把中斷的 running 項目放回待處理狀態。不要把進度查詢視作絕對沒有副作用的探測。
 
 **失敗恢復**　先查每一頁的狀態和目標草稿。保存成功項目，修正缺少語言根、權限或模型等問題後才重試必要範圍。審閱時對照[繼承狀態](/docs/content/locales)，防止蓋過本地修改。
 
@@ -56,3 +72,4 @@ stateDiagram-v2
 - `apps/cms/src/localization/inheritance.ts`
 - `apps/cms/src/liveCopy/index.ts`
 - `apps/cms/src/customer/fieldPaths.ts`
+- `apps/cms/tests/int/ai-translate.int.spec.ts`

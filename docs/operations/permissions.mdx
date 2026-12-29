@@ -9,18 +9,21 @@ description: "把系統角色、網站權限、文件鎖、協作者、欄位與
 ## 權限如何收窄
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: 權限檢查從帳戶收窄到文件
-  accDescr: 使用者經系統角色或網站成員資格得到網站範圍，再通過集合、文件及工作流程的檢查。訪客只走允許公開讀取的介面。
-  Req["請求與有效身分"] --> User{"使用者類型"}
-  User -->|公開訪客| Public["只查明確公開的資源"]
-  User -->|平台角色| Scope["全站或指定網站"]
-  User -->|成員模式| Groups["逐站群組及商務權限"]
-  Scope --> Filter["集合存取及查詢條件"]
-  Groups --> Filter
-  Filter --> Doc["文件鎖、擁有人、協作者"]
-  Doc --> Field["欄位權限和發佈規則"]
-  Field --> Save["允許的寫入與適用稽核"]
+  accDescr: 先核對操作人及授權策略。一般後台內容寫入才依集合套用鎖、擁有者和發佈規則，讀取也可能只回傳部分結果。
+  Req{"入口與身分？"} -->|訪客| Visitor["公開讀取或特定匿名建立<br/>例如獲准來源的表單"]
+  Req -->|後台或代行| Identity["區分實際操作者<br/>與有效身分"]
+  Req -->|代表用戶的 Local API| Local["req、user<br/>overrideAccess=false"]
+  Local --> Identity
+  Identity --> Scope["平台角色、站點群組<br/>或另授商務能力"]
+  Scope --> Access{"集合及操作規則"}
+  Visitor --> Access
+  Access -->|拒絕| Deny["停止"]
+  Access -->|允許讀取| Filter["按條件及欄位收窄<br/>可能查無文件"]
+  Access -->|准許寫入| Doc["適用的鎖及擁有人<br/>協作者、欄位<br/>及工作流程"]
+  Doc -->|通過| Save["寫入，依掛載規則稽核<br/>部分自動儲存會略過"]
+  Doc -->|失敗| Deny
 ```
 
 ## 平台與網站角色
@@ -58,6 +61,25 @@ flowchart TB
 
 **驗收例子。** 讓同一個示範帳戶在甲站為 editor、乙站為 viewer。分別測試列表、直接 ID、歷史版本、草稿更新和發佈，再加入一個無權網站測試資料隔離。介面與 API 要有一致結果。
 
+## 判讀資源表時的反例
+
+靜態權限表用簡化的 `req.user` 呼叫存取函式。沒有完整資料、資料庫、資料夾和上下文，亦不執行後續寫入 hook。以下是 53 個問號的來源。
+
+| 資源 | 未能判定的格數 | 實際要查 |
+|---|---:|---|
+| entry-layouts | 15 | `req.context.packageInstall`。普通請求不開放直接建立、更新或刪除。 |
+| commerce-promotions | 15 | 示範站是否啟用及 commerce 權限。刪除固定拒絕。 |
+| media | 9 | 資料夾樹、未分類分支及有效角色。 |
+| content-definitions | 6 | 站點、已發佈條件和可管理的資料夾。 |
+| model-definition-folders | 4 | 指定管理人、上層資料夾、編輯站點與發佈能力。 |
+| payload-jobs-stats | 4 | 帳戶集合要與 admin user 設定相符。更新限平台管理員。 |
+
+**建立媒體**　viewer 可通過 `media.create` 的後台資格初檢。未指派資料夾、也沒有其他權限時，`validateMediaFolderAccess` 仍會因缺 edit 拒絕寫入。跨資料夾移動另查兩端 publish 權。
+
+**讀取歷史或表單回覆**　公開讀權不能代替 `readVersions`。表單可接受匿名建立，但提交資料由平台 `publishers` 讀取。只有站點 reviewer 的成員不會自動取得平台 reviewer。
+
+**Local API**　代表使用者時要帶 `req`、`user` 及 `overrideAccess: false`。交付服務另有獨立的站點驗證、查詢範圍及輸出過濾。不要複製其內部高權限查詢到一般端點。
+
 ## 原始碼索引
 
 - `apps/cms/src/access/roles.ts`
@@ -67,3 +89,10 @@ flowchart TB
 - `apps/cms/src/collections/Users/index.ts`
 - `apps/cms/src/audit/index.ts`
 - `apps/cms/src/auth/impersonationActor.ts`
+- `apps/cms/src/collections/Media.ts`
+- `apps/cms/src/dam/folderAcl.ts`
+- `apps/cms/src/contentModels/entryLayouts.ts`
+- `apps/cms/src/contentModels/dynamic.ts`
+- `apps/cms/src/contentModels/modelFolders.ts`
+- `apps/cms/src/commerce/demoV1.ts`
+- `apps/cms/src/plugins/index.ts`

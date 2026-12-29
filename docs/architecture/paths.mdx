@@ -17,7 +17,7 @@ import RouteExplorer from '@site/src/components/RouteExplorer';
 flowchart TB
   accTitle: 網域及網址到程式入口
   accDescr: Proxy 先處理網域與路徑。Next.js 將前台、管理、編輯及 API 分派到各自路由。Payload 再選擇資源或檢視。
-  Url["網域與網址"] --> Proxy["proxy.ts · 分流及重新導向"]
+  Url["網域與網址"] --> Proxy["proxy.ts<br/>分流及重新導向"]
   Proxy --> App["App Router"]
   App --> Front["網站前台"]
   App --> Admin["管理路由"]
@@ -40,7 +40,7 @@ flowchart TB
 | `not-found.tsx` | 3 | 找不到內容的回應畫面。 |
 | 管理檢視 `path` | 22 | 註冊到後台通用路由的具名檢視。預設儀表板另由 dashboard 配置。 |
 
-`app/(payload)/api/[...slug]/route.ts` 將 REST 方法交給 Payload，具名處理器另有自己的邏輯。不要把上述數目與 992 組 HTTP 操作相加，也不要把檔案存在解讀為所有主機都能存取。
+`app/(payload)/api/[...slug]/route.ts` 將 REST 方法交給 Payload，具名處理器另有自己的邏輯。不要把上述數目與 1,122 組 HTTP 操作相加，也不要把檔案存在解讀為所有主機都能存取。
 
 ## 追查三種網址
 

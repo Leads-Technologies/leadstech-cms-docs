@@ -11,22 +11,28 @@ description: "以付款、履約及退貨三組狀態解釋訂單操作、交易
 ```mermaid
 flowchart TB
   accTitle: 訂單的兩個狀態維度
-  accDescr: 付款可由確認到退款、失敗重試或結束。履約另從等待出貨轉到已出貨或取消。退款成功不會抹去已出貨的紀錄。
-  subgraph payment["付款狀態"]
-    U["unverified"] -->|核對付款| P["paid"]
-    P -->|refund| R["refunding"]
-    R -->|成功| Done["refunded"]
-    R -->|失敗或取消| F["refundFailed"]
-    F -->|重新申請| R
-    R -->|refreshRefund| R
+  accDescr: 有結帳上下文才在建立時直接記為 paid。圖中只列訂單服務提供的操作，既有資料另按 orderStates 推導。
+  New["建立訂單"] --> Context{"具 checkoutScope？"}
+  Context -->|是| Paid["paid"]
+  Context -->|否| Unverified["unverified"]
+  Paid -->|允許 refund| InProgress["refunding"]
+  Failed["refundFailed"] -->|獲准重新申請| InProgress
+  InProgress --> Check{"核對同次退款"}
+  Check -->|未決，稍後 refreshRefund| InProgress
+  Check -->|失敗或取消| Failed
+  Check -->|成功| Done["refunded"]
+  subgraph Shipping["履約狀態"]
+    Open["unfulfilled"] -->|paid 且 ship| Sent["shipped"]
+    Open -->|unverified、無交易且 cancel| Stop["cancelled"]
+    Open -->|退款成功| Stop
   end
-  subgraph fulfillment["履約狀態"]
-    Open["unfulfilled"] -->|ship| Sent["shipped"]
-    Open -->|允許取消| Stop["cancelled"]
-  end
-  P -.->|未出貨方可寄件| Open
-  Done -.->|尚未出貨時| Stop
+  New -->|一般初始值| Open
+  New -->|原狀態 cancelled| Stop
+  Done -.-> Note["已出貨則保持 shipped"]
+  Paid -.-> Rule["退款要核對交易<br/>及財務權限<br/>示範站若已出貨<br/>還須收妥退貨"]
 ```
+
+**建立時決定付款狀態。** 有 `checkoutScope(req)` 直接記為 `paid`，缺少該上下文則為 `unverified`。本版沒有把未核實訂單改成已付款的「核對付款」操作。遇到無法配對的付款，停止出貨，先由獲授權人員核對訂單、同站交易、金額、幣別與支付服務紀錄。不要單憑跳轉頁或手改狀態放行。
 
 舊紀錄欠缺新狀態欄位時，`orderStates` 可從舊 `status` 辨認 refunded 或 cancelled，其餘預設為 unverified 及 unfulfilled。顯示層應保留兩組資訊。例如訂單可以同時為「已退款」及「已出貨」。
 
@@ -49,7 +55,7 @@ flowchart TB
 
 可退款交易必須唯一、成功、使用 Stripe、同站且訂單關聯、金額及幣別一致。系統儲存嘗試次數和 refunding 並提交交易，才聯絡支付服務。若對方回覆不確定，訂單仍保持待核實，暫停出貨。
 
-相同嘗試會沿用對應的冪等識別。`refreshRefund` 先查已知退款或按中繼資料尋找同次嘗試。成功後同時更新付款和交易，尚未出貨才將履約設為 cancelled。遇到 502 先核實原嘗試，避免人手再開新退款。
+相同嘗試會沿用對應的冪等識別。`refreshRefund` 先查已知退款或按中繼資料尋找同次嘗試。找不到相符記錄時仍可用原冪等識別送出申請，故 refreshRefund 也可能發起外部請求。回傳的付款識別、金額或幣別不符會回 409。收到 failed 或 canceled 記為 refundFailed。其餘未決結果保留 refunding。成功後同時更新付款和交易，尚未出貨才將履約設為 cancelled。遇到 502 先核實原嘗試，避免人手再開新退款。
 
 ## 出貨通知
 

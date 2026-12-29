@@ -64,9 +64,41 @@ query PageList($filter: Page_where, $page: Int!) {
 
 選取欄位要依用途，列表避免展開整棵父子階層。變更時先確認 mutation 是否有足夠的業務檢查。頁面搬遷預覽、固定版本審批及套件安裝都有專門操作，不能以單次欄位更新代替。查閱[根欄位索引](/docs/api/explorer?kind=graphql)及 [Payload GraphQL 文件](https://payloadcms.com/docs/graphql/overview)。
 
+## 建立輸入遇到非空欄位
+
+在固定版本的 `payload-types.ts` 中，下列四個欄位在文件型別都可省略。已提交 SDL 的建立輸入卻宣告了非空型別。可先在 `type Mutation` 找到操作，再搜尋其 `data` 型別。請分開驗證建立和更新。
+
+| 操作 | 建立輸入與鍵名 | SDL 型別 |
+|---|---|---|
+| `createUser` | `mutationUserInput.password` | `String!` |
+| `createStudioSection` | `mutationStudioSectionInput.hero` | `mutationStudioSection_HeroInput!` |
+| `createRedirect` | `mutationRedirectInput.to` | `mutationRedirect_ToInput!` |
+| `createForm` | `mutationFormInput.redirect` | `mutationForm_RedirectInput!` |
+
+GraphQL 在進入集合處理器前會先檢查輸入。即使後台在某種模式隱藏群組，也要先查該輸入是否接受省略或空值。反過來，未標 `!` 的輸入仍可能被權限、驗證函式或 hook 拒絕。測試時使用隔離身分及示範資料，記錄 `errors`、`data` 與資料是否有變更，避免記錄密碼等欄位。
+
+## 根欄位相同也可能有輸入差異
+
+此版已提交的 SDL 與依鎖檔重新組裝的 schema，547 個根簽名一致。以下三個輸入在重建結果多一項 `exists: Boolean`。
+
+- `ContentDefinition_site_operator`
+- `versionsContentDefinition_version__site_operator`
+- `Tag_title_operator`
+
+依賴這個條件前，先針對獲准的同版本 schema 驗證操作。索引的行號跟隨已提交檔。`verifyEmailUser` 有簽名，但 users 並未啟用 email verification。`Payload` 開頭的框架型別及封閉集合的操作不應用作對外寫入合約。
+
+## 哪些根欄位並非一般業務入口
+
+`editor-comments`、`page-version-labels`、`approval-requests` 和 `integration-keys` 的 GraphQL 設定關閉。`CodePackage`、`PackageVersion` 可見簽名，一般 CRUD 對靜態角色仍封閉。`docAccess…` 是權限檢查，不能當成讀取內容成功的證據。若遇權限失敗，應找所屬的[審批](/docs/editing/approval)或[程式套件](/docs/extensions/code)服務。
+
+需要找引數時，在 [GraphQL 分頁](/docs/api/explorer?kind=graphql)先找根欄位，再展開核對完整簽名。例子包括 `Page` 的 `id: Int!` 及 `Pages` 的 `where: Page_where`。
+
+[逐項引數 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/graphql-2f7c632a.csv) 也可用引數反查根欄位。篩選 `operation = Query`、`argument = where` 會列出各查詢相應的輸入型別。`argumentType` 保存清單及非空標記。篩選 `argument` 空白可找到沒有引數的根欄位。
+
 ## 原始碼索引
 
 - `apps/cms/src/app/(payload)/api/graphql/route.ts`
 - `apps/cms/src/app/(payload)/api/graphql-playground/route.ts`
 - `docs/api/schema.graphql`
 - `apps/cms/scripts/generate-api-docs.ts`
+- `apps/cms/src/payload-types.ts`

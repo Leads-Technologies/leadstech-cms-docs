@@ -11,7 +11,7 @@ description: "以業務資料關係圖理解網站、語言、文件、模型、
 ```mermaid
 erDiagram
   accTitle: 網站與內容的主要關係
-  accDescr: 一個網站擁有語言根、內容定義、共用區塊和版面。頁面以父頁建立樹，內容條目則由定義決定欄位。
+  accDescr: 每站最多一份網站版面。一般新頁由語言根定位，Studio 來源可未分配站點。條目是否套用範本取決於資料。
   SITE ||--o{ SITE_ROOT : groups
   SITE_ROOT ||--o{ PAGE : locates
   PAGE o|--o{ PAGE : parent
@@ -19,11 +19,11 @@ erDiagram
   DEFINITION ||--o{ ENTRY : validates
   SITE_ROOT ||--o{ ENTRY : locates
   TEMPLATE o|--o{ ENTRY : presents
-  SITE ||--o{ SHARED_BLOCK : owns
-  SITE ||--o{ SITE_LAYOUT : configures
+  SITE o|--o{ STUDIO_SECTION : scopes
+  SITE ||--o| SITE_LAYOUT : configures
 ```
 
-這張圖表達正常建立資料時的業務關係。雙豎線代表一個，圓圈加叉腳代表零到多個。歷史資料、選填欄位與系統集合省略。實際 SQL 結構及可空性以當前遷移為準。
+這張圖表達正常建立資料時的業務關係。雙豎線代表一個，圓圈加叉腳代表零到多個。`o|` 代表零或一。`site-layouts.site` 必填且有唯一索引，同一份版面可以有多個歷史版本。`studio-sections` 可以跨站共用。實際 SQL 結構及可空性以當前遷移為準。
 
 | 要儲存的資料 | 集合 | 定位方式 | 影響閱讀結果的因素 |
 |---|---|---|---|
@@ -59,6 +59,12 @@ flowchart LR
 
 可以從[資料字典](/docs/content/dictionary?resource=pages)追查個別欄位和相關型別。[資源及權限索引](/docs/api/explorer?kind=resources)列出文件化集合及全域設定。動態模型的每個欄位不會額外產生一個獨立的 Payload 集合。
 
+## 讀圖時分開三種約束
+
+- **建立規則**　`content-entries` 的 `model` 及 `root` 為必填關聯，`template` 則按業務需要套用。內容模型的 `site` 在型別中可省略，正常建立時 `beforeChange` 仍會要求有效站點。
+- **歷史及移除**　移除站點可以保留已解除站點關係的資料。查看[站點移除程序](/docs/content/sites)才可判斷實際效果，不能由關係圖推斷連鎖刪除。
+- **儲存結構**　圖中一條關係可以對應欄位、關聯表或 JSON 內的 ID。帳戶權限、版本表及資料庫約束須逐層核對。
+
 ## 原始碼索引
 
 - `apps/cms/src/payload.config.ts`
@@ -67,3 +73,6 @@ flowchart LR
 - `apps/cms/src/contentModels/dynamic.ts`
 - `apps/cms/src/contentModels/collections.ts`
 - `apps/cms/src/collections/Pages/index.ts`
+- `apps/cms/src/sharedBlocks/siteLayout.ts`
+- `apps/cms/src/collections/StudioSections.ts`
+- `apps/cms/src/migrations/20261207_025636_site_layouts.ts`

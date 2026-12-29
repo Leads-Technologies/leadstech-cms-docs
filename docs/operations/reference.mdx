@@ -6,6 +6,8 @@ description: "標明本文件所用的核心版本、API 索引口徑、MCP 證�
 
 本版以 **2026-12-29** 讀取的 `leadstech-cms-core` 為依據。這是具體版本的技術參考。正式實例可能採用不同的核心、網站模組、外掛和權限設定。
 
+> [Core 已知問題](/docs/operations/known-issues)列出刪站、封存、Central 設定、表單及 MCP 的實測限制。新增文件不會改變目前實例的行為。
+
 ## 版本基線
 
 | 對象 | 盤點值 |
@@ -20,24 +22,25 @@ description: "標明本文件所用的核心版本、API 索引口徑、MCP 證�
 ## 索引如何建立
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: 介面索引的證據來源
-  accDescr: 靜態 HTTP 來自 REST 文件及 Next.js 具名路由。GraphQL 來自已提交的 schema。MCP 清單來自測試伺服器的工具探索，配合原始碼和逐項操作。建議清單獨立列出。
-  Rest["REST.md · 976 組"] --> HTTP["方法與路徑去重<br/>992 組"]
-  Next["具名路由 · 19 組"] --> HTTP
-  Schema["schema.graphql"] --> GQL["547 個根欄位"]
-  Rest --> Roles["68 個文件化資源"]
-  HTTP --> Ref["API 索引"]
-  GQL --> Ref
-  Roles --> Ref
-  List["tools/list 與逐項驗證"] --> MCP["23 個現有工具"]
-  Gap["需求與介面缺口"] --> Proposed["17 項設計建議"]
+  accDescr: 同一版 Core 有兩種 HTTP 統計。互動表格按產物計算，補表按實際註冊差集。MCP 探索與執行測試分開呈現。
+  Rest["REST.md 976"] --> Old["扣除 3 組重疊<br/>互動索引 992"]
+  Next["具名 Next.js 路由 19"] --> Old
+  Config["Payload 預設註冊 1,105"] --> Total["扣除 2 組重疊<br/>預設範圍 1,122"]
+  Next --> Total
+  Old --> Gap["差集 130<br/>自訂 3、全域 36、內部 91"]
+  Total --> Gap
+  Rest --> Roles["資源 68<br/>另查角色與請求上下文"]
+  Schema["已提交的 GraphQL SDL"] --> Root["Query 283<br/>Mutation 264"]
+  List["tools/list 探索"] --> MCP["23 個工具<br/>另核對正例、拒絕與未測條件"]
+  Idea["需求及功能缺口"] --> Proposal["17 個提案，沒有啟用"]
 ```
 
 | 項目 | 統計規則與限制 |
 |---|---|
 | [應用路由](/docs/architecture/paths) | 69 個 Next.js 頁面、處理器、版面及 404 檔案，另有 22 個具名後台檢視。與 API 有交集。 |
-| [HTTP](/docs/api/explorer) | 按方法及標準化路徑計算。976 + 19 − 3 個重疊 = 992 組，合計 603 個路徑樣式。未逐一對正式站發送請求。 |
+| [HTTP](/docs/api/explorer) | 按方法及標準化路徑計算。預設註冊 1,105 + 具名路由 19 − 重疊 2 = 1,122 組，合計 685 個路徑樣式。互動表格保留 REST.md 與 Next.js 的 992 組，另外 130 組在[註冊補表](/docs/api/registrations)。未逐一對正式站發送請求。 |
 | [GraphQL](/docs/api/explorer?kind=graphql) | Query 283、Mutation 264。只數根欄位，含參數和輸出型別，不重複計算巢狀欄位。 |
 | [資源與權限](/docs/api/explorer?kind=resources) | 59 個集合及 9 個全域設定。未包含所有內部集合，帶條件或無法靜態判定的權限要另驗。 |
 | [欄位字典](/docs/content/dictionary) | 66 個集合與 9 個全域設定，935 個頂層欄位。包括沒有獨立 REST 資源表的 7 個框架集合。 |
@@ -46,9 +49,40 @@ flowchart TB
 
 Central、Code Host、其他實例及外部模型服務有各自的入口。它們不計入 CMS 的 HTTP 數量。程式碼有定義、生成文件有列出、測試身分可呼叫和正式環境可使用，是四種不同證據。
 
+## 離線查詢與交叉核對
+
+以下 CSV 按 Core `2f7c632a` 固定，使用 UTF-8。可從 GitHub 的檔案頁下載原檔，在試算表匯入時選逗號分隔，將路徑、識別及預設值欄當成文字。表格只有介面描述和設定結構，沒有站點記錄、私密設定值及工具回應。
+
+| 清單 | 一列代表甚麼 | 查找例子 |
+|---|---|---|
+| [HTTP 方法與路徑](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/http-2f7c632a.csv) | 1,122 組。`indexSection` 分開 992 組互動索引及 130 組補表 | 用 `path` 和 `method` 同時篩選，另看 `conditions`。補表的 REST 行號留空 |
+| [遞迴欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/fields-2f7c632a.csv) | 75 個資源的 5,587 條欄位路徑，含 4,268 條區塊內路徑 | 按 `resource`、`path` 找設定，或以 `relationTo` 追蹤引用。見[欄位判讀](/docs/content/dictionary) |
+| [GraphQL 根欄位與引數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/graphql-2f7c632a.csv) | 547 個根欄位的 2,254 個引數，另保留 16 列無引數欄位 | 以 `operation`、`field` 和 `argument` 找輸入型別，行號指向已提交 SDL |
+| [現有 MCP 工具與參數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/mcp-2f7c632a.csv) | 23 個工具的 365 個頂層輸入，另保留一列無參數的 `listSitePackages` | 以 `tool` 及 `parameter` 對照 `permission` 和 `toolNotes`，另驗證實際金鑰的工具清單 |
+| [MCP 提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/mcp-proposals-2f7c632a.csv) | 16 項新工具、1 項既有搜尋擴充。未安裝 | 按 `priority` 和 `acceptance` 檢視提案。`searchContent` 在本表只描述建議的新增行為 |
+
+各表的空白參數列為了保留無輸入的操作。統計輸入項目時，先排除空白欄。這些清單只供查詢，不能直接用作批次執行計劃或角色授權表。
+
+## 版本差異與操作前核對
+
+這份手冊的固定基線為 `2f7c632a`。以下是 2026-12-30 以另一份乾淨副本重建 `9018e8ae` 設定後的差異，不能用來推斷任何站點的實際部署。
+
+| 項目 | `2f7c632a` | `9018e8ae` |
+|---|---|---|
+| 註冊遷移 | 136 | 138 |
+| 模型及頂層欄位 | 75／935 | 75／937，media 及 payload-folders 增加 deletedAt |
+| HTTP 註冊及具名路徑 | 1,122 組 | 1,125 組 |
+| GraphQL 根欄位 | 547 | 547。輸入及巢狀型別可有變化。 |
+
+新增的三條路徑是 `GET /api/payload-folders/trash-roots`、`POST /api/payload-folders/:id/trash-tree` 和 `POST /api/payload-folders/:id/restore-tree`。媒體刪除審批在後一版改為設定 `deletedAt`。若使用後一版，另核對回收、還原、素材版本衝突及下載條件。未在這一輪對後一版執行全部資料遷移或外部整合。
+
+這次比對還有 72 個模型宣告及 858 個既有頂層欄位的來源行號移動。這些行號變化與新增兩個欄位分開統計。更新版本時以資源 slug 及欄位名重新定位，保留原來的實測版本及日期。
+
+**操作前**　核對實例 commit、資料遷移、角色、網站及原始版本。大量覆寫、公開發佈、移除資料及退款必須有人工確認和可驗證的補救程序。文件站程式的版本見根目錄 `revision.txt`，與 CMS 實例各自更新。
+
 ## 追溯及更新
 
-每篇的「原始碼索引」以核心程式庫根目錄為起點。API 行號對應上方快照的檔案。查閱新分支時可按路徑、工具名或函式名重新定位。
+「原始碼索引」預設以核心程式庫根目錄為起點。架構圖集另列文件庫自身的渲染及導覽檔案。API 行號對應上方快照的檔案。查閱新分支時可按路徑、工具名或函式名重新定位。
 
 1. 確認 Git 版本、套件鎖檔及遷移清單。讀取對應 ADR 和實際註冊點。
 2. 在隔離的核心副本執行 `./pnpmw generate:api-docs`，比較 REST 和 GraphQL 差異，再核對 `route.ts` 的具名方法。

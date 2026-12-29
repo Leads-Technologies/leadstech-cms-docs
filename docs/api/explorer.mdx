@@ -9,13 +9,25 @@ import ApiExplorer from '@site/src/components/ApiExplorer';
 
 這裏是 Core `2f7c632a` 的靜態參考。輸入 `editor-save`、`/api/pages` 或 `allNews`，展開結果即可查看來源。篩選條件保留在網址內，請勿輸入憑證或真實內容。
 
+**先選查詢範圍。** 下方互動表格列出 992 組 HTTP 操作。查資料夾權限、工作流程測試信及內部路徑，請看[額外 130 組註冊補表](/docs/api/registrations)。查個別角色可執行的操作，另讀[權限判讀與反例](/docs/operations/permissions)。全站搜尋未涵蓋全部引數，請使用下方 GraphQL 分頁內的篩選欄。
+
+離線篩選可用 [HTTP 完整盤點](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/http-2f7c632a.csv) 及 [GraphQL 引數表](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/graphql-2f7c632a.csv)。若連結打開後沒有結果，先清除篩選條件，確認分頁、版本及 JavaScript 載入情況。每份檔案的欄位和計算方式見[版本與依據](/docs/operations/reference)。
+
 <ApiExplorer/>
 
 ## 如何解讀數字
 
-**992** 個 HTTP 方法及路徑組合涵蓋 **603** 個不同路徑樣式。`REST.md` 提供 976 組，具名 Next.js 路由再提供 19 組，當中有 3 組重複。HTTP 索引包括 OPTIONS、需配置的路徑和產生器列出的通用操作。實際是否可用取決於方法、集合配置、Host、使用者和文件。
+**1,122 組 HTTP 方法及路徑，共 685 個路徑樣式。** 鎖定依賴後，預設 Payload 設定註冊 1,105 組，具名 Next.js 路由 19 組，其中兩組重複。原有 REST 產物與具名路由合併只得到 992 組、603 個樣式。這 130 組差額在補表逐項列出。
 
-**547** 個 GraphQL 根欄位包括 283 個 Query 及 264 個 Mutation。它們共用 GraphQL HTTP 入口，亦包含框架內部類型。不可把兩個數字相加當作 API 網址總數。
+| 補表項目 | 數量 | 判讀 |
+|---|---:|---|
+| [資料夾權限與測試信](/docs/api/custom) | 3 | Core 自訂操作，涉及私人權限與外寄郵件 |
+| 全域設定通用操作 | 36 | 9 組存取檢查和 27 組一般版本樣板 |
+| 框架集合操作 | 91 | 內部資料夾、帳戶、作業、偏好、鎖及鍵值儲存等，不能直接當業務合約 |
+
+**註冊不代表已啟用。** REST 產物列出的 59 個集合中 12 個開啟版本。其餘 47 個集合的 141 組版本樣板已標明「版本未啟用」。其中標準歷史 GET 有未啟用即找不到的分支。不要用還原 POST 測試可用性。媒體檔案版本另走 `/api/media/:id/versions`。索引標示使用條件，仍須核對主機、使用者和文件。
+
+**547** 個 GraphQL 根欄位包括 283 個 Query 及 264 個 Mutation。它們共用 GraphQL HTTP 入口，亦包含框架內部類型。`editor-comments`、`page-version-labels`、`approval-requests`、`code-packages`、`integration-keys` 和 `package-versions` 的一般 CRUD 對五種靜態角色都封閉。部分資源沒有 GraphQL，另一些即使列出名字也要走受控服務。不可把兩個數字相加當作 API 網址總數。
 
 **59 個集合與 9 個全域設定**來自 REST 文件的資源段落。權限「讀、建、改、刪」由各操作的靜態規則推導。「無」表示該角色未獲列出的操作。「讀*」等標記表示有查詢條件。「改?」等標記表示缺少請求上下文，產生器無法判定。這張表不包括所有系統內部集合。
 
@@ -27,3 +39,6 @@ import ApiExplorer from '@site/src/components/ApiExplorer';
 - `docs/api/REST.md`
 - `docs/api/schema.graphql`
 - `apps/cms/src/app/(payload)/api/[...slug]/route.ts`
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/dam/folderAcl.ts`
+- `apps/cms/src/workflow/settings.ts`

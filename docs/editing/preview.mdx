@@ -44,16 +44,19 @@ sequenceDiagram
 ## 發佈後失效範圍
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: 頁面發佈與重新驗證
-  accDescr: 頁面變更後按新舊狀態失效路徑和 sitemap，按設定通知快照程序與外部前端。
-  Hook["revalidatePage"] --> State["比對新舊狀態與網址"]
-  State --> New["新發佈路徑"]
-  State --> Old["搬遷或撤下的舊路徑"]
-  New --> Index["pages-sitemap 標籤"]
-  Old --> Index
-  State -.-> Signal["快照通知"]
-  State -.-> Event["網站 revalidate webhook"]
+  accDescr: 變更後先判斷是否略過。通知快照時等待信號寫入嘗試，Webhook 另行派送，兩者都不能證明網站已更新。
+  Hook["revalidatePage"] --> Skip{"停用重新驗證<br/>或還原為草稿？"}
+  Skip -->|是| End["略過這次處理"]
+  Skip -->|否| Changed{"新舊至少一份已發佈？"}
+  Changed -->|否| End
+  Changed -->|是| Paths["公開新址<br/>搬遷或撤下時另處理舊址"]
+  Paths --> Tag["失效相應路徑及 pages-sitemap"]
+  Tag --> Signal["await notifyPublishDelivery<br/>等待信號寫入嘗試"]
+  Signal -.-> Worker["快照程序另行處理"]
+  Signal --> Dispatch["派送網站 webhook<br/>不等待接收端完成"]
+  Dispatch -.-> Consumer["接收端自行更新及對帳"]
 ```
 
 `refreshPublishedPage` 對已發佈頁面呼叫 `revalidatePath`。若舊版已發佈且路徑不同或撤下，還要處理舊路徑。Sitemap 使用 `revalidateTag('pages-sitemap', 'max')`。刪除走 `revalidateDelete`，發送不同事件。草稿版還原及特定批次操作可另行控制重新驗證。

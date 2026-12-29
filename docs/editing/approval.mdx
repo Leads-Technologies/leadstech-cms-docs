@@ -30,28 +30,29 @@ stateDiagram-v2
 ## 指定版本的審批申請
 
 ```mermaid
-sequenceDiagram
+flowchart TD
   accTitle: 固定版本送審與發佈
-  accDescr: 送審時記錄版本和受理人，每次決定及執行排程前重新檢查來源。版本已變更便不能把舊核准套到新內容。
-  participant U as 申請人
-  participant S as 審批服務
-  participant P as 文件與版本
-  participant R as 審批人
-  U->>S: 建立申請
-  S->>P: 鎖定目標並讀取來源版本
-  S-->>R: pending，分派第一級
-  R->>S: 核准、駁回、委派或標註
-  S->>P: 再次比對來源與權限
-  alt 來源已被取代
-    S-->>U: superseded
-  else 尚需下一級
-    S-->>R: 轉交下一級
-  else 已核准且有未來時間
-    S-->>U: scheduled
-  else 可以立即執行
-    S->>P: 執行核准的操作
-    S-->>U: published 或 completed
-  end
+  accDescr: 決策者須合資格。拒絕、委派及標註不會發佈。排程到期要重新檢查來源。
+  A["pending 申請"] --> B{"可作該決定？"}
+  B -->|否| E["拒絕操作"]
+  B -->|是| C["交易內鎖定目標<br/>再讀申請與權限"]
+  C --> D{"來源站點及版本仍相符？"}
+  D -->|否| X["superseded"]
+  D -->|是| F{"action"}
+  F -->|annotation| G["新增標註，仍 pending"]
+  F -->|delegate| H["核對人選並改受理人<br/>仍 pending"]
+  F -->|reject| I["rejected"]
+  F -->|approve| J{"尚有下一級？"}
+  J -->|有| K["分派下一級，仍 pending"]
+  J -->|無| L{"publishAt"}
+  L -->|已過| M["expired"]
+  L -->|未來| N["scheduled<br/>加入工作佇列"]
+  N -.->|觸發時鎖定及重讀| T{"仍為 scheduled 且到期？"}
+  T -->|否| V["不執行"]
+  T -->|是| O{"執行前來源與狀態有效？"}
+  L -->|未指定| O
+  O -->|失效| X
+  O -->|有效| P["執行指定操作<br/>成功後 published<br/>或 completed"]
 ```
 
 | 端點 | 用途 |
@@ -61,7 +62,28 @@ sequenceDiagram
 | `GET /api/editorial-approvals/:id` | 查看申請、目前版本關係與可用審批資料。ID 是申請識別。 |
 | `POST /api/editorial-approvals/:id` | `action` 可為 approve、reject、delegate、annotation，駁回須有原因，委派須有 recipient |
 
+`documentId` 須為正整數，`locale` 預設 en，`publishAt` 使用含時區的時間。建立成功回 201，記錄申請 `id` 和 `status`。決定後重新讀取詳情。inbox 最多列五項，另讀 `total`。輸入不符合 schema 時可回 400。
+
 目標集合為 pages、media、page-templates、content-entries、studio-sections。公告、活動等其他集合不要直接送到這個入口。`publish`、`unpublish`、`delete` 可用範圍按目標和狀態而定，移動另有專用上下文。公開媒體指允許公開下載。
+
+### 每次只能送一種決定
+
+請求使用嚴格的判別聯集。不要混入其他動作的欄位。申請人不能自批。核准及駁回由合資格審批人或平台管理員作出。委派與標註另要求目前受理人及相應資格。範本還要網站管理權。交易內會鎖定目標、重讀申請並重新核對。
+
+| action | 輸入規則 | 成功後要驗證 |
+|---|---|---|
+| `annotation` | 必須有 `shape`。`kind` 是 `circle` 或 `arrow`，`x`、`y`、`endX`、`endY` 都是 0 至 1 的數字。`shape.note` 去空白後 1 至 1,000 字。每宗最多 100 筆。 | 標註增加，仍是 pending |
+| `delegate` | `recipient` 是合資格者的正整數 ID，不能是自己或申請人。`note` 可省略，最多 2,000 字。 | 受理人改變，仍是 pending |
+| `reject` | `note` 去空白後 1 至 2,000 字 | rejected，清除受理人，安排通知 |
+| `approve` | `note` 可省略，最多 2,000 字 | 下一級、expired、scheduled 或執行結果，視當下狀態判斷 |
+
+以下示範只在預覽圖留下評語。
+
+```json
+{"action":"annotation","shape":{"kind":"circle","x":0.15,"y":0.24,"endX":0.42,"endY":0.31,"note":"請核對示範標題"}}
+```
+
+`content-entries` 在這個申請服務只支援由移動介面送交的移動，不能排程。`page-templates` 只接受發佈。`studio-sections` 不接受刪除或移動申請。取消發佈與刪除不可指定發佈時間。排程工作會重新鎖定目標。只有仍為 scheduled、有發佈時間且已到期才會嘗試執行。
 
 ## 為何核准後仍未上線
 

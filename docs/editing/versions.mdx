@@ -35,13 +35,16 @@ flowchart LR
 ## 兩個方向的引用
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: 從內容向前與向後查引用
-  accDescr: 修改目標前查哪些文件連到它，發佈前查它依賴的未發佈文件。素材與共用區塊還有專門的使用情況服務。
-  A["其他頁面、文章或連結"] -->|referrers| Page["要檢查的文件"]
-  Page -->|unpublished| Child["未發佈的關聯或子頁"]
-  Page --> Media["素材及共用區塊"]
-  Media --> Detail["專用 usage 服務"]
+  accDescr: 反向引用與發佈前的依賴檢查有不同範圍，不能從空結果推論所有動態資料都沒有引用。
+  A{"從哪個方向查？"} -->|誰引用它| Target["目標 pages、posts 或 media"]
+  Target --> Source["referrers<br/>檢查支援的欄位、導覽及素材使用"]
+  A -->|哪些依賴未發佈| Forward{"來源類型？"}
+  Forward -->|pages 或 posts| Ref["掃描支援的 pages、posts 引用"]
+  Ref --> Children["pages 另查直接子頁"]
+  Forward -->|media| None["此方向回空清單"]
+  A -->|專用使用情況| Detail["素材及共用區塊另查 usage"]
 ```
 
 使用 `GET /api/references?collection=pages&id=<id>`。可選目標為 pages、posts、media。`referrers` 是指向此文件的位置，`unpublished` 是該頁或網誌依賴的未發佈項目。media 的 unpublished 回傳空陣列。對頁面指定 `approval=true` 可附帶相關非公開圖片資訊。

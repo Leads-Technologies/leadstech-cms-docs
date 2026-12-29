@@ -46,6 +46,8 @@ export const pageContextInput = z.object({
 }).strict()
 ```
 
+需要查看完整 `parameters`、handler、回應和開關時，請看[單筆狀態工具示範](/docs/extensions/core-development)。它只回傳公開版本時間，適合先驗證註冊與授權。
+
 ## 第二步　從哪裏重用現有能力
 
 1. 在 `ai/mcp.ts` 參考既有的 `mcp.tools` 註冊方式，使用清楚的英文名稱、用途和參數。現有 `packageResult` 示範如何回傳文字型 JSON。授權開關要以真正生成的欄位及新舊金鑰實測。

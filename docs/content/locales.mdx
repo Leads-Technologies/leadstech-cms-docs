@@ -19,22 +19,23 @@ description: "區分 Payload 欄位本地化、樹狀語言副本及同步工作
 ```mermaid
 flowchart TD
   accTitle: Live Copy 與獨立副本
-  accDescr: 建立時可以只複製或一併翻譯。自動跟隨的副本會在來源發佈後入列，更新仍先形成草稿。
-  Source["來源頁面"] --> Create["建立目標語言草稿"]
-  Create --> Kind{"模式"}
-  Kind -->|independent| Independent["獨立維護"]
-  Kind -->|liveCopy| Follow["記錄來源與繼承狀態"]
-  Follow --> Sync{"自動且未暫停？"}
-  Sync -->|是| Job["來源發佈後排入 liveCopyRollout"]
-  Sync -->|否| Manual["由編輯者決定何時同步"]
-  Job --> Merge["合併仍繼承的部分"]
+  accDescr: 獨立副本自行維護。Live Copy 暫停時不能手動同步，亦不會自動排入工作。
+  Source["來源頁面"] --> Create["建立目標語言草稿<br/>可選翻譯"]
+  Create --> Mode{"副本模式？"}
+  Mode -->|independent| Independent["獨立維護"]
+  Mode -->|liveCopy| Pause{"paused？"}
+  Pause -->|是| Stop["不自動入列<br/>一般手動操作回 400，先恢復"]
+  Pause -->|否| Sync{"同步設定？"}
+  Sync -->|manual| Manual["編輯者發起 rollout"]
+  Sync -->|自動| Job["來源發佈時<br/>最多查 100 筆<br/>非同步 liveCopyRollout"]
+  Job -->|可重試一次| Merge["合併仍繼承的部分"]
   Manual --> Merge
-  Merge --> Draft["更新目標草稿，等待審閱"]
+  Merge --> Draft["保存目標草稿，等待審閱"]
 ```
 
 `POST /api/pages/:id/language-copy` 可指定 `root` 或 `language`，`mode` 可為 `independent` 或 `liveCopy`。目前 handler 未指定模式時採 Live Copy，未明確設為 `false` 時會要求翻譯。單純驗證複製、避免模型費用時，明確帶 `translate: false`。
 
-自動同步由來源的 `afterChange` 判斷。來源必須是已發佈狀態，且本身沒有上游來源。`sync=manual`、`paused=true`、獨立模式會排除在跟隨者之外。工作會記錄目標及可用的操作人身分。已有多層副本時，不應推斷會逐層自動發佈。
+自動同步由來源的 `afterChange` 判斷。來源必須是已發佈狀態，且本身沒有上游來源。`sync=manual`、`paused=true`、獨立模式會排除在跟隨者之外。工作會記錄目標及可用的操作人身分。`followers` 每次最多查 100 筆，超過時需另核對未入列者。`liveCopyRollout` 設定一次重試。暫停中的一般手動同步回 400，要先恢復。已有多層副本時，不應推斷會逐層自動發佈。
 
 ## 區塊級繼承
 

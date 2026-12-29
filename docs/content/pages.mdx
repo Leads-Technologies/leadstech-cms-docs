@@ -9,18 +9,21 @@ description: "解讀頁面欄位、區塊類型、資料轉換、生命週期與
 ## 由儲存到畫面
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: 頁面與編輯投影
-  accDescr: 標準頁以 hero 和 layout 儲存。編輯器轉成畫布資料，網站轉成 React 檢視資料，兩端共用顯示選擇。
-  Page["Pages 文件"] --> Meta["title / slug / meta / root"]
-  Page --> Blocks["hero + layout"]
-  Page --> Visual["視覺版面 studio"]
-  Blocks --> Adapter["編輯器轉換層"]
-  Adapter --> Canvas["Puck 畫布"]
-  Canvas -->|儲存時反向轉換| Blocks
-  Blocks --> Registry["網站區塊註冊表"]
-  Registry --> View["核心或網站 View"]
-  Visual --> Studio["Studio 專用編輯路徑"]
+  accDescr: 儲存格式由 builder 決定。選取編輯入口時先判斷商店頁，再判斷視覺模式及功能開關。
+  Doc["Pages 文件"] --> Fields["位置與版本<br/>hero、layout 或 studio"]
+  Doc --> Store{"商店指定頁？"}
+  Store -->|是| Editor["Page Editor"]
+  Store -->|否| Mode{"builder 是 visual？"}
+  Mode -->|否| Editor
+  Mode -->|是| Flag{"visualBuilder 已開啟？"}
+  Flag -->|否| Props["頁面屬性"]
+  Flag -->|是| Studio["Studio 編輯路徑"]
+  Editor --> Canvas["轉換成畫布資料"]
+  Canvas -->|標準頁儲存| Save["editor-save<br/>權限、轉換與驗證"]
+  Save --> Fields
+  Fields --> Site["公開頁使用適用的核心或網站 View"]
 ```
 
 | 資料 | 用途與邊界 |
@@ -56,20 +59,30 @@ flowchart TB
 ```mermaid
 flowchart TD
   accTitle: Pages 寫入生命週期
-  accDescr: 寫入前套用草稿、存取、範本、繼承與審批限制，成功後才觸發轉址、快取、索引和用量處理。
-  Op["beforeOperation · MCP 草稿與版本還原"] --> Access["權限、擁有者及根"]
-  Access --> Policy["發佈權、程式套件<br/>及範本政策"]
-  Policy --> Flow["語言繼承及審批規則"]
-  Flow --> Path["時間、地址<br/>及共用區塊引用"]
+  accDescr: 圖按 Pages 登記的處理次序排列。排入佇列、延遲索引和非同步上報都有各自完成時間。
+  Op["beforeOperation<br/>MCP 草稿及版本還原"] --> Access["存取、擁有者及語言根"]
+  Access --> Policy["發佈資格<br/>套件及範本政策"]
+  Policy --> Flow["語言繼承與審批"]
+  Flow --> Path["檢查時間、路徑<br/>及共用區塊"]
   Path --> Save[("文件與版本")]
-  Save --> After["afterChange"]
-  After --> Route["轉址與重新驗證"]
-  After --> Copy["同步、索引及用量"]
+  Save --> Route["afterChange<br/>轉址及重新驗證"]
+  Route --> Copy["來源發佈時查跟隨者"]
+  Copy -.-> Queue["合資格副本入列"]
+  Copy --> Schedule["決定是否排程語意索引"]
+  Schedule -.->|符合狀態及上下文| Index["延後約 500 ms<br/>失敗記錄警告"]
+  Schedule --> Report["檢查是否轉入 published"]
+  Report -.->|符合回報條件| Central["非同步上報 Central"]
 ```
 
 `beforeChange` 是多條規則的交點。只要事前檢查拒絕，就應保留使用者輸入並展示原因。寫入後查不到搜尋結果，須分開驗證文件版本、索引資格和背景工作。
 
 集合設定顯示儲存草稿按鈕，開啟排程發佈，`maxPerDoc` 為 50。Payload 表單的 `autosave.interval` 設定為 100 毫秒。自訂視覺編輯器有自己的儲存流程，不能以這個值推算實際送出頻率。
+
+## 核對寫入完成與後續工作
+
+標準頁、商店頁與 Studio 的編輯入口應由 `pageEditorHref` 判定。`editor-save` 路徑針對支援的編輯器文件，不能把 Studio 資料當成一般 layout 直接回寫。
+
+`afterChange` 依次登記轉址、重新驗證、跟隨者同步、語意索引與 Central 回報。當前或上版是 published、這次並非 autosave 且未停用索引時，才排程稍後索引。Central 回報另查轉入 published 及 context。資料寫入成功時，工作可能仍在等待。對照原文件、佇列、搜尋片段及上報記錄分別驗收。
 
 ## 原始碼索引
 
@@ -79,3 +92,6 @@ flowchart TD
 - `apps/cms/src/blocks/registry/adapters.ts`
 - `apps/cms/src/blocks/registry/website.tsx`
 - `apps/cms/src/editor/address.ts`
+- `apps/cms/src/editor/server/server.ts`
+- `apps/cms/src/collections/Pages/hooks/reportPublish.ts`
+- `apps/cms/src/ai/search.ts`

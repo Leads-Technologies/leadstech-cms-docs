@@ -11,27 +11,43 @@ description: "追蹤購物車、報價、預留庫存、Stripe 測試付款、�
 ```mermaid
 sequenceDiagram
   accTitle: 商店結帳與確認時序
-  accDescr: 顧客送出購物車，CMS 重新驗證價格及庫存並交給付款適配器。測試付款成功後，可透過前台確認、已驗證的 webhook 或排程補建訂單。
-  participant B as 顧客
+  accDescr: 前台和已驗證的事件都可促成確認，另有排程處理仍 pending 的付款。
+  participant U as 顧客
   participant C as 商店 API
-  participant P as Payload
+  participant P as 原生付款處理
   participant S as Stripe 測試
-  B->>C: PUT cart · 商品與數量
-  C->>P: 查同站已發佈的商品與規格
-  P-->>C: 價格、庫存、購物車
-  B->>C: initiate · 購物車及地址
-  C->>P: 查交易，驗證並預留適用商品
-  P->>S: 取得 PaymentIntent
-  S-->>B: 經商店回傳付款所需資料
-  B->>S: 進行測試付款
-  alt 前台完成
-    B->>C: confirm-order
-    C->>P: 以唯一匹配交易確認
-  else 背景處理
-    S-->>C: 已驗證的成功事件
-    C->>P: 以原交易資料確認
+  participant J as nightly 工作
+  U->>C: initiate
+  C->>C: 驗證顧客、網站及購物車歸屬
+  alt 有可恢復交易
+    C->>S: 以保存的設定查詢
+    S-->>C: 原有付款狀態
+  else 建立新交易
+    C->>C: 核實小計，預留不帶 variant 的商品
+    C->>P: 經驗證的資料
+    P->>S: 建立 PaymentIntent
+    S-->>P: 付款資料
+    P-->>C: 建立結果
   end
-  P-->>C: 核對訂單與交易結果
+  C-->>U: 可供前台使用的付款資料
+  opt 尚需付款
+    U->>S: 測試付款
+  end
+  Note over U,J: 下列路徑可重疊，不代表固定時序
+  opt 前台確認
+    U->>C: confirm-order
+    C->>P: 核對站點、顧客、購物車與唯一交易後確認
+  end
+  opt 成功事件送達
+    S->>C: 原始 webhook 和簽章
+    C->>C: 驗證簽章、事件、交易及設定
+    C->>P: 需要時使用<br/>原交易確認
+  end
+  opt 排程實際被執行
+    J->>S: 比對近 48 小時 pending 交易
+    S-->>J: 測試付款狀態
+    J->>P: 成功且仍需處理者嘗試補建訂單
+  end
 ```
 
 ## 購物車與計價

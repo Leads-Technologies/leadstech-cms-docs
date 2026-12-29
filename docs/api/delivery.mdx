@@ -11,20 +11,25 @@ Delivery v1 適合讓獨立前端在伺服器端讀取指定網站。先取 `sit
 ```mermaid
 sequenceDiagram
   accTitle: 獨立前端讀網站資料
-  accDescr: 前端伺服器以網站金鑰查語言根，再用完整路徑請求頁面。交付服務在網站範圍內選擇版本及欄位。
-  participant B as 訪客
+  accDescr: 每次請求驗證網站金鑰，交付層負責版本判斷、網站限制和欄位過濾。
   participant F as 前端伺服器
   participant A as Delivery v1
   participant P as Payload
-  B->>F: 請求網頁
-  F->>A: GET site
-  A-->>F: site、roots、layouts
-  F->>A: GET pages，附完整 path
-  A->>A: 網站金鑰與預覽條件
-  A->>P: site + prefix + 相對 path
-  P-->>A: 符合版本與允許欄位
-  A-->>F: preview 及 page
-  F-->>B: 渲染好的頁面
+  F->>A: GET site<br/>附網站金鑰
+  Note over F,P: 每次驗證金鑰及 enabled<br/>失敗回 401 並停止
+  A->>P: 已授權網站的 roots 及公開 layouts
+  P-->>A: 查詢結果
+  A-->>F: site、roots、已過濾 layouts
+  F->>A: GET pages + 網站金鑰 + 完整 path
+  Note over F,P: 再驗金鑰，依 draft 及預覽憑證決定版本
+  A->>P: 限 site、prefix、相對路徑及版本
+  P-->>A: 文件及關聯
+  alt 沒有相符文件
+    A-->>F: 404
+  else 有資料
+    Note over F,P: sanitizePageDoc 及 filterPublicRelations
+    A-->>F: preview、page
+  end
 ```
 
 | GET 路徑，相對 `/api/delivery/v1` | 輸入 | 結果與限制 |
@@ -35,6 +40,29 @@ sequenceDiagram
 | `/collections/:collection` | 可選 `slug`、`page`、`limit` | 同時檢查允許名單與集合是否有 site 欄位。events、news 和 media 受各自條件約束。 |
 
 列表預設 50 筆，最多 100 筆，回應包含 `docs`、`totalDocs`、`page` 和 `totalPages`。傳統 posts 雖在名單，因缺少所需的網站欄位會收到 404。media 只讀可公開下載項目，不提供草稿。單頁結果的 `path` 已包括前綴，`relativePath` 才是相對路徑。
+
+### 逐項解析回應
+
+| 資源 | slug 與 preview | 判讀回應 |
+|---|---|---|
+| site | 不用 slug，不提供 preview 欄 | 取 site、語言根和公開 layouts，不能以首頁快取推斷版面已刷新 |
+| pages | 按完整 path 或列表 root 查。單頁與列表支援預覽。 | path 沒有命中回 404。列表讀 docs，單頁讀 page。回應僅保留允許欄位和處理過的關聯。 |
+| entries | 可傳 slug。帶 q 時不會讀草稿。 | 名稱有多個模型回 400。找不到模型或搜尋沒有匹配，可能只有 docs、totalDocs、page、totalPages，缺 preview 鍵。 |
+| collections/events | 可用 slug，可預覽 | title、slug、summary、body、image、startsAt、endsAt、timeZone、eventStatus 及其他允許的活動欄位 |
+| collections/news | 可用 slug，可預覽 | title、slug、summary、body、image、releaseDate、categories、sourceUrl 等 |
+| collections/media | 忽略 slug 和草稿，preview 為 false | 僅可公開下載素材。用回傳 ID 核對項目，勿拿第一筆當指定檔案。可見 alt、url、filename、尺寸等。 |
+| collections/posts | 沒有所需 site 欄位 | 回 404，無法從這條路徑取得 |
+
+**OPTIONS 與 GET 分開測。** 預檢處理器回 204，可以反映 Origin，沒有要求交付金鑰。GET 每次都要有效及已啟用的站點金鑰，失敗回 401。瀏覽器能通過預檢不代表 GET 的回應允許該來源讀取。
+
+## 啟用與輪換
+
+平台管理員在後台使用 `POST /api/sites/:id/delivery-keys`，先核對數字站點 ID。以下僅說明管理操作，不要從前端或公開測試腳本發出。
+
+1. `enable: true` 會在缺少值時產生 API key 和預覽秘密。Webhook 秘密另須明示 `rotateWebhookSecret: true`。要停用入口，明示 `enable: false`。
+2. `rotateApiKey`、`rotatePreviewSecret`、`rotateWebhookSecret` 分別控制三項輪換。成功回應中的 `apiKey`、`previewSecret`、`webhookSecret` 只在這次產生時有新值，null 不代表清空。只交到對應服務的受控設定，禁止寫入日誌。
+3. 先安排切換時段，逐項變更。以驗收站確認舊值失效、新值生效、沒有預覽權時維持公開結果、通知接收端能驗證新簽章。沒有雙金鑰並行的保證。失敗時先核實伺服器狀態，避免重複輪換。
+4. 權限不足回 403，錯誤 ID 回 400，站點不存在可回 404，不能開始交易可回 503，更新失敗可回 500。這項操作沒有在正式站執行。
 
 ## 唯讀連線範例
 
@@ -55,9 +83,11 @@ curl --silent --show-error --fail-with-body --get \
 
 ## 變更通知
 
-`dispatchSiteRevalidateWebhook` 支援 `page.published`、`page.unpublished`、`page.deleted` 和 `layout.published`。事件包含 `siteId`、`domain`、`path`、`paths` 及 `timestamp`。例如移動頁面要失效的新舊路徑可能同在 `paths`。
+`collections/Pages/hooks/revalidatePage.ts` 在通過重新驗證條件時，按當前和先前公開狀態派送 `page.published` 或 `page.unpublished`。刪除 hook 可送 `page.deleted`。呼叫是非同步的，寫入成功不保證接收端收到。`layout.published` 只在 `dispatchSiteRevalidateWebhook` 的型別中出現，本版沒有找到會派送它的呼叫端。不可靠等待此事件來更新頁首或頁尾。事件包含 `siteId`、`domain`、`path`、`paths` 及 `timestamp`。例如移動頁面要失效的新舊路徑可能同在 `paths`。
 
 接收端先以未重新序列化的 body 驗證 `X-LeadsTech-Signature`，再處理 `X-LeadsTech-Event`。現有協定使用 HMAC-SHA256，核心有 `verifyDeliveryWebhook`。派送逾時為 5 秒。建議接收端記錄結果、容許同一路徑重複通知，並安排重新對帳。交付金鑰、預覽秘密和通知簽署秘密各有用途。
+
+**沒有通知時的對帳**　外部前端按自訂時限重讀 `site.layouts` 及受影響的 pages。按站點、語言、版面和內容摘要比對上次成功版本，對有變化的頁面重建快取，完成後從公開來源讀回。另記最後成功時間和未處理的路徑。以此覆蓋網絡失敗、版面更新及未派送事件。
 
 ## 原始碼索引
 

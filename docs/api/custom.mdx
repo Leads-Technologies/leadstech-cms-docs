@@ -1,0 +1,50 @@
+---
+title: "資料夾權限與工作流程測試信"
+sidebar_label: "受限自訂操作"
+description: "從預設 Payload 註冊補回三組操作，分開檢查身分、輸入、回應及副作用。"
+---
+
+這三項是 `2f7c632a` 的 Core 自訂操作。原本的 REST 產生器會跳過 `payload-` 開頭的集合，全域設定只寫入一般讀寫。三條路徑可在預設設定重建，但沒有對正式資料夾改權或發信。
+
+## 查詢資料夾權限
+
+`GET /api/payload-folders/:id/permissions` 接受正整數資料夾 ID。需要可使用後台的帳戶及該資料夾的有效讀權。成功回應為私有資料，禁止快取、貼到公開紀錄或交給未獲授權的模型。
+
+| 鍵名 | 用途 |
+|---|---|
+| `folder` | ID、名稱、節點名、父節點及建立人 |
+| `effectiveRole`、`canManagePermissions` | 這個請求的有效角色及能否管理權限，兩者分開判斷 |
+| `permissions`、`inheritedPermissions` | 直接授權和繼承來源。不能把繼承項目合併回直接設定。 |
+| `assignableUsers` | 非管理者取得空陣列。管理者的結果包含帳戶資訊。 |
+
+## 更新資料夾
+
+`PATCH /api/payload-folders/:id/permissions` 需要編輯權。`name` 去空白後為 1 至 120 字。`nodeName` 使用小寫字母、數字及連字號，空白則從名稱推導。只改名時省略 `permissions`。
+
+**修改權限會取代直接清單。** 另需 `canConfigureFolderPermissions` 通過。先讀回現況，核對差異並取得批准。每筆需要正整數 `userId` 及 `admin`、`reviewer`、`editor` 或 `viewer` 之一。服務正規化時會忽略不合法項目，同一人保留最後一筆。非陣列可轉成空清單。客戶端應拒絕不完整的資料，不能把格式錯誤當作「不變」。
+
+成功後回傳 `folder`，內含 `folderPermissions`。再 GET 一次，比較直接權限、繼承與有效角色，並以最低權限示範帳戶驗證實際可讀和拒絕結果。若期間有人同時修改，停止覆蓋並人工合併。
+
+| HTTP 狀態 | 判讀 |
+|---|---|
+| 400 | 名稱、節點名或變更內容不符合條件 |
+| 401 | 無有效後台身分 |
+| 403 | 缺讀權、編輯權或管理權限的資格 |
+| 404 | ID 不合法或找不到資料夾 |
+
+## 寄送工作流程測試信
+
+`POST /api/globals/workflow-settings/test-email` 限平台管理員。只在獲准的示範環境使用受控收件匣。JSON 的 `to` 是單一收件人字串。服務從已保存的 workflow-settings 載入 SMTP 設定，**會實際寄信**。它不會批准任何發佈，也不代表收件人已讀。
+
+- 200 且 `ok: true` 表示送信呼叫完成。另查示範收件匣及投遞記錄。
+- 400 表示收件人格式或 SMTP 主機及寄件人設定有問題。403 表示缺管理權。
+- 500 且 `ok: false` 時先檢查投遞日誌及收件匣，避免盲目重送。不要把含伺服器資訊的錯誤原文轉發到公開頻道。
+
+## 原始碼索引
+
+- `apps/cms/scripts/generate-api-docs.ts`
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/dam/siteFolders.ts`
+- `apps/cms/src/dam/folderAcl.ts`
+- `apps/cms/src/workflow/settings.ts`
+- `apps/cms/src/access/roles.ts`

@@ -36,26 +36,43 @@ flowchart TB
 ```mermaid
 sequenceDiagram
   accTitle: 移動前預覽與提交
-  accDescr: 先產生受影響項目及 reviewKey，使用者確認後重新檢查。若版本或審批條件改變便須重新預覽。
+  accDescr: 預覽回傳 review，客戶端組成提交欄位。審批需求改變或缺少確認欄位會拒絕提交。
   participant U as 網站樹
   participant M as movePage
   participant D as Payload
   U->>M: id、parent、preview=true
-  M->>D: 讀取版本、子頁及引用
-  M-->>U: reviewKey、受影響連結、審批條件
-  U->>M: 確認目的地與調整清單
-  M->>D: 重查權限、路徑及影響範圍
-  alt 條件已改變
-    M-->>U: 衝突，重新預覽
+  M->>D: 檢查權限、地址、子頁及引用
+  M-->>U: review、affected
+  Note over U,D: 確認 adjustIds 與 republishIds<br/>沒有選項也傳空陣列
+  Note over U,D: reviewKey ← review.reviewKey<br/>expectedRequiresApproval ← review.requiresApproval（保留 false）
+  U->>M: 相同目的地<br/>兩個確認欄位<br/>兩份清單
+  M->>D: 在交易內重查條件及所選項目
+  alt 未確認或衝突
+    M-->>U: 409，重新預覽
   else 需要審批
-    M->>D: 提交移動申請
+    M->>D: 建立申請<br/>提交交易
+    M-->>U: approvalId
   else 可直接套用
-    M->>D: 交易內更新階層、連結及次序
-    M-->>U: 新路徑及影響項目
+    M->>D: 更新階層、連結及次序，提交交易
+    M-->>U: path、affected
   end
 ```
 
-移動使用 `POST /api/pages/site-tree/move`。涉及地址變更時，以預覽回傳的 `reviewKey`、`expectedRequiresApproval` 和使用者確認的 `adjustIds`、`republishIds` 提交。不要替使用者選取全部重新發佈。純排序和修改地址走不同條件。
+移動使用 `POST /api/pages/site-tree/move`。改址時先送目的地和 `preview: true`。下列片段只組合確認資料，`destination` 必須沿用原目的地，不含 preview。保留 `false`，不要用真值檢查刪走。清單沒有選項亦傳空陣列，不可代人選取全部重新發佈。純排序另有分支。
+
+```ts
+const { review } = previewResult
+const confirmation = {
+  ...destination,
+  reviewKey: review.reviewKey,
+  expectedRequiresApproval: review.requiresApproval,
+  adjustIds: chosenLinks,
+  republishIds: approvedRepublishes,
+}
+```
+
+- **409**　缺確認欄位、審批需求不同、目的地或引用變更都可能令確認失效。重讀來源並重新預覽，讓使用者再次選擇。
+- **503**　當路徑檢查需要 `lockContentAddress` 時，須有 PostgreSQL 交易、有效的 adapter session 及 `READ COMMITTED` 隔離層級。請維運在**同一筆交易**核對 `SHOW transaction_isolation` 和錯誤日誌。這是內容地址鎖的先決條件，不能靠重送舊的確認值修復。
 
 **一致性規則**
 
@@ -68,6 +85,21 @@ sequenceDiagram
 
 `GET /api/pages/site-tree` 讀取可見樹。新增子頁用 `POST /api/pages/site-tree/add-child`，子頁跟從父頁語言，頂層則要選對根。`POST /api/pages/site-tree/paste` 會處理複製限制。若目標是持續同步翻譯，請採用[語言副本](/docs/content/locales)。
 
+## 移除站點與封存
+
+**只有平台管理員可以使用專用移除流程。** 先保存相同時間點的資料庫、媒體與封包備份，確認可還原，再看 `GET /api/sites/:id/removal`。保留 `blockers`、`kept`、`detached` 和 `removed`。預覽沒有鎖定最終結果。`POST /api/sites/:id/remove` 會上鎖並重新計算，須另獲人工批准。
+
+| 示範情況 | 可能結果 | 下一步 |
+|---|---|---|
+| 預設站、有頁面、已儲存的站點版面或文章版面 | 409，阻擋操作 | 先取得相依項目負責人的決定。不要為通過檢查自行清空內容。 |
+| 阻擋已解除，但有訂單等商務資料、條目或須保留的資料夾 | `archived`，保留站點和必要資料 | 讀回封存時間、訂單、語言根和一般站點清單。首次可解除範本及模型關聯，再次請求可回兩份空清單。 |
+| 沒有阻擋和保留條件 | `deleted`，可重用資料與網站分離 | 讀回站點是否消失，再核對保留的共用區塊、其他站點與歷史版本。 |
+| 提交後清理套件檔或停止容器失敗 | 資料庫可能已提交 | 查站點、日誌與留存檔案，安排針對性清理。不要再次提交刪站。 |
+
+一般 `DELETE /api/sites/:id` 有硬刪除保護，不能代替自動封存選擇。已封存或仍需保留的網站不能沿這條路徑永久移除。
+
+**[已知的測試分歧 K01、K03](/docs/operations/known-issues)**　此版 `applySiteRemoval` 相關流程會把共用變體及版本的站點、根、來源與變體鍵解除。兩份整合規格對「記錄消失」與「記錄保留並解除關聯」有不同期望。另一份商務規格對首次封存的解除項數有不同期望。未確認產品決策前，勿把移除當成徹底抹除。回復需在隔離副本核對歷史與跨站可見性。
+
 ## 原始碼索引
 
 - `apps/cms/src/sites/index.ts`
@@ -76,3 +108,8 @@ sequenceDiagram
 - `apps/cms/src/siteTree/hooks.ts`
 - `apps/cms/src/siteTree/moveLinks.ts`
 - `apps/cms/src/contentModels/address.ts`
+- `apps/cms/src/sites/remove.ts`
+- `apps/cms/src/components/SitesConsole/MovePage.tsx`
+- `apps/cms/tests/int/shared-block-variants.int.spec.ts`
+- `apps/cms/tests/int/site-removal-detach.int.spec.ts`
+- `apps/cms/tests/int/site-commerce.int.spec.ts`

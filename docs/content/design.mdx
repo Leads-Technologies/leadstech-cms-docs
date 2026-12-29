@@ -21,7 +21,7 @@ flowchart TB
   Page --> Resolve["對應網站與語言<br/>解析共用片段"]
   Resolve --> Clean["清理富文字"]
   Clean --> Render
-  Render --> Vars["根容器的 CSS 變數及字體"]
+  Render --> Vars["根容器的 CSS 變數<br/>及字體"]
 ```
 
 `getSiteStudioTheme` 同時取得網站的 `approvedDesignTheme` 與快取的 `site-theme`。合併時忽略空字串和 null，先放全域值，再用網站提供的值覆蓋。`normalizeTheme` 最後處理格式。若網站給了非空但無效的值，該欄會落到內建預設值。

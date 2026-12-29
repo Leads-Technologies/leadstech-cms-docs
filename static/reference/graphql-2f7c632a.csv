@@ -1,0 +1,2271 @@
+﻿operation,field,purpose,argument,argumentType,returnType,schemaLine
+Query,Page,讀取,id,Int!,Page,2
+Query,Page,讀取,draft,Boolean,Page,2
+Query,Page,讀取,fallbackLocale,FallbackLocaleInputType,Page,2
+Query,Page,讀取,locale,LocaleInputType,Page,2
+Query,Page,讀取,select,Boolean,Page,2
+Query,Page,讀取,trash,Boolean,Page,2
+Query,Pages,列表,draft,Boolean,Pages,3
+Query,Pages,列表,where,Page_where,Pages,3
+Query,Pages,列表,fallbackLocale,FallbackLocaleInputType,Pages,3
+Query,Pages,列表,locale,LocaleInputType,Pages,3
+Query,Pages,列表,limit,Int,Pages,3
+Query,Pages,列表,page,Int,Pages,3
+Query,Pages,列表,pagination,Boolean,Pages,3
+Query,Pages,列表,select,Boolean,Pages,3
+Query,Pages,列表,sort,String,Pages,3
+Query,Pages,列表,trash,Boolean,Pages,3
+Query,countPages,計數,draft,Boolean,countPages,4
+Query,countPages,計數,trash,Boolean,countPages,4
+Query,countPages,計數,where,Page_where,countPages,4
+Query,countPages,計數,locale,LocaleInputType,countPages,4
+Query,docAccessPage,文件權限,id,Int!,pagesDocAccess,5
+Query,versionPage,指定版本,id,Int,PageVersion,6
+Query,versionPage,指定版本,fallbackLocale,FallbackLocaleInputType,PageVersion,6
+Query,versionPage,指定版本,locale,LocaleInputType,PageVersion,6
+Query,versionPage,指定版本,trash,Boolean,PageVersion,6
+Query,versionsPages,版本列表,where,versionsPage_where,versionsPages,7
+Query,versionsPages,版本列表,fallbackLocale,FallbackLocaleInputType,versionsPages,7
+Query,versionsPages,版本列表,locale,LocaleInputType,versionsPages,7
+Query,versionsPages,版本列表,limit,Int,versionsPages,7
+Query,versionsPages,版本列表,page,Int,versionsPages,7
+Query,versionsPages,版本列表,pagination,Boolean,versionsPages,7
+Query,versionsPages,版本列表,select,Boolean,versionsPages,7
+Query,versionsPages,版本列表,sort,String,versionsPages,7
+Query,versionsPages,版本列表,trash,Boolean,versionsPages,7
+Query,Post,讀取,id,Int!,Post,8
+Query,Post,讀取,draft,Boolean,Post,8
+Query,Post,讀取,fallbackLocale,FallbackLocaleInputType,Post,8
+Query,Post,讀取,locale,LocaleInputType,Post,8
+Query,Post,讀取,select,Boolean,Post,8
+Query,Post,讀取,trash,Boolean,Post,8
+Query,Posts,列表,draft,Boolean,Posts,9
+Query,Posts,列表,where,Post_where,Posts,9
+Query,Posts,列表,fallbackLocale,FallbackLocaleInputType,Posts,9
+Query,Posts,列表,locale,LocaleInputType,Posts,9
+Query,Posts,列表,limit,Int,Posts,9
+Query,Posts,列表,page,Int,Posts,9
+Query,Posts,列表,pagination,Boolean,Posts,9
+Query,Posts,列表,select,Boolean,Posts,9
+Query,Posts,列表,sort,String,Posts,9
+Query,Posts,列表,trash,Boolean,Posts,9
+Query,countPosts,計數,draft,Boolean,countPosts,10
+Query,countPosts,計數,trash,Boolean,countPosts,10
+Query,countPosts,計數,where,Post_where,countPosts,10
+Query,countPosts,計數,locale,LocaleInputType,countPosts,10
+Query,docAccessPost,文件權限,id,Int!,postsDocAccess,11
+Query,versionPost,指定版本,id,Int,PostVersion,12
+Query,versionPost,指定版本,fallbackLocale,FallbackLocaleInputType,PostVersion,12
+Query,versionPost,指定版本,locale,LocaleInputType,PostVersion,12
+Query,versionPost,指定版本,trash,Boolean,PostVersion,12
+Query,versionsPosts,版本列表,where,versionsPost_where,versionsPosts,13
+Query,versionsPosts,版本列表,fallbackLocale,FallbackLocaleInputType,versionsPosts,13
+Query,versionsPosts,版本列表,locale,LocaleInputType,versionsPosts,13
+Query,versionsPosts,版本列表,limit,Int,versionsPosts,13
+Query,versionsPosts,版本列表,page,Int,versionsPosts,13
+Query,versionsPosts,版本列表,pagination,Boolean,versionsPosts,13
+Query,versionsPosts,版本列表,select,Boolean,versionsPosts,13
+Query,versionsPosts,版本列表,sort,String,versionsPosts,13
+Query,versionsPosts,版本列表,trash,Boolean,versionsPosts,13
+Query,Event,讀取,id,Int!,Event,14
+Query,Event,讀取,draft,Boolean,Event,14
+Query,Event,讀取,fallbackLocale,FallbackLocaleInputType,Event,14
+Query,Event,讀取,locale,LocaleInputType,Event,14
+Query,Event,讀取,select,Boolean,Event,14
+Query,Event,讀取,trash,Boolean,Event,14
+Query,Events,列表,draft,Boolean,Events,15
+Query,Events,列表,where,Event_where,Events,15
+Query,Events,列表,fallbackLocale,FallbackLocaleInputType,Events,15
+Query,Events,列表,locale,LocaleInputType,Events,15
+Query,Events,列表,limit,Int,Events,15
+Query,Events,列表,page,Int,Events,15
+Query,Events,列表,pagination,Boolean,Events,15
+Query,Events,列表,select,Boolean,Events,15
+Query,Events,列表,sort,String,Events,15
+Query,Events,列表,trash,Boolean,Events,15
+Query,countEvents,計數,draft,Boolean,countEvents,16
+Query,countEvents,計數,trash,Boolean,countEvents,16
+Query,countEvents,計數,where,Event_where,countEvents,16
+Query,countEvents,計數,locale,LocaleInputType,countEvents,16
+Query,docAccessEvent,文件權限,id,Int!,eventsDocAccess,17
+Query,versionEvent,指定版本,id,Int,EventVersion,18
+Query,versionEvent,指定版本,fallbackLocale,FallbackLocaleInputType,EventVersion,18
+Query,versionEvent,指定版本,locale,LocaleInputType,EventVersion,18
+Query,versionEvent,指定版本,trash,Boolean,EventVersion,18
+Query,versionsEvents,版本列表,where,versionsEvent_where,versionsEvents,19
+Query,versionsEvents,版本列表,fallbackLocale,FallbackLocaleInputType,versionsEvents,19
+Query,versionsEvents,版本列表,locale,LocaleInputType,versionsEvents,19
+Query,versionsEvents,版本列表,limit,Int,versionsEvents,19
+Query,versionsEvents,版本列表,page,Int,versionsEvents,19
+Query,versionsEvents,版本列表,pagination,Boolean,versionsEvents,19
+Query,versionsEvents,版本列表,select,Boolean,versionsEvents,19
+Query,versionsEvents,版本列表,sort,String,versionsEvents,19
+Query,versionsEvents,版本列表,trash,Boolean,versionsEvents,19
+Query,News,讀取,id,Int!,News,20
+Query,News,讀取,draft,Boolean,News,20
+Query,News,讀取,fallbackLocale,FallbackLocaleInputType,News,20
+Query,News,讀取,locale,LocaleInputType,News,20
+Query,News,讀取,select,Boolean,News,20
+Query,News,讀取,trash,Boolean,News,20
+Query,allNews,列表,draft,Boolean,allNews,21
+Query,allNews,列表,where,News_where,allNews,21
+Query,allNews,列表,fallbackLocale,FallbackLocaleInputType,allNews,21
+Query,allNews,列表,locale,LocaleInputType,allNews,21
+Query,allNews,列表,limit,Int,allNews,21
+Query,allNews,列表,page,Int,allNews,21
+Query,allNews,列表,pagination,Boolean,allNews,21
+Query,allNews,列表,select,Boolean,allNews,21
+Query,allNews,列表,sort,String,allNews,21
+Query,allNews,列表,trash,Boolean,allNews,21
+Query,countallNews,計數,draft,Boolean,countallNews,22
+Query,countallNews,計數,trash,Boolean,countallNews,22
+Query,countallNews,計數,where,News_where,countallNews,22
+Query,countallNews,計數,locale,LocaleInputType,countallNews,22
+Query,docAccessNews,文件權限,id,Int!,newsDocAccess,23
+Query,versionNews,指定版本,id,Int,NewsVersion,24
+Query,versionNews,指定版本,fallbackLocale,FallbackLocaleInputType,NewsVersion,24
+Query,versionNews,指定版本,locale,LocaleInputType,NewsVersion,24
+Query,versionNews,指定版本,trash,Boolean,NewsVersion,24
+Query,versionsallNews,版本列表,where,versionsNews_where,versionsallNews,25
+Query,versionsallNews,版本列表,fallbackLocale,FallbackLocaleInputType,versionsallNews,25
+Query,versionsallNews,版本列表,locale,LocaleInputType,versionsallNews,25
+Query,versionsallNews,版本列表,limit,Int,versionsallNews,25
+Query,versionsallNews,版本列表,page,Int,versionsallNews,25
+Query,versionsallNews,版本列表,pagination,Boolean,versionsallNews,25
+Query,versionsallNews,版本列表,select,Boolean,versionsallNews,25
+Query,versionsallNews,版本列表,sort,String,versionsallNews,25
+Query,versionsallNews,版本列表,trash,Boolean,versionsallNews,25
+Query,ContentDefinition,讀取,id,Int!,ContentDefinition,26
+Query,ContentDefinition,讀取,draft,Boolean,ContentDefinition,26
+Query,ContentDefinition,讀取,fallbackLocale,FallbackLocaleInputType,ContentDefinition,26
+Query,ContentDefinition,讀取,locale,LocaleInputType,ContentDefinition,26
+Query,ContentDefinition,讀取,select,Boolean,ContentDefinition,26
+Query,ContentDefinition,讀取,trash,Boolean,ContentDefinition,26
+Query,ContentDefinitions,列表,draft,Boolean,ContentDefinitions,27
+Query,ContentDefinitions,列表,where,ContentDefinition_where,ContentDefinitions,27
+Query,ContentDefinitions,列表,fallbackLocale,FallbackLocaleInputType,ContentDefinitions,27
+Query,ContentDefinitions,列表,locale,LocaleInputType,ContentDefinitions,27
+Query,ContentDefinitions,列表,limit,Int,ContentDefinitions,27
+Query,ContentDefinitions,列表,page,Int,ContentDefinitions,27
+Query,ContentDefinitions,列表,pagination,Boolean,ContentDefinitions,27
+Query,ContentDefinitions,列表,select,Boolean,ContentDefinitions,27
+Query,ContentDefinitions,列表,sort,String,ContentDefinitions,27
+Query,ContentDefinitions,列表,trash,Boolean,ContentDefinitions,27
+Query,countContentDefinitions,計數,draft,Boolean,countContentDefinitions,28
+Query,countContentDefinitions,計數,trash,Boolean,countContentDefinitions,28
+Query,countContentDefinitions,計數,where,ContentDefinition_where,countContentDefinitions,28
+Query,countContentDefinitions,計數,locale,LocaleInputType,countContentDefinitions,28
+Query,docAccessContentDefinition,文件權限,id,Int!,content_definitionsDocAccess,29
+Query,versionContentDefinition,指定版本,id,Int,ContentDefinitionVersion,30
+Query,versionContentDefinition,指定版本,fallbackLocale,FallbackLocaleInputType,ContentDefinitionVersion,30
+Query,versionContentDefinition,指定版本,locale,LocaleInputType,ContentDefinitionVersion,30
+Query,versionContentDefinition,指定版本,trash,Boolean,ContentDefinitionVersion,30
+Query,versionsContentDefinitions,版本列表,where,versionsContentDefinition_where,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,fallbackLocale,FallbackLocaleInputType,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,locale,LocaleInputType,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,limit,Int,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,page,Int,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,pagination,Boolean,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,select,Boolean,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,sort,String,versionsContentDefinitions,31
+Query,versionsContentDefinitions,版本列表,trash,Boolean,versionsContentDefinitions,31
+Query,ContentEntry,讀取,id,Int!,ContentEntry,32
+Query,ContentEntry,讀取,draft,Boolean,ContentEntry,32
+Query,ContentEntry,讀取,fallbackLocale,FallbackLocaleInputType,ContentEntry,32
+Query,ContentEntry,讀取,locale,LocaleInputType,ContentEntry,32
+Query,ContentEntry,讀取,select,Boolean,ContentEntry,32
+Query,ContentEntry,讀取,trash,Boolean,ContentEntry,32
+Query,ContentEntries,列表,draft,Boolean,ContentEntries,33
+Query,ContentEntries,列表,where,ContentEntry_where,ContentEntries,33
+Query,ContentEntries,列表,fallbackLocale,FallbackLocaleInputType,ContentEntries,33
+Query,ContentEntries,列表,locale,LocaleInputType,ContentEntries,33
+Query,ContentEntries,列表,limit,Int,ContentEntries,33
+Query,ContentEntries,列表,page,Int,ContentEntries,33
+Query,ContentEntries,列表,pagination,Boolean,ContentEntries,33
+Query,ContentEntries,列表,select,Boolean,ContentEntries,33
+Query,ContentEntries,列表,sort,String,ContentEntries,33
+Query,ContentEntries,列表,trash,Boolean,ContentEntries,33
+Query,countContentEntries,計數,draft,Boolean,countContentEntries,34
+Query,countContentEntries,計數,trash,Boolean,countContentEntries,34
+Query,countContentEntries,計數,where,ContentEntry_where,countContentEntries,34
+Query,countContentEntries,計數,locale,LocaleInputType,countContentEntries,34
+Query,docAccessContentEntry,文件權限,id,Int!,content_entriesDocAccess,35
+Query,versionContentEntry,指定版本,id,Int,ContentEntryVersion,36
+Query,versionContentEntry,指定版本,fallbackLocale,FallbackLocaleInputType,ContentEntryVersion,36
+Query,versionContentEntry,指定版本,locale,LocaleInputType,ContentEntryVersion,36
+Query,versionContentEntry,指定版本,trash,Boolean,ContentEntryVersion,36
+Query,versionsContentEntries,版本列表,where,versionsContentEntry_where,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,fallbackLocale,FallbackLocaleInputType,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,locale,LocaleInputType,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,limit,Int,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,page,Int,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,pagination,Boolean,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,select,Boolean,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,sort,String,versionsContentEntries,37
+Query,versionsContentEntries,版本列表,trash,Boolean,versionsContentEntries,37
+Query,EntryLayout,讀取,id,Int!,EntryLayout,38
+Query,EntryLayout,讀取,draft,Boolean,EntryLayout,38
+Query,EntryLayout,讀取,fallbackLocale,FallbackLocaleInputType,EntryLayout,38
+Query,EntryLayout,讀取,locale,LocaleInputType,EntryLayout,38
+Query,EntryLayout,讀取,select,Boolean,EntryLayout,38
+Query,EntryLayout,讀取,trash,Boolean,EntryLayout,38
+Query,EntryLayouts,列表,draft,Boolean,EntryLayouts,39
+Query,EntryLayouts,列表,where,EntryLayout_where,EntryLayouts,39
+Query,EntryLayouts,列表,fallbackLocale,FallbackLocaleInputType,EntryLayouts,39
+Query,EntryLayouts,列表,locale,LocaleInputType,EntryLayouts,39
+Query,EntryLayouts,列表,limit,Int,EntryLayouts,39
+Query,EntryLayouts,列表,page,Int,EntryLayouts,39
+Query,EntryLayouts,列表,pagination,Boolean,EntryLayouts,39
+Query,EntryLayouts,列表,select,Boolean,EntryLayouts,39
+Query,EntryLayouts,列表,sort,String,EntryLayouts,39
+Query,EntryLayouts,列表,trash,Boolean,EntryLayouts,39
+Query,countEntryLayouts,計數,draft,Boolean,countEntryLayouts,40
+Query,countEntryLayouts,計數,trash,Boolean,countEntryLayouts,40
+Query,countEntryLayouts,計數,where,EntryLayout_where,countEntryLayouts,40
+Query,countEntryLayouts,計數,locale,LocaleInputType,countEntryLayouts,40
+Query,docAccessEntryLayout,文件權限,id,Int!,entry_layoutsDocAccess,41
+Query,versionEntryLayout,指定版本,id,Int,EntryLayoutVersion,42
+Query,versionEntryLayout,指定版本,fallbackLocale,FallbackLocaleInputType,EntryLayoutVersion,42
+Query,versionEntryLayout,指定版本,locale,LocaleInputType,EntryLayoutVersion,42
+Query,versionEntryLayout,指定版本,trash,Boolean,EntryLayoutVersion,42
+Query,versionsEntryLayouts,版本列表,where,versionsEntryLayout_where,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,fallbackLocale,FallbackLocaleInputType,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,locale,LocaleInputType,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,limit,Int,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,page,Int,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,pagination,Boolean,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,select,Boolean,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,sort,String,versionsEntryLayouts,43
+Query,versionsEntryLayouts,版本列表,trash,Boolean,versionsEntryLayouts,43
+Query,ModelDefinitionFolder,讀取,id,Int!,ModelDefinitionFolder,44
+Query,ModelDefinitionFolder,讀取,draft,Boolean,ModelDefinitionFolder,44
+Query,ModelDefinitionFolder,讀取,fallbackLocale,FallbackLocaleInputType,ModelDefinitionFolder,44
+Query,ModelDefinitionFolder,讀取,locale,LocaleInputType,ModelDefinitionFolder,44
+Query,ModelDefinitionFolder,讀取,select,Boolean,ModelDefinitionFolder,44
+Query,ModelDefinitionFolder,讀取,trash,Boolean,ModelDefinitionFolder,44
+Query,ModelDefinitionFolders,列表,draft,Boolean,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,where,ModelDefinitionFolder_where,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,fallbackLocale,FallbackLocaleInputType,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,locale,LocaleInputType,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,limit,Int,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,page,Int,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,pagination,Boolean,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,select,Boolean,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,sort,String,ModelDefinitionFolders,45
+Query,ModelDefinitionFolders,列表,trash,Boolean,ModelDefinitionFolders,45
+Query,countModelDefinitionFolders,計數,draft,Boolean,countModelDefinitionFolders,46
+Query,countModelDefinitionFolders,計數,trash,Boolean,countModelDefinitionFolders,46
+Query,countModelDefinitionFolders,計數,where,ModelDefinitionFolder_where,countModelDefinitionFolders,46
+Query,countModelDefinitionFolders,計數,locale,LocaleInputType,countModelDefinitionFolders,46
+Query,docAccessModelDefinitionFolder,文件權限,id,Int!,model_definition_foldersDocAccess,47
+Query,Media,讀取,id,Int!,Media,48
+Query,Media,讀取,draft,Boolean,Media,48
+Query,Media,讀取,fallbackLocale,FallbackLocaleInputType,Media,48
+Query,Media,讀取,locale,LocaleInputType,Media,48
+Query,Media,讀取,select,Boolean,Media,48
+Query,Media,讀取,trash,Boolean,Media,48
+Query,allMedia,列表,draft,Boolean,allMedia,49
+Query,allMedia,列表,where,Media_where,allMedia,49
+Query,allMedia,列表,fallbackLocale,FallbackLocaleInputType,allMedia,49
+Query,allMedia,列表,locale,LocaleInputType,allMedia,49
+Query,allMedia,列表,limit,Int,allMedia,49
+Query,allMedia,列表,page,Int,allMedia,49
+Query,allMedia,列表,pagination,Boolean,allMedia,49
+Query,allMedia,列表,select,Boolean,allMedia,49
+Query,allMedia,列表,sort,String,allMedia,49
+Query,allMedia,列表,trash,Boolean,allMedia,49
+Query,countallMedia,計數,draft,Boolean,countallMedia,50
+Query,countallMedia,計數,trash,Boolean,countallMedia,50
+Query,countallMedia,計數,where,Media_where,countallMedia,50
+Query,countallMedia,計數,locale,LocaleInputType,countallMedia,50
+Query,docAccessMedia,文件權限,id,Int!,mediaDocAccess,51
+Query,MediaTag,讀取,id,Int!,MediaTag,52
+Query,MediaTag,讀取,draft,Boolean,MediaTag,52
+Query,MediaTag,讀取,fallbackLocale,FallbackLocaleInputType,MediaTag,52
+Query,MediaTag,讀取,locale,LocaleInputType,MediaTag,52
+Query,MediaTag,讀取,select,Boolean,MediaTag,52
+Query,MediaTag,讀取,trash,Boolean,MediaTag,52
+Query,MediaTags,列表,draft,Boolean,MediaTags,53
+Query,MediaTags,列表,where,MediaTag_where,MediaTags,53
+Query,MediaTags,列表,fallbackLocale,FallbackLocaleInputType,MediaTags,53
+Query,MediaTags,列表,locale,LocaleInputType,MediaTags,53
+Query,MediaTags,列表,limit,Int,MediaTags,53
+Query,MediaTags,列表,page,Int,MediaTags,53
+Query,MediaTags,列表,pagination,Boolean,MediaTags,53
+Query,MediaTags,列表,select,Boolean,MediaTags,53
+Query,MediaTags,列表,sort,String,MediaTags,53
+Query,MediaTags,列表,trash,Boolean,MediaTags,53
+Query,countMediaTags,計數,draft,Boolean,countMediaTags,54
+Query,countMediaTags,計數,trash,Boolean,countMediaTags,54
+Query,countMediaTags,計數,where,MediaTag_where,countMediaTags,54
+Query,countMediaTags,計數,locale,LocaleInputType,countMediaTags,54
+Query,docAccessMediaTag,文件權限,id,Int!,media_tagsDocAccess,55
+Query,AssetCollection,讀取,id,Int!,AssetCollection,56
+Query,AssetCollection,讀取,draft,Boolean,AssetCollection,56
+Query,AssetCollection,讀取,fallbackLocale,FallbackLocaleInputType,AssetCollection,56
+Query,AssetCollection,讀取,locale,LocaleInputType,AssetCollection,56
+Query,AssetCollection,讀取,select,Boolean,AssetCollection,56
+Query,AssetCollection,讀取,trash,Boolean,AssetCollection,56
+Query,AssetCollections,列表,draft,Boolean,AssetCollections,57
+Query,AssetCollections,列表,where,AssetCollection_where,AssetCollections,57
+Query,AssetCollections,列表,fallbackLocale,FallbackLocaleInputType,AssetCollections,57
+Query,AssetCollections,列表,locale,LocaleInputType,AssetCollections,57
+Query,AssetCollections,列表,limit,Int,AssetCollections,57
+Query,AssetCollections,列表,page,Int,AssetCollections,57
+Query,AssetCollections,列表,pagination,Boolean,AssetCollections,57
+Query,AssetCollections,列表,select,Boolean,AssetCollections,57
+Query,AssetCollections,列表,sort,String,AssetCollections,57
+Query,AssetCollections,列表,trash,Boolean,AssetCollections,57
+Query,countAssetCollections,計數,draft,Boolean,countAssetCollections,58
+Query,countAssetCollections,計數,trash,Boolean,countAssetCollections,58
+Query,countAssetCollections,計數,where,AssetCollection_where,countAssetCollections,58
+Query,countAssetCollections,計數,locale,LocaleInputType,countAssetCollections,58
+Query,docAccessAssetCollection,文件權限,id,Int!,asset_collectionsDocAccess,59
+Query,AssetMetadataSchema,讀取,id,Int!,AssetMetadataSchema,60
+Query,AssetMetadataSchema,讀取,draft,Boolean,AssetMetadataSchema,60
+Query,AssetMetadataSchema,讀取,fallbackLocale,FallbackLocaleInputType,AssetMetadataSchema,60
+Query,AssetMetadataSchema,讀取,locale,LocaleInputType,AssetMetadataSchema,60
+Query,AssetMetadataSchema,讀取,select,Boolean,AssetMetadataSchema,60
+Query,AssetMetadataSchema,讀取,trash,Boolean,AssetMetadataSchema,60
+Query,AssetMetadataSchemas,列表,draft,Boolean,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,where,AssetMetadataSchema_where,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,fallbackLocale,FallbackLocaleInputType,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,locale,LocaleInputType,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,limit,Int,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,page,Int,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,pagination,Boolean,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,select,Boolean,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,sort,String,AssetMetadataSchemas,61
+Query,AssetMetadataSchemas,列表,trash,Boolean,AssetMetadataSchemas,61
+Query,countAssetMetadataSchemas,計數,draft,Boolean,countAssetMetadataSchemas,62
+Query,countAssetMetadataSchemas,計數,trash,Boolean,countAssetMetadataSchemas,62
+Query,countAssetMetadataSchemas,計數,where,AssetMetadataSchema_where,countAssetMetadataSchemas,62
+Query,countAssetMetadataSchemas,計數,locale,LocaleInputType,countAssetMetadataSchemas,62
+Query,docAccessAssetMetadataSchema,文件權限,id,Int!,asset_metadata_schemasDocAccess,63
+Query,Tag,讀取,id,Int!,Tag,64
+Query,Tag,讀取,draft,Boolean,Tag,64
+Query,Tag,讀取,fallbackLocale,FallbackLocaleInputType,Tag,64
+Query,Tag,讀取,locale,LocaleInputType,Tag,64
+Query,Tag,讀取,select,Boolean,Tag,64
+Query,Tag,讀取,trash,Boolean,Tag,64
+Query,Tags,列表,draft,Boolean,Tags,65
+Query,Tags,列表,where,Tag_where,Tags,65
+Query,Tags,列表,fallbackLocale,FallbackLocaleInputType,Tags,65
+Query,Tags,列表,locale,LocaleInputType,Tags,65
+Query,Tags,列表,limit,Int,Tags,65
+Query,Tags,列表,page,Int,Tags,65
+Query,Tags,列表,pagination,Boolean,Tags,65
+Query,Tags,列表,select,Boolean,Tags,65
+Query,Tags,列表,sort,String,Tags,65
+Query,Tags,列表,trash,Boolean,Tags,65
+Query,countTags,計數,draft,Boolean,countTags,66
+Query,countTags,計數,trash,Boolean,countTags,66
+Query,countTags,計數,where,Tag_where,countTags,66
+Query,countTags,計數,locale,LocaleInputType,countTags,66
+Query,docAccessTag,文件權限,id,Int!,tagsDocAccess,67
+Query,Category,讀取,id,Int!,Category,68
+Query,Category,讀取,draft,Boolean,Category,68
+Query,Category,讀取,fallbackLocale,FallbackLocaleInputType,Category,68
+Query,Category,讀取,locale,LocaleInputType,Category,68
+Query,Category,讀取,select,Boolean,Category,68
+Query,Category,讀取,trash,Boolean,Category,68
+Query,Categories,列表,draft,Boolean,Categories,69
+Query,Categories,列表,where,Category_where,Categories,69
+Query,Categories,列表,fallbackLocale,FallbackLocaleInputType,Categories,69
+Query,Categories,列表,locale,LocaleInputType,Categories,69
+Query,Categories,列表,limit,Int,Categories,69
+Query,Categories,列表,page,Int,Categories,69
+Query,Categories,列表,pagination,Boolean,Categories,69
+Query,Categories,列表,select,Boolean,Categories,69
+Query,Categories,列表,sort,String,Categories,69
+Query,Categories,列表,trash,Boolean,Categories,69
+Query,countCategories,計數,draft,Boolean,countCategories,70
+Query,countCategories,計數,trash,Boolean,countCategories,70
+Query,countCategories,計數,where,Category_where,countCategories,70
+Query,countCategories,計數,locale,LocaleInputType,countCategories,70
+Query,docAccessCategory,文件權限,id,Int!,categoriesDocAccess,71
+Query,User,讀取,id,Int!,User,72
+Query,User,讀取,draft,Boolean,User,72
+Query,User,讀取,fallbackLocale,FallbackLocaleInputType,User,72
+Query,User,讀取,locale,LocaleInputType,User,72
+Query,User,讀取,select,Boolean,User,72
+Query,User,讀取,trash,Boolean,User,72
+Query,Users,列表,draft,Boolean,Users,73
+Query,Users,列表,where,User_where,Users,73
+Query,Users,列表,fallbackLocale,FallbackLocaleInputType,Users,73
+Query,Users,列表,locale,LocaleInputType,Users,73
+Query,Users,列表,limit,Int,Users,73
+Query,Users,列表,page,Int,Users,73
+Query,Users,列表,pagination,Boolean,Users,73
+Query,Users,列表,select,Boolean,Users,73
+Query,Users,列表,sort,String,Users,73
+Query,Users,列表,trash,Boolean,Users,73
+Query,countUsers,計數,draft,Boolean,countUsers,74
+Query,countUsers,計數,trash,Boolean,countUsers,74
+Query,countUsers,計數,where,User_where,countUsers,74
+Query,countUsers,計數,locale,LocaleInputType,countUsers,74
+Query,docAccessUser,文件權限,id,Int!,usersDocAccess,75
+Query,meUser,目前用戶,,,usersMe,76
+Query,initializedUser,初始化狀態,,,Boolean,77
+Query,StudioSection,讀取,id,Int!,StudioSection,78
+Query,StudioSection,讀取,draft,Boolean,StudioSection,78
+Query,StudioSection,讀取,fallbackLocale,FallbackLocaleInputType,StudioSection,78
+Query,StudioSection,讀取,locale,LocaleInputType,StudioSection,78
+Query,StudioSection,讀取,select,Boolean,StudioSection,78
+Query,StudioSection,讀取,trash,Boolean,StudioSection,78
+Query,StudioSections,列表,draft,Boolean,StudioSections,79
+Query,StudioSections,列表,where,StudioSection_where,StudioSections,79
+Query,StudioSections,列表,fallbackLocale,FallbackLocaleInputType,StudioSections,79
+Query,StudioSections,列表,locale,LocaleInputType,StudioSections,79
+Query,StudioSections,列表,limit,Int,StudioSections,79
+Query,StudioSections,列表,page,Int,StudioSections,79
+Query,StudioSections,列表,pagination,Boolean,StudioSections,79
+Query,StudioSections,列表,select,Boolean,StudioSections,79
+Query,StudioSections,列表,sort,String,StudioSections,79
+Query,StudioSections,列表,trash,Boolean,StudioSections,79
+Query,countStudioSections,計數,draft,Boolean,countStudioSections,80
+Query,countStudioSections,計數,trash,Boolean,countStudioSections,80
+Query,countStudioSections,計數,where,StudioSection_where,countStudioSections,80
+Query,countStudioSections,計數,locale,LocaleInputType,countStudioSections,80
+Query,docAccessStudioSection,文件權限,id,Int!,studio_sectionsDocAccess,81
+Query,versionStudioSection,指定版本,id,Int,StudioSectionVersion,82
+Query,versionStudioSection,指定版本,fallbackLocale,FallbackLocaleInputType,StudioSectionVersion,82
+Query,versionStudioSection,指定版本,locale,LocaleInputType,StudioSectionVersion,82
+Query,versionStudioSection,指定版本,trash,Boolean,StudioSectionVersion,82
+Query,versionsStudioSections,版本列表,where,versionsStudioSection_where,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,fallbackLocale,FallbackLocaleInputType,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,locale,LocaleInputType,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,limit,Int,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,page,Int,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,pagination,Boolean,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,select,Boolean,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,sort,String,versionsStudioSections,83
+Query,versionsStudioSections,版本列表,trash,Boolean,versionsStudioSections,83
+Query,SharedBlockFolder,讀取,id,Int!,SharedBlockFolder,84
+Query,SharedBlockFolder,讀取,draft,Boolean,SharedBlockFolder,84
+Query,SharedBlockFolder,讀取,fallbackLocale,FallbackLocaleInputType,SharedBlockFolder,84
+Query,SharedBlockFolder,讀取,locale,LocaleInputType,SharedBlockFolder,84
+Query,SharedBlockFolder,讀取,select,Boolean,SharedBlockFolder,84
+Query,SharedBlockFolder,讀取,trash,Boolean,SharedBlockFolder,84
+Query,SharedBlockFolders,列表,draft,Boolean,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,where,SharedBlockFolder_where,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,fallbackLocale,FallbackLocaleInputType,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,locale,LocaleInputType,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,limit,Int,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,page,Int,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,pagination,Boolean,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,select,Boolean,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,sort,String,SharedBlockFolders,85
+Query,SharedBlockFolders,列表,trash,Boolean,SharedBlockFolders,85
+Query,countSharedBlockFolders,計數,draft,Boolean,countSharedBlockFolders,86
+Query,countSharedBlockFolders,計數,trash,Boolean,countSharedBlockFolders,86
+Query,countSharedBlockFolders,計數,where,SharedBlockFolder_where,countSharedBlockFolders,86
+Query,countSharedBlockFolders,計數,locale,LocaleInputType,countSharedBlockFolders,86
+Query,docAccessSharedBlockFolder,文件權限,id,Int!,shared_block_foldersDocAccess,87
+Query,ContentModelFolder,讀取,id,Int!,ContentModelFolder,88
+Query,ContentModelFolder,讀取,draft,Boolean,ContentModelFolder,88
+Query,ContentModelFolder,讀取,fallbackLocale,FallbackLocaleInputType,ContentModelFolder,88
+Query,ContentModelFolder,讀取,locale,LocaleInputType,ContentModelFolder,88
+Query,ContentModelFolder,讀取,select,Boolean,ContentModelFolder,88
+Query,ContentModelFolder,讀取,trash,Boolean,ContentModelFolder,88
+Query,ContentModelFolders,列表,draft,Boolean,ContentModelFolders,89
+Query,ContentModelFolders,列表,where,ContentModelFolder_where,ContentModelFolders,89
+Query,ContentModelFolders,列表,fallbackLocale,FallbackLocaleInputType,ContentModelFolders,89
+Query,ContentModelFolders,列表,locale,LocaleInputType,ContentModelFolders,89
+Query,ContentModelFolders,列表,limit,Int,ContentModelFolders,89
+Query,ContentModelFolders,列表,page,Int,ContentModelFolders,89
+Query,ContentModelFolders,列表,pagination,Boolean,ContentModelFolders,89
+Query,ContentModelFolders,列表,select,Boolean,ContentModelFolders,89
+Query,ContentModelFolders,列表,sort,String,ContentModelFolders,89
+Query,ContentModelFolders,列表,trash,Boolean,ContentModelFolders,89
+Query,countContentModelFolders,計數,draft,Boolean,countContentModelFolders,90
+Query,countContentModelFolders,計數,trash,Boolean,countContentModelFolders,90
+Query,countContentModelFolders,計數,where,ContentModelFolder_where,countContentModelFolders,90
+Query,countContentModelFolders,計數,locale,LocaleInputType,countContentModelFolders,90
+Query,docAccessContentModelFolder,文件權限,id,Int!,content_model_foldersDocAccess,91
+Query,FormFolder,讀取,id,Int!,FormFolder,92
+Query,FormFolder,讀取,draft,Boolean,FormFolder,92
+Query,FormFolder,讀取,fallbackLocale,FallbackLocaleInputType,FormFolder,92
+Query,FormFolder,讀取,locale,LocaleInputType,FormFolder,92
+Query,FormFolder,讀取,select,Boolean,FormFolder,92
+Query,FormFolder,讀取,trash,Boolean,FormFolder,92
+Query,FormFolders,列表,draft,Boolean,FormFolders,93
+Query,FormFolders,列表,where,FormFolder_where,FormFolders,93
+Query,FormFolders,列表,fallbackLocale,FallbackLocaleInputType,FormFolders,93
+Query,FormFolders,列表,locale,LocaleInputType,FormFolders,93
+Query,FormFolders,列表,limit,Int,FormFolders,93
+Query,FormFolders,列表,page,Int,FormFolders,93
+Query,FormFolders,列表,pagination,Boolean,FormFolders,93
+Query,FormFolders,列表,select,Boolean,FormFolders,93
+Query,FormFolders,列表,sort,String,FormFolders,93
+Query,FormFolders,列表,trash,Boolean,FormFolders,93
+Query,countFormFolders,計數,draft,Boolean,countFormFolders,94
+Query,countFormFolders,計數,trash,Boolean,countFormFolders,94
+Query,countFormFolders,計數,where,FormFolder_where,countFormFolders,94
+Query,countFormFolders,計數,locale,LocaleInputType,countFormFolders,94
+Query,docAccessFormFolder,文件權限,id,Int!,form_foldersDocAccess,95
+Query,AiProvider,讀取,id,Int!,AiProvider,96
+Query,AiProvider,讀取,draft,Boolean,AiProvider,96
+Query,AiProvider,讀取,fallbackLocale,FallbackLocaleInputType,AiProvider,96
+Query,AiProvider,讀取,locale,LocaleInputType,AiProvider,96
+Query,AiProvider,讀取,select,Boolean,AiProvider,96
+Query,AiProvider,讀取,trash,Boolean,AiProvider,96
+Query,AiProviders,列表,draft,Boolean,AiProviders,97
+Query,AiProviders,列表,where,AiProvider_where,AiProviders,97
+Query,AiProviders,列表,fallbackLocale,FallbackLocaleInputType,AiProviders,97
+Query,AiProviders,列表,locale,LocaleInputType,AiProviders,97
+Query,AiProviders,列表,limit,Int,AiProviders,97
+Query,AiProviders,列表,page,Int,AiProviders,97
+Query,AiProviders,列表,pagination,Boolean,AiProviders,97
+Query,AiProviders,列表,select,Boolean,AiProviders,97
+Query,AiProviders,列表,sort,String,AiProviders,97
+Query,AiProviders,列表,trash,Boolean,AiProviders,97
+Query,countAiProviders,計數,draft,Boolean,countAiProviders,98
+Query,countAiProviders,計數,trash,Boolean,countAiProviders,98
+Query,countAiProviders,計數,where,AiProvider_where,countAiProviders,98
+Query,countAiProviders,計數,locale,LocaleInputType,countAiProviders,98
+Query,docAccessAiProvider,文件權限,id,Int!,ai_providersDocAccess,99
+Query,AiModel,讀取,id,Int!,AiModel,100
+Query,AiModel,讀取,draft,Boolean,AiModel,100
+Query,AiModel,讀取,fallbackLocale,FallbackLocaleInputType,AiModel,100
+Query,AiModel,讀取,locale,LocaleInputType,AiModel,100
+Query,AiModel,讀取,select,Boolean,AiModel,100
+Query,AiModel,讀取,trash,Boolean,AiModel,100
+Query,AiModels,列表,draft,Boolean,AiModels,101
+Query,AiModels,列表,where,AiModel_where,AiModels,101
+Query,AiModels,列表,fallbackLocale,FallbackLocaleInputType,AiModels,101
+Query,AiModels,列表,locale,LocaleInputType,AiModels,101
+Query,AiModels,列表,limit,Int,AiModels,101
+Query,AiModels,列表,page,Int,AiModels,101
+Query,AiModels,列表,pagination,Boolean,AiModels,101
+Query,AiModels,列表,select,Boolean,AiModels,101
+Query,AiModels,列表,sort,String,AiModels,101
+Query,AiModels,列表,trash,Boolean,AiModels,101
+Query,countAiModels,計數,draft,Boolean,countAiModels,102
+Query,countAiModels,計數,trash,Boolean,countAiModels,102
+Query,countAiModels,計數,where,AiModel_where,countAiModels,102
+Query,countAiModels,計數,locale,LocaleInputType,countAiModels,102
+Query,docAccessAiModel,文件權限,id,Int!,ai_modelsDocAccess,103
+Query,Site,讀取,id,Int!,Site,104
+Query,Site,讀取,draft,Boolean,Site,104
+Query,Site,讀取,fallbackLocale,FallbackLocaleInputType,Site,104
+Query,Site,讀取,locale,LocaleInputType,Site,104
+Query,Site,讀取,select,Boolean,Site,104
+Query,Site,讀取,trash,Boolean,Site,104
+Query,Sites,列表,draft,Boolean,Sites,105
+Query,Sites,列表,where,Site_where,Sites,105
+Query,Sites,列表,fallbackLocale,FallbackLocaleInputType,Sites,105
+Query,Sites,列表,locale,LocaleInputType,Sites,105
+Query,Sites,列表,limit,Int,Sites,105
+Query,Sites,列表,page,Int,Sites,105
+Query,Sites,列表,pagination,Boolean,Sites,105
+Query,Sites,列表,select,Boolean,Sites,105
+Query,Sites,列表,sort,String,Sites,105
+Query,Sites,列表,trash,Boolean,Sites,105
+Query,countSites,計數,draft,Boolean,countSites,106
+Query,countSites,計數,trash,Boolean,countSites,106
+Query,countSites,計數,where,Site_where,countSites,106
+Query,countSites,計數,locale,LocaleInputType,countSites,106
+Query,docAccessSite,文件權限,id,Int!,sitesDocAccess,107
+Query,SiteRoot,讀取,id,Int!,SiteRoot,108
+Query,SiteRoot,讀取,draft,Boolean,SiteRoot,108
+Query,SiteRoot,讀取,fallbackLocale,FallbackLocaleInputType,SiteRoot,108
+Query,SiteRoot,讀取,locale,LocaleInputType,SiteRoot,108
+Query,SiteRoot,讀取,select,Boolean,SiteRoot,108
+Query,SiteRoot,讀取,trash,Boolean,SiteRoot,108
+Query,SiteRoots,列表,draft,Boolean,SiteRoots,109
+Query,SiteRoots,列表,where,SiteRoot_where,SiteRoots,109
+Query,SiteRoots,列表,fallbackLocale,FallbackLocaleInputType,SiteRoots,109
+Query,SiteRoots,列表,locale,LocaleInputType,SiteRoots,109
+Query,SiteRoots,列表,limit,Int,SiteRoots,109
+Query,SiteRoots,列表,page,Int,SiteRoots,109
+Query,SiteRoots,列表,pagination,Boolean,SiteRoots,109
+Query,SiteRoots,列表,select,Boolean,SiteRoots,109
+Query,SiteRoots,列表,sort,String,SiteRoots,109
+Query,SiteRoots,列表,trash,Boolean,SiteRoots,109
+Query,countSiteRoots,計數,draft,Boolean,countSiteRoots,110
+Query,countSiteRoots,計數,trash,Boolean,countSiteRoots,110
+Query,countSiteRoots,計數,where,SiteRoot_where,countSiteRoots,110
+Query,countSiteRoots,計數,locale,LocaleInputType,countSiteRoots,110
+Query,docAccessSiteRoot,文件權限,id,Int!,site_rootsDocAccess,111
+Query,SiteLayout,讀取,id,Int!,SiteLayout,112
+Query,SiteLayout,讀取,draft,Boolean,SiteLayout,112
+Query,SiteLayout,讀取,fallbackLocale,FallbackLocaleInputType,SiteLayout,112
+Query,SiteLayout,讀取,locale,LocaleInputType,SiteLayout,112
+Query,SiteLayout,讀取,select,Boolean,SiteLayout,112
+Query,SiteLayout,讀取,trash,Boolean,SiteLayout,112
+Query,SiteLayouts,列表,draft,Boolean,SiteLayouts,113
+Query,SiteLayouts,列表,where,SiteLayout_where,SiteLayouts,113
+Query,SiteLayouts,列表,fallbackLocale,FallbackLocaleInputType,SiteLayouts,113
+Query,SiteLayouts,列表,locale,LocaleInputType,SiteLayouts,113
+Query,SiteLayouts,列表,limit,Int,SiteLayouts,113
+Query,SiteLayouts,列表,page,Int,SiteLayouts,113
+Query,SiteLayouts,列表,pagination,Boolean,SiteLayouts,113
+Query,SiteLayouts,列表,select,Boolean,SiteLayouts,113
+Query,SiteLayouts,列表,sort,String,SiteLayouts,113
+Query,SiteLayouts,列表,trash,Boolean,SiteLayouts,113
+Query,countSiteLayouts,計數,draft,Boolean,countSiteLayouts,114
+Query,countSiteLayouts,計數,trash,Boolean,countSiteLayouts,114
+Query,countSiteLayouts,計數,where,SiteLayout_where,countSiteLayouts,114
+Query,countSiteLayouts,計數,locale,LocaleInputType,countSiteLayouts,114
+Query,docAccessSiteLayout,文件權限,id,Int!,site_layoutsDocAccess,115
+Query,versionSiteLayout,指定版本,id,Int,SiteLayoutVersion,116
+Query,versionSiteLayout,指定版本,fallbackLocale,FallbackLocaleInputType,SiteLayoutVersion,116
+Query,versionSiteLayout,指定版本,locale,LocaleInputType,SiteLayoutVersion,116
+Query,versionSiteLayout,指定版本,trash,Boolean,SiteLayoutVersion,116
+Query,versionsSiteLayouts,版本列表,where,versionsSiteLayout_where,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,fallbackLocale,FallbackLocaleInputType,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,locale,LocaleInputType,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,limit,Int,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,page,Int,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,pagination,Boolean,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,select,Boolean,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,sort,String,versionsSiteLayouts,117
+Query,versionsSiteLayouts,版本列表,trash,Boolean,versionsSiteLayouts,117
+Query,PageTemplate,讀取,id,Int!,PageTemplate,118
+Query,PageTemplate,讀取,draft,Boolean,PageTemplate,118
+Query,PageTemplate,讀取,fallbackLocale,FallbackLocaleInputType,PageTemplate,118
+Query,PageTemplate,讀取,locale,LocaleInputType,PageTemplate,118
+Query,PageTemplate,讀取,select,Boolean,PageTemplate,118
+Query,PageTemplate,讀取,trash,Boolean,PageTemplate,118
+Query,PageTemplates,列表,draft,Boolean,PageTemplates,119
+Query,PageTemplates,列表,where,PageTemplate_where,PageTemplates,119
+Query,PageTemplates,列表,fallbackLocale,FallbackLocaleInputType,PageTemplates,119
+Query,PageTemplates,列表,locale,LocaleInputType,PageTemplates,119
+Query,PageTemplates,列表,limit,Int,PageTemplates,119
+Query,PageTemplates,列表,page,Int,PageTemplates,119
+Query,PageTemplates,列表,pagination,Boolean,PageTemplates,119
+Query,PageTemplates,列表,select,Boolean,PageTemplates,119
+Query,PageTemplates,列表,sort,String,PageTemplates,119
+Query,PageTemplates,列表,trash,Boolean,PageTemplates,119
+Query,countPageTemplates,計數,draft,Boolean,countPageTemplates,120
+Query,countPageTemplates,計數,trash,Boolean,countPageTemplates,120
+Query,countPageTemplates,計數,where,PageTemplate_where,countPageTemplates,120
+Query,countPageTemplates,計數,locale,LocaleInputType,countPageTemplates,120
+Query,docAccessPageTemplate,文件權限,id,Int!,page_templatesDocAccess,121
+Query,versionPageTemplate,指定版本,id,Int,PageTemplateVersion,122
+Query,versionPageTemplate,指定版本,fallbackLocale,FallbackLocaleInputType,PageTemplateVersion,122
+Query,versionPageTemplate,指定版本,locale,LocaleInputType,PageTemplateVersion,122
+Query,versionPageTemplate,指定版本,trash,Boolean,PageTemplateVersion,122
+Query,versionsPageTemplates,版本列表,where,versionsPageTemplate_where,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,fallbackLocale,FallbackLocaleInputType,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,locale,LocaleInputType,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,limit,Int,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,page,Int,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,pagination,Boolean,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,select,Boolean,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,sort,String,versionsPageTemplates,123
+Query,versionsPageTemplates,版本列表,trash,Boolean,versionsPageTemplates,123
+Query,PageTemplatePolicy,讀取,id,Int!,PageTemplatePolicy,124
+Query,PageTemplatePolicy,讀取,draft,Boolean,PageTemplatePolicy,124
+Query,PageTemplatePolicy,讀取,fallbackLocale,FallbackLocaleInputType,PageTemplatePolicy,124
+Query,PageTemplatePolicy,讀取,locale,LocaleInputType,PageTemplatePolicy,124
+Query,PageTemplatePolicy,讀取,select,Boolean,PageTemplatePolicy,124
+Query,PageTemplatePolicy,讀取,trash,Boolean,PageTemplatePolicy,124
+Query,PageTemplatePolicies,列表,draft,Boolean,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,where,PageTemplatePolicy_where,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,fallbackLocale,FallbackLocaleInputType,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,locale,LocaleInputType,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,limit,Int,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,page,Int,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,pagination,Boolean,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,select,Boolean,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,sort,String,PageTemplatePolicies,125
+Query,PageTemplatePolicies,列表,trash,Boolean,PageTemplatePolicies,125
+Query,countPageTemplatePolicies,計數,draft,Boolean,countPageTemplatePolicies,126
+Query,countPageTemplatePolicies,計數,trash,Boolean,countPageTemplatePolicies,126
+Query,countPageTemplatePolicies,計數,where,PageTemplatePolicy_where,countPageTemplatePolicies,126
+Query,countPageTemplatePolicies,計數,locale,LocaleInputType,countPageTemplatePolicies,126
+Query,docAccessPageTemplatePolicy,文件權限,id,Int!,page_template_policiesDocAccess,127
+Query,AuditLog,讀取,id,Int!,AuditLog,128
+Query,AuditLog,讀取,draft,Boolean,AuditLog,128
+Query,AuditLog,讀取,fallbackLocale,FallbackLocaleInputType,AuditLog,128
+Query,AuditLog,讀取,locale,LocaleInputType,AuditLog,128
+Query,AuditLog,讀取,select,Boolean,AuditLog,128
+Query,AuditLog,讀取,trash,Boolean,AuditLog,128
+Query,AuditLogs,列表,draft,Boolean,AuditLogs,129
+Query,AuditLogs,列表,where,AuditLog_where,AuditLogs,129
+Query,AuditLogs,列表,fallbackLocale,FallbackLocaleInputType,AuditLogs,129
+Query,AuditLogs,列表,locale,LocaleInputType,AuditLogs,129
+Query,AuditLogs,列表,limit,Int,AuditLogs,129
+Query,AuditLogs,列表,page,Int,AuditLogs,129
+Query,AuditLogs,列表,pagination,Boolean,AuditLogs,129
+Query,AuditLogs,列表,select,Boolean,AuditLogs,129
+Query,AuditLogs,列表,sort,String,AuditLogs,129
+Query,AuditLogs,列表,trash,Boolean,AuditLogs,129
+Query,countAuditLogs,計數,draft,Boolean,countAuditLogs,130
+Query,countAuditLogs,計數,trash,Boolean,countAuditLogs,130
+Query,countAuditLogs,計數,where,AuditLog_where,countAuditLogs,130
+Query,countAuditLogs,計數,locale,LocaleInputType,countAuditLogs,130
+Query,docAccessAuditLog,文件權限,id,Int!,audit_logsDocAccess,131
+Query,AiUsage,讀取,id,Int!,AiUsage,132
+Query,AiUsage,讀取,draft,Boolean,AiUsage,132
+Query,AiUsage,讀取,fallbackLocale,FallbackLocaleInputType,AiUsage,132
+Query,AiUsage,讀取,locale,LocaleInputType,AiUsage,132
+Query,AiUsage,讀取,select,Boolean,AiUsage,132
+Query,AiUsage,讀取,trash,Boolean,AiUsage,132
+Query,AiUsages,列表,draft,Boolean,AiUsages,133
+Query,AiUsages,列表,where,AiUsage_where,AiUsages,133
+Query,AiUsages,列表,fallbackLocale,FallbackLocaleInputType,AiUsages,133
+Query,AiUsages,列表,locale,LocaleInputType,AiUsages,133
+Query,AiUsages,列表,limit,Int,AiUsages,133
+Query,AiUsages,列表,page,Int,AiUsages,133
+Query,AiUsages,列表,pagination,Boolean,AiUsages,133
+Query,AiUsages,列表,select,Boolean,AiUsages,133
+Query,AiUsages,列表,sort,String,AiUsages,133
+Query,AiUsages,列表,trash,Boolean,AiUsages,133
+Query,countAiUsages,計數,draft,Boolean,countAiUsages,134
+Query,countAiUsages,計數,trash,Boolean,countAiUsages,134
+Query,countAiUsages,計數,where,AiUsage_where,countAiUsages,134
+Query,countAiUsages,計數,locale,LocaleInputType,countAiUsages,134
+Query,docAccessAiUsage,文件權限,id,Int!,ai_usageDocAccess,135
+Query,AiEmbedding,讀取,id,Int!,AiEmbedding,136
+Query,AiEmbedding,讀取,draft,Boolean,AiEmbedding,136
+Query,AiEmbedding,讀取,fallbackLocale,FallbackLocaleInputType,AiEmbedding,136
+Query,AiEmbedding,讀取,locale,LocaleInputType,AiEmbedding,136
+Query,AiEmbedding,讀取,select,Boolean,AiEmbedding,136
+Query,AiEmbedding,讀取,trash,Boolean,AiEmbedding,136
+Query,AiEmbeddings,列表,draft,Boolean,AiEmbeddings,137
+Query,AiEmbeddings,列表,where,AiEmbedding_where,AiEmbeddings,137
+Query,AiEmbeddings,列表,fallbackLocale,FallbackLocaleInputType,AiEmbeddings,137
+Query,AiEmbeddings,列表,locale,LocaleInputType,AiEmbeddings,137
+Query,AiEmbeddings,列表,limit,Int,AiEmbeddings,137
+Query,AiEmbeddings,列表,page,Int,AiEmbeddings,137
+Query,AiEmbeddings,列表,pagination,Boolean,AiEmbeddings,137
+Query,AiEmbeddings,列表,select,Boolean,AiEmbeddings,137
+Query,AiEmbeddings,列表,sort,String,AiEmbeddings,137
+Query,AiEmbeddings,列表,trash,Boolean,AiEmbeddings,137
+Query,countAiEmbeddings,計數,draft,Boolean,countAiEmbeddings,138
+Query,countAiEmbeddings,計數,trash,Boolean,countAiEmbeddings,138
+Query,countAiEmbeddings,計數,where,AiEmbedding_where,countAiEmbeddings,138
+Query,countAiEmbeddings,計數,locale,LocaleInputType,countAiEmbeddings,138
+Query,docAccessAiEmbedding,文件權限,id,Int!,ai_embeddingsDocAccess,139
+Query,TranslationJob,讀取,id,Int!,TranslationJob,140
+Query,TranslationJob,讀取,draft,Boolean,TranslationJob,140
+Query,TranslationJob,讀取,fallbackLocale,FallbackLocaleInputType,TranslationJob,140
+Query,TranslationJob,讀取,locale,LocaleInputType,TranslationJob,140
+Query,TranslationJob,讀取,select,Boolean,TranslationJob,140
+Query,TranslationJob,讀取,trash,Boolean,TranslationJob,140
+Query,TranslationJobs,列表,draft,Boolean,TranslationJobs,141
+Query,TranslationJobs,列表,where,TranslationJob_where,TranslationJobs,141
+Query,TranslationJobs,列表,fallbackLocale,FallbackLocaleInputType,TranslationJobs,141
+Query,TranslationJobs,列表,locale,LocaleInputType,TranslationJobs,141
+Query,TranslationJobs,列表,limit,Int,TranslationJobs,141
+Query,TranslationJobs,列表,page,Int,TranslationJobs,141
+Query,TranslationJobs,列表,pagination,Boolean,TranslationJobs,141
+Query,TranslationJobs,列表,select,Boolean,TranslationJobs,141
+Query,TranslationJobs,列表,sort,String,TranslationJobs,141
+Query,TranslationJobs,列表,trash,Boolean,TranslationJobs,141
+Query,countTranslationJobs,計數,draft,Boolean,countTranslationJobs,142
+Query,countTranslationJobs,計數,trash,Boolean,countTranslationJobs,142
+Query,countTranslationJobs,計數,where,TranslationJob_where,countTranslationJobs,142
+Query,countTranslationJobs,計數,locale,LocaleInputType,countTranslationJobs,142
+Query,docAccessTranslationJob,文件權限,id,Int!,translation_jobsDocAccess,143
+Query,NotFoundHit,讀取,id,Int!,NotFoundHit,144
+Query,NotFoundHit,讀取,draft,Boolean,NotFoundHit,144
+Query,NotFoundHit,讀取,fallbackLocale,FallbackLocaleInputType,NotFoundHit,144
+Query,NotFoundHit,讀取,locale,LocaleInputType,NotFoundHit,144
+Query,NotFoundHit,讀取,select,Boolean,NotFoundHit,144
+Query,NotFoundHit,讀取,trash,Boolean,NotFoundHit,144
+Query,NotFoundHits,列表,draft,Boolean,NotFoundHits,145
+Query,NotFoundHits,列表,where,NotFoundHit_where,NotFoundHits,145
+Query,NotFoundHits,列表,fallbackLocale,FallbackLocaleInputType,NotFoundHits,145
+Query,NotFoundHits,列表,locale,LocaleInputType,NotFoundHits,145
+Query,NotFoundHits,列表,limit,Int,NotFoundHits,145
+Query,NotFoundHits,列表,page,Int,NotFoundHits,145
+Query,NotFoundHits,列表,pagination,Boolean,NotFoundHits,145
+Query,NotFoundHits,列表,select,Boolean,NotFoundHits,145
+Query,NotFoundHits,列表,sort,String,NotFoundHits,145
+Query,NotFoundHits,列表,trash,Boolean,NotFoundHits,145
+Query,countNotFoundHits,計數,draft,Boolean,countNotFoundHits,146
+Query,countNotFoundHits,計數,trash,Boolean,countNotFoundHits,146
+Query,countNotFoundHits,計數,where,NotFoundHit_where,countNotFoundHits,146
+Query,countNotFoundHits,計數,locale,LocaleInputType,countNotFoundHits,146
+Query,docAccessNotFoundHit,文件權限,id,Int!,not_found_hitsDocAccess,147
+Query,StorefrontCustomer,讀取,id,Int!,StorefrontCustomer,148
+Query,StorefrontCustomer,讀取,draft,Boolean,StorefrontCustomer,148
+Query,StorefrontCustomer,讀取,fallbackLocale,FallbackLocaleInputType,StorefrontCustomer,148
+Query,StorefrontCustomer,讀取,locale,LocaleInputType,StorefrontCustomer,148
+Query,StorefrontCustomer,讀取,select,Boolean,StorefrontCustomer,148
+Query,StorefrontCustomer,讀取,trash,Boolean,StorefrontCustomer,148
+Query,StorefrontCustomers,列表,draft,Boolean,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,where,StorefrontCustomer_where,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,fallbackLocale,FallbackLocaleInputType,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,locale,LocaleInputType,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,limit,Int,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,page,Int,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,pagination,Boolean,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,select,Boolean,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,sort,String,StorefrontCustomers,149
+Query,StorefrontCustomers,列表,trash,Boolean,StorefrontCustomers,149
+Query,countStorefrontCustomers,計數,draft,Boolean,countStorefrontCustomers,150
+Query,countStorefrontCustomers,計數,trash,Boolean,countStorefrontCustomers,150
+Query,countStorefrontCustomers,計數,where,StorefrontCustomer_where,countStorefrontCustomers,150
+Query,countStorefrontCustomers,計數,locale,LocaleInputType,countStorefrontCustomers,150
+Query,docAccessStorefrontCustomer,文件權限,id,Int!,storefront_customersDocAccess,151
+Query,ContentPackage,讀取,id,Int!,ContentPackage,152
+Query,ContentPackage,讀取,draft,Boolean,ContentPackage,152
+Query,ContentPackage,讀取,fallbackLocale,FallbackLocaleInputType,ContentPackage,152
+Query,ContentPackage,讀取,locale,LocaleInputType,ContentPackage,152
+Query,ContentPackage,讀取,select,Boolean,ContentPackage,152
+Query,ContentPackage,讀取,trash,Boolean,ContentPackage,152
+Query,ContentPackages,列表,draft,Boolean,ContentPackages,153
+Query,ContentPackages,列表,where,ContentPackage_where,ContentPackages,153
+Query,ContentPackages,列表,fallbackLocale,FallbackLocaleInputType,ContentPackages,153
+Query,ContentPackages,列表,locale,LocaleInputType,ContentPackages,153
+Query,ContentPackages,列表,limit,Int,ContentPackages,153
+Query,ContentPackages,列表,page,Int,ContentPackages,153
+Query,ContentPackages,列表,pagination,Boolean,ContentPackages,153
+Query,ContentPackages,列表,select,Boolean,ContentPackages,153
+Query,ContentPackages,列表,sort,String,ContentPackages,153
+Query,ContentPackages,列表,trash,Boolean,ContentPackages,153
+Query,countContentPackages,計數,draft,Boolean,countContentPackages,154
+Query,countContentPackages,計數,trash,Boolean,countContentPackages,154
+Query,countContentPackages,計數,where,ContentPackage_where,countContentPackages,154
+Query,countContentPackages,計數,locale,LocaleInputType,countContentPackages,154
+Query,docAccessContentPackage,文件權限,id,Int!,content_packagesDocAccess,155
+Query,CodePackage,直接操作封閉 · 讀取,id,Int!,CodePackage,156
+Query,CodePackage,直接操作封閉 · 讀取,draft,Boolean,CodePackage,156
+Query,CodePackage,直接操作封閉 · 讀取,fallbackLocale,FallbackLocaleInputType,CodePackage,156
+Query,CodePackage,直接操作封閉 · 讀取,locale,LocaleInputType,CodePackage,156
+Query,CodePackage,直接操作封閉 · 讀取,select,Boolean,CodePackage,156
+Query,CodePackage,直接操作封閉 · 讀取,trash,Boolean,CodePackage,156
+Query,CodePackages,直接操作封閉 · 列表,draft,Boolean,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,where,CodePackage_where,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,fallbackLocale,FallbackLocaleInputType,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,locale,LocaleInputType,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,limit,Int,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,page,Int,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,pagination,Boolean,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,select,Boolean,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,sort,String,CodePackages,157
+Query,CodePackages,直接操作封閉 · 列表,trash,Boolean,CodePackages,157
+Query,countCodePackages,直接操作封閉 · 計數,draft,Boolean,countCodePackages,158
+Query,countCodePackages,直接操作封閉 · 計數,trash,Boolean,countCodePackages,158
+Query,countCodePackages,直接操作封閉 · 計數,where,CodePackage_where,countCodePackages,158
+Query,countCodePackages,直接操作封閉 · 計數,locale,LocaleInputType,countCodePackages,158
+Query,docAccessCodePackage,封閉集合 · 權限檢查,id,Int!,code_packagesDocAccess,159
+Query,PackageVersion,直接操作封閉 · 讀取,id,Int!,PackageVersion,160
+Query,PackageVersion,直接操作封閉 · 讀取,draft,Boolean,PackageVersion,160
+Query,PackageVersion,直接操作封閉 · 讀取,fallbackLocale,FallbackLocaleInputType,PackageVersion,160
+Query,PackageVersion,直接操作封閉 · 讀取,locale,LocaleInputType,PackageVersion,160
+Query,PackageVersion,直接操作封閉 · 讀取,select,Boolean,PackageVersion,160
+Query,PackageVersion,直接操作封閉 · 讀取,trash,Boolean,PackageVersion,160
+Query,PackageVersions,直接操作封閉 · 列表,draft,Boolean,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,where,PackageVersion_where,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,fallbackLocale,FallbackLocaleInputType,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,locale,LocaleInputType,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,limit,Int,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,page,Int,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,pagination,Boolean,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,select,Boolean,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,sort,String,PackageVersions,161
+Query,PackageVersions,直接操作封閉 · 列表,trash,Boolean,PackageVersions,161
+Query,countPackageVersions,直接操作封閉 · 計數,draft,Boolean,countPackageVersions,162
+Query,countPackageVersions,直接操作封閉 · 計數,trash,Boolean,countPackageVersions,162
+Query,countPackageVersions,直接操作封閉 · 計數,where,PackageVersion_where,countPackageVersions,162
+Query,countPackageVersions,直接操作封閉 · 計數,locale,LocaleInputType,countPackageVersions,162
+Query,docAccessPackageVersion,封閉集合 · 權限檢查,id,Int!,package_versionsDocAccess,163
+Query,PackageRestorePoint,讀取,id,Int!,PackageRestorePoint,164
+Query,PackageRestorePoint,讀取,draft,Boolean,PackageRestorePoint,164
+Query,PackageRestorePoint,讀取,fallbackLocale,FallbackLocaleInputType,PackageRestorePoint,164
+Query,PackageRestorePoint,讀取,locale,LocaleInputType,PackageRestorePoint,164
+Query,PackageRestorePoint,讀取,select,Boolean,PackageRestorePoint,164
+Query,PackageRestorePoint,讀取,trash,Boolean,PackageRestorePoint,164
+Query,PackageRestorePoints,列表,draft,Boolean,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,where,PackageRestorePoint_where,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,fallbackLocale,FallbackLocaleInputType,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,locale,LocaleInputType,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,limit,Int,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,page,Int,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,pagination,Boolean,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,select,Boolean,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,sort,String,PackageRestorePoints,165
+Query,PackageRestorePoints,列表,trash,Boolean,PackageRestorePoints,165
+Query,countPackageRestorePoints,計數,draft,Boolean,countPackageRestorePoints,166
+Query,countPackageRestorePoints,計數,trash,Boolean,countPackageRestorePoints,166
+Query,countPackageRestorePoints,計數,where,PackageRestorePoint_where,countPackageRestorePoints,166
+Query,countPackageRestorePoints,計數,locale,LocaleInputType,countPackageRestorePoints,166
+Query,docAccessPackageRestorePoint,文件權限,id,Int!,package_restore_pointsDocAccess,167
+Query,CommerceCategory,讀取,id,Int!,CommerceCategory,168
+Query,CommerceCategory,讀取,draft,Boolean,CommerceCategory,168
+Query,CommerceCategory,讀取,fallbackLocale,FallbackLocaleInputType,CommerceCategory,168
+Query,CommerceCategory,讀取,locale,LocaleInputType,CommerceCategory,168
+Query,CommerceCategory,讀取,select,Boolean,CommerceCategory,168
+Query,CommerceCategory,讀取,trash,Boolean,CommerceCategory,168
+Query,CommerceCategories,列表,draft,Boolean,CommerceCategories,169
+Query,CommerceCategories,列表,where,CommerceCategory_where,CommerceCategories,169
+Query,CommerceCategories,列表,fallbackLocale,FallbackLocaleInputType,CommerceCategories,169
+Query,CommerceCategories,列表,locale,LocaleInputType,CommerceCategories,169
+Query,CommerceCategories,列表,limit,Int,CommerceCategories,169
+Query,CommerceCategories,列表,page,Int,CommerceCategories,169
+Query,CommerceCategories,列表,pagination,Boolean,CommerceCategories,169
+Query,CommerceCategories,列表,select,Boolean,CommerceCategories,169
+Query,CommerceCategories,列表,sort,String,CommerceCategories,169
+Query,CommerceCategories,列表,trash,Boolean,CommerceCategories,169
+Query,countCommerceCategories,計數,draft,Boolean,countCommerceCategories,170
+Query,countCommerceCategories,計數,trash,Boolean,countCommerceCategories,170
+Query,countCommerceCategories,計數,where,CommerceCategory_where,countCommerceCategories,170
+Query,countCommerceCategories,計數,locale,LocaleInputType,countCommerceCategories,170
+Query,docAccessCommerceCategory,文件權限,id,Int!,commerce_categoriesDocAccess,171
+Query,CommercePromotion,讀取,id,Int!,CommercePromotion,172
+Query,CommercePromotion,讀取,draft,Boolean,CommercePromotion,172
+Query,CommercePromotion,讀取,fallbackLocale,FallbackLocaleInputType,CommercePromotion,172
+Query,CommercePromotion,讀取,locale,LocaleInputType,CommercePromotion,172
+Query,CommercePromotion,讀取,select,Boolean,CommercePromotion,172
+Query,CommercePromotion,讀取,trash,Boolean,CommercePromotion,172
+Query,CommercePromotions,列表,draft,Boolean,CommercePromotions,173
+Query,CommercePromotions,列表,where,CommercePromotion_where,CommercePromotions,173
+Query,CommercePromotions,列表,fallbackLocale,FallbackLocaleInputType,CommercePromotions,173
+Query,CommercePromotions,列表,locale,LocaleInputType,CommercePromotions,173
+Query,CommercePromotions,列表,limit,Int,CommercePromotions,173
+Query,CommercePromotions,列表,page,Int,CommercePromotions,173
+Query,CommercePromotions,列表,pagination,Boolean,CommercePromotions,173
+Query,CommercePromotions,列表,select,Boolean,CommercePromotions,173
+Query,CommercePromotions,列表,sort,String,CommercePromotions,173
+Query,CommercePromotions,列表,trash,Boolean,CommercePromotions,173
+Query,countCommercePromotions,計數,draft,Boolean,countCommercePromotions,174
+Query,countCommercePromotions,計數,trash,Boolean,countCommercePromotions,174
+Query,countCommercePromotions,計數,where,CommercePromotion_where,countCommercePromotions,174
+Query,countCommercePromotions,計數,locale,LocaleInputType,countCommercePromotions,174
+Query,docAccessCommercePromotion,文件權限,id,Int!,commerce_promotionsDocAccess,175
+Query,BundledProduct,讀取,id,Int!,BundledProduct,176
+Query,BundledProduct,讀取,draft,Boolean,BundledProduct,176
+Query,BundledProduct,讀取,fallbackLocale,FallbackLocaleInputType,BundledProduct,176
+Query,BundledProduct,讀取,locale,LocaleInputType,BundledProduct,176
+Query,BundledProduct,讀取,select,Boolean,BundledProduct,176
+Query,BundledProduct,讀取,trash,Boolean,BundledProduct,176
+Query,BundledProducts,列表,draft,Boolean,BundledProducts,177
+Query,BundledProducts,列表,where,BundledProduct_where,BundledProducts,177
+Query,BundledProducts,列表,fallbackLocale,FallbackLocaleInputType,BundledProducts,177
+Query,BundledProducts,列表,locale,LocaleInputType,BundledProducts,177
+Query,BundledProducts,列表,limit,Int,BundledProducts,177
+Query,BundledProducts,列表,page,Int,BundledProducts,177
+Query,BundledProducts,列表,pagination,Boolean,BundledProducts,177
+Query,BundledProducts,列表,select,Boolean,BundledProducts,177
+Query,BundledProducts,列表,sort,String,BundledProducts,177
+Query,BundledProducts,列表,trash,Boolean,BundledProducts,177
+Query,countBundledProducts,計數,draft,Boolean,countBundledProducts,178
+Query,countBundledProducts,計數,trash,Boolean,countBundledProducts,178
+Query,countBundledProducts,計數,where,BundledProduct_where,countBundledProducts,178
+Query,countBundledProducts,計數,locale,LocaleInputType,countBundledProducts,178
+Query,docAccessBundledProduct,文件權限,id,Int!,bundled_productsDocAccess,179
+Query,InventoryReservation,讀取,id,Int!,InventoryReservation,180
+Query,InventoryReservation,讀取,draft,Boolean,InventoryReservation,180
+Query,InventoryReservation,讀取,fallbackLocale,FallbackLocaleInputType,InventoryReservation,180
+Query,InventoryReservation,讀取,locale,LocaleInputType,InventoryReservation,180
+Query,InventoryReservation,讀取,select,Boolean,InventoryReservation,180
+Query,InventoryReservation,讀取,trash,Boolean,InventoryReservation,180
+Query,InventoryReservations,列表,draft,Boolean,InventoryReservations,181
+Query,InventoryReservations,列表,where,InventoryReservation_where,InventoryReservations,181
+Query,InventoryReservations,列表,fallbackLocale,FallbackLocaleInputType,InventoryReservations,181
+Query,InventoryReservations,列表,locale,LocaleInputType,InventoryReservations,181
+Query,InventoryReservations,列表,limit,Int,InventoryReservations,181
+Query,InventoryReservations,列表,page,Int,InventoryReservations,181
+Query,InventoryReservations,列表,pagination,Boolean,InventoryReservations,181
+Query,InventoryReservations,列表,select,Boolean,InventoryReservations,181
+Query,InventoryReservations,列表,sort,String,InventoryReservations,181
+Query,InventoryReservations,列表,trash,Boolean,InventoryReservations,181
+Query,countInventoryReservations,計數,draft,Boolean,countInventoryReservations,182
+Query,countInventoryReservations,計數,trash,Boolean,countInventoryReservations,182
+Query,countInventoryReservations,計數,where,InventoryReservation_where,countInventoryReservations,182
+Query,countInventoryReservations,計數,locale,LocaleInputType,countInventoryReservations,182
+Query,docAccessInventoryReservation,文件權限,id,Int!,inventory_reservationsDocAccess,183
+Query,CouponCode,讀取,id,Int!,CouponCode,184
+Query,CouponCode,讀取,draft,Boolean,CouponCode,184
+Query,CouponCode,讀取,fallbackLocale,FallbackLocaleInputType,CouponCode,184
+Query,CouponCode,讀取,locale,LocaleInputType,CouponCode,184
+Query,CouponCode,讀取,select,Boolean,CouponCode,184
+Query,CouponCode,讀取,trash,Boolean,CouponCode,184
+Query,CouponCodes,列表,draft,Boolean,CouponCodes,185
+Query,CouponCodes,列表,where,CouponCode_where,CouponCodes,185
+Query,CouponCodes,列表,fallbackLocale,FallbackLocaleInputType,CouponCodes,185
+Query,CouponCodes,列表,locale,LocaleInputType,CouponCodes,185
+Query,CouponCodes,列表,limit,Int,CouponCodes,185
+Query,CouponCodes,列表,page,Int,CouponCodes,185
+Query,CouponCodes,列表,pagination,Boolean,CouponCodes,185
+Query,CouponCodes,列表,select,Boolean,CouponCodes,185
+Query,CouponCodes,列表,sort,String,CouponCodes,185
+Query,CouponCodes,列表,trash,Boolean,CouponCodes,185
+Query,countCouponCodes,計數,draft,Boolean,countCouponCodes,186
+Query,countCouponCodes,計數,trash,Boolean,countCouponCodes,186
+Query,countCouponCodes,計數,where,CouponCode_where,countCouponCodes,186
+Query,countCouponCodes,計數,locale,LocaleInputType,countCouponCodes,186
+Query,docAccessCouponCode,文件權限,id,Int!,coupon_codesDocAccess,187
+Query,Address,讀取,id,Int!,Address,188
+Query,Address,讀取,draft,Boolean,Address,188
+Query,Address,讀取,fallbackLocale,FallbackLocaleInputType,Address,188
+Query,Address,讀取,locale,LocaleInputType,Address,188
+Query,Address,讀取,select,Boolean,Address,188
+Query,Address,讀取,trash,Boolean,Address,188
+Query,Addresses,列表,draft,Boolean,Addresses,189
+Query,Addresses,列表,where,Address_where,Addresses,189
+Query,Addresses,列表,fallbackLocale,FallbackLocaleInputType,Addresses,189
+Query,Addresses,列表,locale,LocaleInputType,Addresses,189
+Query,Addresses,列表,limit,Int,Addresses,189
+Query,Addresses,列表,page,Int,Addresses,189
+Query,Addresses,列表,pagination,Boolean,Addresses,189
+Query,Addresses,列表,select,Boolean,Addresses,189
+Query,Addresses,列表,sort,String,Addresses,189
+Query,Addresses,列表,trash,Boolean,Addresses,189
+Query,countAddresses,計數,draft,Boolean,countAddresses,190
+Query,countAddresses,計數,trash,Boolean,countAddresses,190
+Query,countAddresses,計數,where,Address_where,countAddresses,190
+Query,countAddresses,計數,locale,LocaleInputType,countAddresses,190
+Query,docAccessAddress,文件權限,id,Int!,addressesDocAccess,191
+Query,Variant,讀取,id,Int!,Variant,192
+Query,Variant,讀取,draft,Boolean,Variant,192
+Query,Variant,讀取,fallbackLocale,FallbackLocaleInputType,Variant,192
+Query,Variant,讀取,locale,LocaleInputType,Variant,192
+Query,Variant,讀取,select,Boolean,Variant,192
+Query,Variant,讀取,trash,Boolean,Variant,192
+Query,Variants,列表,draft,Boolean,Variants,193
+Query,Variants,列表,where,Variant_where,Variants,193
+Query,Variants,列表,fallbackLocale,FallbackLocaleInputType,Variants,193
+Query,Variants,列表,locale,LocaleInputType,Variants,193
+Query,Variants,列表,limit,Int,Variants,193
+Query,Variants,列表,page,Int,Variants,193
+Query,Variants,列表,pagination,Boolean,Variants,193
+Query,Variants,列表,select,Boolean,Variants,193
+Query,Variants,列表,sort,String,Variants,193
+Query,Variants,列表,trash,Boolean,Variants,193
+Query,countVariants,計數,draft,Boolean,countVariants,194
+Query,countVariants,計數,trash,Boolean,countVariants,194
+Query,countVariants,計數,where,Variant_where,countVariants,194
+Query,countVariants,計數,locale,LocaleInputType,countVariants,194
+Query,docAccessVariant,文件權限,id,Int!,variantsDocAccess,195
+Query,versionVariant,指定版本,id,Int,VariantVersion,196
+Query,versionVariant,指定版本,fallbackLocale,FallbackLocaleInputType,VariantVersion,196
+Query,versionVariant,指定版本,locale,LocaleInputType,VariantVersion,196
+Query,versionVariant,指定版本,trash,Boolean,VariantVersion,196
+Query,versionsVariants,版本列表,where,versionsVariant_where,versionsVariants,197
+Query,versionsVariants,版本列表,fallbackLocale,FallbackLocaleInputType,versionsVariants,197
+Query,versionsVariants,版本列表,locale,LocaleInputType,versionsVariants,197
+Query,versionsVariants,版本列表,limit,Int,versionsVariants,197
+Query,versionsVariants,版本列表,page,Int,versionsVariants,197
+Query,versionsVariants,版本列表,pagination,Boolean,versionsVariants,197
+Query,versionsVariants,版本列表,select,Boolean,versionsVariants,197
+Query,versionsVariants,版本列表,sort,String,versionsVariants,197
+Query,versionsVariants,版本列表,trash,Boolean,versionsVariants,197
+Query,VariantType,讀取,id,Int!,VariantType,198
+Query,VariantType,讀取,draft,Boolean,VariantType,198
+Query,VariantType,讀取,fallbackLocale,FallbackLocaleInputType,VariantType,198
+Query,VariantType,讀取,locale,LocaleInputType,VariantType,198
+Query,VariantType,讀取,select,Boolean,VariantType,198
+Query,VariantType,讀取,trash,Boolean,VariantType,198
+Query,VariantTypes,列表,draft,Boolean,VariantTypes,199
+Query,VariantTypes,列表,where,VariantType_where,VariantTypes,199
+Query,VariantTypes,列表,fallbackLocale,FallbackLocaleInputType,VariantTypes,199
+Query,VariantTypes,列表,locale,LocaleInputType,VariantTypes,199
+Query,VariantTypes,列表,limit,Int,VariantTypes,199
+Query,VariantTypes,列表,page,Int,VariantTypes,199
+Query,VariantTypes,列表,pagination,Boolean,VariantTypes,199
+Query,VariantTypes,列表,select,Boolean,VariantTypes,199
+Query,VariantTypes,列表,sort,String,VariantTypes,199
+Query,VariantTypes,列表,trash,Boolean,VariantTypes,199
+Query,countVariantTypes,計數,draft,Boolean,countVariantTypes,200
+Query,countVariantTypes,計數,trash,Boolean,countVariantTypes,200
+Query,countVariantTypes,計數,where,VariantType_where,countVariantTypes,200
+Query,countVariantTypes,計數,locale,LocaleInputType,countVariantTypes,200
+Query,docAccessVariantType,文件權限,id,Int!,variantTypesDocAccess,201
+Query,VariantOption,讀取,id,Int!,VariantOption,202
+Query,VariantOption,讀取,draft,Boolean,VariantOption,202
+Query,VariantOption,讀取,fallbackLocale,FallbackLocaleInputType,VariantOption,202
+Query,VariantOption,讀取,locale,LocaleInputType,VariantOption,202
+Query,VariantOption,讀取,select,Boolean,VariantOption,202
+Query,VariantOption,讀取,trash,Boolean,VariantOption,202
+Query,VariantOptions,列表,draft,Boolean,VariantOptions,203
+Query,VariantOptions,列表,where,VariantOption_where,VariantOptions,203
+Query,VariantOptions,列表,fallbackLocale,FallbackLocaleInputType,VariantOptions,203
+Query,VariantOptions,列表,locale,LocaleInputType,VariantOptions,203
+Query,VariantOptions,列表,limit,Int,VariantOptions,203
+Query,VariantOptions,列表,page,Int,VariantOptions,203
+Query,VariantOptions,列表,pagination,Boolean,VariantOptions,203
+Query,VariantOptions,列表,select,Boolean,VariantOptions,203
+Query,VariantOptions,列表,sort,String,VariantOptions,203
+Query,VariantOptions,列表,trash,Boolean,VariantOptions,203
+Query,countVariantOptions,計數,draft,Boolean,countVariantOptions,204
+Query,countVariantOptions,計數,trash,Boolean,countVariantOptions,204
+Query,countVariantOptions,計數,where,VariantOption_where,countVariantOptions,204
+Query,countVariantOptions,計數,locale,LocaleInputType,countVariantOptions,204
+Query,docAccessVariantOption,文件權限,id,Int!,variantOptionsDocAccess,205
+Query,Product,讀取,id,Int!,Product,206
+Query,Product,讀取,draft,Boolean,Product,206
+Query,Product,讀取,fallbackLocale,FallbackLocaleInputType,Product,206
+Query,Product,讀取,locale,LocaleInputType,Product,206
+Query,Product,讀取,select,Boolean,Product,206
+Query,Product,讀取,trash,Boolean,Product,206
+Query,Products,列表,draft,Boolean,Products,207
+Query,Products,列表,where,Product_where,Products,207
+Query,Products,列表,fallbackLocale,FallbackLocaleInputType,Products,207
+Query,Products,列表,locale,LocaleInputType,Products,207
+Query,Products,列表,limit,Int,Products,207
+Query,Products,列表,page,Int,Products,207
+Query,Products,列表,pagination,Boolean,Products,207
+Query,Products,列表,select,Boolean,Products,207
+Query,Products,列表,sort,String,Products,207
+Query,Products,列表,trash,Boolean,Products,207
+Query,countProducts,計數,draft,Boolean,countProducts,208
+Query,countProducts,計數,trash,Boolean,countProducts,208
+Query,countProducts,計數,where,Product_where,countProducts,208
+Query,countProducts,計數,locale,LocaleInputType,countProducts,208
+Query,docAccessProduct,文件權限,id,Int!,productsDocAccess,209
+Query,versionProduct,指定版本,id,Int,ProductVersion,210
+Query,versionProduct,指定版本,fallbackLocale,FallbackLocaleInputType,ProductVersion,210
+Query,versionProduct,指定版本,locale,LocaleInputType,ProductVersion,210
+Query,versionProduct,指定版本,trash,Boolean,ProductVersion,210
+Query,versionsProducts,版本列表,where,versionsProduct_where,versionsProducts,211
+Query,versionsProducts,版本列表,fallbackLocale,FallbackLocaleInputType,versionsProducts,211
+Query,versionsProducts,版本列表,locale,LocaleInputType,versionsProducts,211
+Query,versionsProducts,版本列表,limit,Int,versionsProducts,211
+Query,versionsProducts,版本列表,page,Int,versionsProducts,211
+Query,versionsProducts,版本列表,pagination,Boolean,versionsProducts,211
+Query,versionsProducts,版本列表,select,Boolean,versionsProducts,211
+Query,versionsProducts,版本列表,sort,String,versionsProducts,211
+Query,versionsProducts,版本列表,trash,Boolean,versionsProducts,211
+Query,Cart,讀取,id,Int!,Cart,212
+Query,Cart,讀取,draft,Boolean,Cart,212
+Query,Cart,讀取,fallbackLocale,FallbackLocaleInputType,Cart,212
+Query,Cart,讀取,locale,LocaleInputType,Cart,212
+Query,Cart,讀取,select,Boolean,Cart,212
+Query,Cart,讀取,trash,Boolean,Cart,212
+Query,Carts,列表,draft,Boolean,Carts,213
+Query,Carts,列表,where,Cart_where,Carts,213
+Query,Carts,列表,fallbackLocale,FallbackLocaleInputType,Carts,213
+Query,Carts,列表,locale,LocaleInputType,Carts,213
+Query,Carts,列表,limit,Int,Carts,213
+Query,Carts,列表,page,Int,Carts,213
+Query,Carts,列表,pagination,Boolean,Carts,213
+Query,Carts,列表,select,Boolean,Carts,213
+Query,Carts,列表,sort,String,Carts,213
+Query,Carts,列表,trash,Boolean,Carts,213
+Query,countCarts,計數,draft,Boolean,countCarts,214
+Query,countCarts,計數,trash,Boolean,countCarts,214
+Query,countCarts,計數,where,Cart_where,countCarts,214
+Query,countCarts,計數,locale,LocaleInputType,countCarts,214
+Query,docAccessCart,文件權限,id,Int!,cartsDocAccess,215
+Query,Order,讀取,id,Int!,Order,216
+Query,Order,讀取,draft,Boolean,Order,216
+Query,Order,讀取,fallbackLocale,FallbackLocaleInputType,Order,216
+Query,Order,讀取,locale,LocaleInputType,Order,216
+Query,Order,讀取,select,Boolean,Order,216
+Query,Order,讀取,trash,Boolean,Order,216
+Query,Orders,列表,draft,Boolean,Orders,217
+Query,Orders,列表,where,Order_where,Orders,217
+Query,Orders,列表,fallbackLocale,FallbackLocaleInputType,Orders,217
+Query,Orders,列表,locale,LocaleInputType,Orders,217
+Query,Orders,列表,limit,Int,Orders,217
+Query,Orders,列表,page,Int,Orders,217
+Query,Orders,列表,pagination,Boolean,Orders,217
+Query,Orders,列表,select,Boolean,Orders,217
+Query,Orders,列表,sort,String,Orders,217
+Query,Orders,列表,trash,Boolean,Orders,217
+Query,countOrders,計數,draft,Boolean,countOrders,218
+Query,countOrders,計數,trash,Boolean,countOrders,218
+Query,countOrders,計數,where,Order_where,countOrders,218
+Query,countOrders,計數,locale,LocaleInputType,countOrders,218
+Query,docAccessOrder,文件權限,id,Int!,ordersDocAccess,219
+Query,Transaction,讀取,id,Int!,Transaction,220
+Query,Transaction,讀取,draft,Boolean,Transaction,220
+Query,Transaction,讀取,fallbackLocale,FallbackLocaleInputType,Transaction,220
+Query,Transaction,讀取,locale,LocaleInputType,Transaction,220
+Query,Transaction,讀取,select,Boolean,Transaction,220
+Query,Transaction,讀取,trash,Boolean,Transaction,220
+Query,Transactions,列表,draft,Boolean,Transactions,221
+Query,Transactions,列表,where,Transaction_where,Transactions,221
+Query,Transactions,列表,fallbackLocale,FallbackLocaleInputType,Transactions,221
+Query,Transactions,列表,locale,LocaleInputType,Transactions,221
+Query,Transactions,列表,limit,Int,Transactions,221
+Query,Transactions,列表,page,Int,Transactions,221
+Query,Transactions,列表,pagination,Boolean,Transactions,221
+Query,Transactions,列表,select,Boolean,Transactions,221
+Query,Transactions,列表,sort,String,Transactions,221
+Query,Transactions,列表,trash,Boolean,Transactions,221
+Query,countTransactions,計數,draft,Boolean,countTransactions,222
+Query,countTransactions,計數,trash,Boolean,countTransactions,222
+Query,countTransactions,計數,where,Transaction_where,countTransactions,222
+Query,countTransactions,計數,locale,LocaleInputType,countTransactions,222
+Query,docAccessTransaction,文件權限,id,Int!,transactionsDocAccess,223
+Query,Redirect,讀取,id,Int!,Redirect,224
+Query,Redirect,讀取,draft,Boolean,Redirect,224
+Query,Redirect,讀取,fallbackLocale,FallbackLocaleInputType,Redirect,224
+Query,Redirect,讀取,locale,LocaleInputType,Redirect,224
+Query,Redirect,讀取,select,Boolean,Redirect,224
+Query,Redirect,讀取,trash,Boolean,Redirect,224
+Query,Redirects,列表,draft,Boolean,Redirects,225
+Query,Redirects,列表,where,Redirect_where,Redirects,225
+Query,Redirects,列表,fallbackLocale,FallbackLocaleInputType,Redirects,225
+Query,Redirects,列表,locale,LocaleInputType,Redirects,225
+Query,Redirects,列表,limit,Int,Redirects,225
+Query,Redirects,列表,page,Int,Redirects,225
+Query,Redirects,列表,pagination,Boolean,Redirects,225
+Query,Redirects,列表,select,Boolean,Redirects,225
+Query,Redirects,列表,sort,String,Redirects,225
+Query,Redirects,列表,trash,Boolean,Redirects,225
+Query,countRedirects,計數,draft,Boolean,countRedirects,226
+Query,countRedirects,計數,trash,Boolean,countRedirects,226
+Query,countRedirects,計數,where,Redirect_where,countRedirects,226
+Query,countRedirects,計數,locale,LocaleInputType,countRedirects,226
+Query,docAccessRedirect,文件權限,id,Int!,redirectsDocAccess,227
+Query,Form,讀取,id,Int!,Form,228
+Query,Form,讀取,draft,Boolean,Form,228
+Query,Form,讀取,fallbackLocale,FallbackLocaleInputType,Form,228
+Query,Form,讀取,locale,LocaleInputType,Form,228
+Query,Form,讀取,select,Boolean,Form,228
+Query,Form,讀取,trash,Boolean,Form,228
+Query,Forms,列表,draft,Boolean,Forms,229
+Query,Forms,列表,where,Form_where,Forms,229
+Query,Forms,列表,fallbackLocale,FallbackLocaleInputType,Forms,229
+Query,Forms,列表,locale,LocaleInputType,Forms,229
+Query,Forms,列表,limit,Int,Forms,229
+Query,Forms,列表,page,Int,Forms,229
+Query,Forms,列表,pagination,Boolean,Forms,229
+Query,Forms,列表,select,Boolean,Forms,229
+Query,Forms,列表,sort,String,Forms,229
+Query,Forms,列表,trash,Boolean,Forms,229
+Query,countForms,計數,draft,Boolean,countForms,230
+Query,countForms,計數,trash,Boolean,countForms,230
+Query,countForms,計數,where,Form_where,countForms,230
+Query,countForms,計數,locale,LocaleInputType,countForms,230
+Query,docAccessForm,文件權限,id,Int!,formsDocAccess,231
+Query,FormSubmission,讀取,id,Int!,FormSubmission,232
+Query,FormSubmission,讀取,draft,Boolean,FormSubmission,232
+Query,FormSubmission,讀取,fallbackLocale,FallbackLocaleInputType,FormSubmission,232
+Query,FormSubmission,讀取,locale,LocaleInputType,FormSubmission,232
+Query,FormSubmission,讀取,select,Boolean,FormSubmission,232
+Query,FormSubmission,讀取,trash,Boolean,FormSubmission,232
+Query,FormSubmissions,列表,draft,Boolean,FormSubmissions,233
+Query,FormSubmissions,列表,where,FormSubmission_where,FormSubmissions,233
+Query,FormSubmissions,列表,fallbackLocale,FallbackLocaleInputType,FormSubmissions,233
+Query,FormSubmissions,列表,locale,LocaleInputType,FormSubmissions,233
+Query,FormSubmissions,列表,limit,Int,FormSubmissions,233
+Query,FormSubmissions,列表,page,Int,FormSubmissions,233
+Query,FormSubmissions,列表,pagination,Boolean,FormSubmissions,233
+Query,FormSubmissions,列表,select,Boolean,FormSubmissions,233
+Query,FormSubmissions,列表,sort,String,FormSubmissions,233
+Query,FormSubmissions,列表,trash,Boolean,FormSubmissions,233
+Query,countFormSubmissions,計數,draft,Boolean,countFormSubmissions,234
+Query,countFormSubmissions,計數,trash,Boolean,countFormSubmissions,234
+Query,countFormSubmissions,計數,where,FormSubmission_where,countFormSubmissions,234
+Query,countFormSubmissions,計數,locale,LocaleInputType,countFormSubmissions,234
+Query,docAccessFormSubmission,文件權限,id,Int!,form_submissionsDocAccess,235
+Query,Search,讀取,id,Int!,Search,236
+Query,Search,讀取,draft,Boolean,Search,236
+Query,Search,讀取,fallbackLocale,FallbackLocaleInputType,Search,236
+Query,Search,讀取,locale,LocaleInputType,Search,236
+Query,Search,讀取,select,Boolean,Search,236
+Query,Search,讀取,trash,Boolean,Search,236
+Query,Searches,列表,draft,Boolean,Searches,237
+Query,Searches,列表,where,Search_where,Searches,237
+Query,Searches,列表,fallbackLocale,FallbackLocaleInputType,Searches,237
+Query,Searches,列表,locale,LocaleInputType,Searches,237
+Query,Searches,列表,limit,Int,Searches,237
+Query,Searches,列表,page,Int,Searches,237
+Query,Searches,列表,pagination,Boolean,Searches,237
+Query,Searches,列表,select,Boolean,Searches,237
+Query,Searches,列表,sort,String,Searches,237
+Query,Searches,列表,trash,Boolean,Searches,237
+Query,countSearches,計數,draft,Boolean,countSearches,238
+Query,countSearches,計數,trash,Boolean,countSearches,238
+Query,countSearches,計數,where,Search_where,countSearches,238
+Query,countSearches,計數,locale,LocaleInputType,countSearches,238
+Query,docAccessSearch,文件權限,id,Int!,searchDocAccess,239
+Query,PayloadMcpApiKey,框架內部 · 讀取,id,Int!,PayloadMcpApiKey,240
+Query,PayloadMcpApiKey,框架內部 · 讀取,draft,Boolean,PayloadMcpApiKey,240
+Query,PayloadMcpApiKey,框架內部 · 讀取,fallbackLocale,FallbackLocaleInputType,PayloadMcpApiKey,240
+Query,PayloadMcpApiKey,框架內部 · 讀取,locale,LocaleInputType,PayloadMcpApiKey,240
+Query,PayloadMcpApiKey,框架內部 · 讀取,select,Boolean,PayloadMcpApiKey,240
+Query,PayloadMcpApiKey,框架內部 · 讀取,trash,Boolean,PayloadMcpApiKey,240
+Query,PayloadMcpApiKeys,框架內部 · 列表,draft,Boolean,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,where,PayloadMcpApiKey_where,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,fallbackLocale,FallbackLocaleInputType,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,locale,LocaleInputType,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,limit,Int,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,page,Int,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,pagination,Boolean,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,select,Boolean,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,sort,String,PayloadMcpApiKeys,241
+Query,PayloadMcpApiKeys,框架內部 · 列表,trash,Boolean,PayloadMcpApiKeys,241
+Query,countPayloadMcpApiKeys,框架內部 · 計數,draft,Boolean,countPayloadMcpApiKeys,242
+Query,countPayloadMcpApiKeys,框架內部 · 計數,trash,Boolean,countPayloadMcpApiKeys,242
+Query,countPayloadMcpApiKeys,框架內部 · 計數,where,PayloadMcpApiKey_where,countPayloadMcpApiKeys,242
+Query,countPayloadMcpApiKeys,框架內部 · 計數,locale,LocaleInputType,countPayloadMcpApiKeys,242
+Query,docAccessPayloadMcpApiKey,框架內部 · 文件權限,id,Int!,payload_mcp_api_keysDocAccess,243
+Query,mePayloadMcpApiKey,框架內部 · 目前身分,,,payload_mcp_api_keysMe,244
+Query,initializedPayloadMcpApiKey,框架內部 · 初始化狀態,,,Boolean,245
+Query,PayloadKv,框架內部 · 讀取,id,Int!,PayloadKv,246
+Query,PayloadKv,框架內部 · 讀取,draft,Boolean,PayloadKv,246
+Query,PayloadKv,框架內部 · 讀取,fallbackLocale,FallbackLocaleInputType,PayloadKv,246
+Query,PayloadKv,框架內部 · 讀取,locale,LocaleInputType,PayloadKv,246
+Query,PayloadKv,框架內部 · 讀取,select,Boolean,PayloadKv,246
+Query,PayloadKv,框架內部 · 讀取,trash,Boolean,PayloadKv,246
+Query,PayloadKvs,框架內部 · 列表,draft,Boolean,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,where,PayloadKv_where,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,fallbackLocale,FallbackLocaleInputType,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,locale,LocaleInputType,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,limit,Int,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,page,Int,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,pagination,Boolean,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,select,Boolean,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,sort,String,PayloadKvs,247
+Query,PayloadKvs,框架內部 · 列表,trash,Boolean,PayloadKvs,247
+Query,countPayloadKvs,框架內部 · 計數,draft,Boolean,countPayloadKvs,248
+Query,countPayloadKvs,框架內部 · 計數,trash,Boolean,countPayloadKvs,248
+Query,countPayloadKvs,框架內部 · 計數,where,PayloadKv_where,countPayloadKvs,248
+Query,countPayloadKvs,框架內部 · 計數,locale,LocaleInputType,countPayloadKvs,248
+Query,docAccessPayloadKv,框架內部 · 文件權限,id,Int!,payload_kvDocAccess,249
+Query,PayloadJob,框架內部 · 讀取,id,Int!,PayloadJob,250
+Query,PayloadJob,框架內部 · 讀取,draft,Boolean,PayloadJob,250
+Query,PayloadJob,框架內部 · 讀取,fallbackLocale,FallbackLocaleInputType,PayloadJob,250
+Query,PayloadJob,框架內部 · 讀取,locale,LocaleInputType,PayloadJob,250
+Query,PayloadJob,框架內部 · 讀取,select,Boolean,PayloadJob,250
+Query,PayloadJob,框架內部 · 讀取,trash,Boolean,PayloadJob,250
+Query,PayloadJobs,框架內部 · 列表,draft,Boolean,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,where,PayloadJob_where,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,fallbackLocale,FallbackLocaleInputType,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,locale,LocaleInputType,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,limit,Int,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,page,Int,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,pagination,Boolean,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,select,Boolean,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,sort,String,PayloadJobs,251
+Query,PayloadJobs,框架內部 · 列表,trash,Boolean,PayloadJobs,251
+Query,countPayloadJobs,框架內部 · 計數,draft,Boolean,countPayloadJobs,252
+Query,countPayloadJobs,框架內部 · 計數,trash,Boolean,countPayloadJobs,252
+Query,countPayloadJobs,框架內部 · 計數,where,PayloadJob_where,countPayloadJobs,252
+Query,countPayloadJobs,框架內部 · 計數,locale,LocaleInputType,countPayloadJobs,252
+Query,docAccessPayloadJob,框架內部 · 文件權限,id,Int!,payload_jobsDocAccess,253
+Query,PayloadFolder,框架內部 · 讀取,id,Int!,PayloadFolder,254
+Query,PayloadFolder,框架內部 · 讀取,draft,Boolean,PayloadFolder,254
+Query,PayloadFolder,框架內部 · 讀取,fallbackLocale,FallbackLocaleInputType,PayloadFolder,254
+Query,PayloadFolder,框架內部 · 讀取,locale,LocaleInputType,PayloadFolder,254
+Query,PayloadFolder,框架內部 · 讀取,select,Boolean,PayloadFolder,254
+Query,PayloadFolder,框架內部 · 讀取,trash,Boolean,PayloadFolder,254
+Query,PayloadFolders,框架內部 · 列表,draft,Boolean,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,where,PayloadFolder_where,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,fallbackLocale,FallbackLocaleInputType,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,locale,LocaleInputType,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,limit,Int,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,page,Int,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,pagination,Boolean,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,select,Boolean,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,sort,String,PayloadFolders,255
+Query,PayloadFolders,框架內部 · 列表,trash,Boolean,PayloadFolders,255
+Query,countPayloadFolders,框架內部 · 計數,draft,Boolean,countPayloadFolders,256
+Query,countPayloadFolders,框架內部 · 計數,trash,Boolean,countPayloadFolders,256
+Query,countPayloadFolders,框架內部 · 計數,where,PayloadFolder_where,countPayloadFolders,256
+Query,countPayloadFolders,框架內部 · 計數,locale,LocaleInputType,countPayloadFolders,256
+Query,docAccessPayloadFolder,框架內部 · 文件權限,id,Int!,payload_foldersDocAccess,257
+Query,PayloadLockedDocument,框架內部 · 讀取,id,Int!,PayloadLockedDocument,258
+Query,PayloadLockedDocument,框架內部 · 讀取,draft,Boolean,PayloadLockedDocument,258
+Query,PayloadLockedDocument,框架內部 · 讀取,fallbackLocale,FallbackLocaleInputType,PayloadLockedDocument,258
+Query,PayloadLockedDocument,框架內部 · 讀取,locale,LocaleInputType,PayloadLockedDocument,258
+Query,PayloadLockedDocument,框架內部 · 讀取,select,Boolean,PayloadLockedDocument,258
+Query,PayloadLockedDocument,框架內部 · 讀取,trash,Boolean,PayloadLockedDocument,258
+Query,PayloadLockedDocuments,框架內部 · 列表,draft,Boolean,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,where,PayloadLockedDocument_where,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,fallbackLocale,FallbackLocaleInputType,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,locale,LocaleInputType,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,limit,Int,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,page,Int,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,pagination,Boolean,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,select,Boolean,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,sort,String,PayloadLockedDocuments,259
+Query,PayloadLockedDocuments,框架內部 · 列表,trash,Boolean,PayloadLockedDocuments,259
+Query,countPayloadLockedDocuments,框架內部 · 計數,draft,Boolean,countPayloadLockedDocuments,260
+Query,countPayloadLockedDocuments,框架內部 · 計數,trash,Boolean,countPayloadLockedDocuments,260
+Query,countPayloadLockedDocuments,框架內部 · 計數,where,PayloadLockedDocument_where,countPayloadLockedDocuments,260
+Query,countPayloadLockedDocuments,框架內部 · 計數,locale,LocaleInputType,countPayloadLockedDocuments,260
+Query,docAccessPayloadLockedDocument,框架內部 · 文件權限,id,Int!,payload_locked_documentsDocAccess,261
+Query,PayloadPreference,框架內部 · 讀取,id,Int!,PayloadPreference,262
+Query,PayloadPreference,框架內部 · 讀取,draft,Boolean,PayloadPreference,262
+Query,PayloadPreference,框架內部 · 讀取,fallbackLocale,FallbackLocaleInputType,PayloadPreference,262
+Query,PayloadPreference,框架內部 · 讀取,locale,LocaleInputType,PayloadPreference,262
+Query,PayloadPreference,框架內部 · 讀取,select,Boolean,PayloadPreference,262
+Query,PayloadPreference,框架內部 · 讀取,trash,Boolean,PayloadPreference,262
+Query,PayloadPreferences,框架內部 · 列表,draft,Boolean,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,where,PayloadPreference_where,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,fallbackLocale,FallbackLocaleInputType,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,locale,LocaleInputType,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,limit,Int,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,page,Int,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,pagination,Boolean,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,select,Boolean,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,sort,String,PayloadPreferences,263
+Query,PayloadPreferences,框架內部 · 列表,trash,Boolean,PayloadPreferences,263
+Query,countPayloadPreferences,框架內部 · 計數,draft,Boolean,countPayloadPreferences,264
+Query,countPayloadPreferences,框架內部 · 計數,trash,Boolean,countPayloadPreferences,264
+Query,countPayloadPreferences,框架內部 · 計數,where,PayloadPreference_where,countPayloadPreferences,264
+Query,countPayloadPreferences,框架內部 · 計數,locale,LocaleInputType,countPayloadPreferences,264
+Query,docAccessPayloadPreference,框架內部 · 文件權限,id,Int!,payload_preferencesDocAccess,265
+Query,Header,讀取,draft,Boolean,Header,266
+Query,Header,讀取,fallbackLocale,FallbackLocaleInputType,Header,266
+Query,Header,讀取,locale,LocaleInputType,Header,266
+Query,Header,讀取,select,Boolean,Header,266
+Query,docAccessHeader,文件權限,,,headerDocAccess,267
+Query,Footer,讀取,draft,Boolean,Footer,268
+Query,Footer,讀取,fallbackLocale,FallbackLocaleInputType,Footer,268
+Query,Footer,讀取,locale,LocaleInputType,Footer,268
+Query,Footer,讀取,select,Boolean,Footer,268
+Query,docAccessFooter,文件權限,,,footerDocAccess,269
+Query,SiteTheme,讀取,draft,Boolean,SiteTheme,270
+Query,SiteTheme,讀取,fallbackLocale,FallbackLocaleInputType,SiteTheme,270
+Query,SiteTheme,讀取,locale,LocaleInputType,SiteTheme,270
+Query,SiteTheme,讀取,select,Boolean,SiteTheme,270
+Query,docAccessSiteTheme,文件權限,,,site_themeDocAccess,271
+Query,WorkflowSetting,讀取,draft,Boolean,WorkflowSetting,272
+Query,WorkflowSetting,讀取,fallbackLocale,FallbackLocaleInputType,WorkflowSetting,272
+Query,WorkflowSetting,讀取,locale,LocaleInputType,WorkflowSetting,272
+Query,WorkflowSetting,讀取,select,Boolean,WorkflowSetting,272
+Query,docAccessWorkflowSetting,文件權限,,,workflow_settingsDocAccess,273
+Query,ContentAccess,讀取,draft,Boolean,ContentAccess,274
+Query,ContentAccess,讀取,fallbackLocale,FallbackLocaleInputType,ContentAccess,274
+Query,ContentAccess,讀取,locale,LocaleInputType,ContentAccess,274
+Query,ContentAccess,讀取,select,Boolean,ContentAccess,274
+Query,docAccessContentAccess,文件權限,,,content_accessDocAccess,275
+Query,AiSetting,讀取,draft,Boolean,AiSetting,276
+Query,AiSetting,讀取,fallbackLocale,FallbackLocaleInputType,AiSetting,276
+Query,AiSetting,讀取,locale,LocaleInputType,AiSetting,276
+Query,AiSetting,讀取,select,Boolean,AiSetting,276
+Query,docAccessAiSetting,文件權限,,,ai_settingsDocAccess,277
+Query,SiteTree,讀取,draft,Boolean,SiteTree,278
+Query,SiteTree,讀取,fallbackLocale,FallbackLocaleInputType,SiteTree,278
+Query,SiteTree,讀取,locale,LocaleInputType,SiteTree,278
+Query,SiteTree,讀取,select,Boolean,SiteTree,278
+Query,docAccessSiteTree,文件權限,,,site_treeDocAccess,279
+Query,SiteHealth,讀取,draft,Boolean,SiteHealth,280
+Query,SiteHealth,讀取,fallbackLocale,FallbackLocaleInputType,SiteHealth,280
+Query,SiteHealth,讀取,locale,LocaleInputType,SiteHealth,280
+Query,SiteHealth,讀取,select,Boolean,SiteHealth,280
+Query,docAccessSiteHealth,文件權限,,,site_healthDocAccess,281
+Query,PayloadJobsStat,框架內部 · 讀取,draft,Boolean,PayloadJobsStat,282
+Query,PayloadJobsStat,框架內部 · 讀取,fallbackLocale,FallbackLocaleInputType,PayloadJobsStat,282
+Query,PayloadJobsStat,框架內部 · 讀取,locale,LocaleInputType,PayloadJobsStat,282
+Query,PayloadJobsStat,框架內部 · 讀取,select,Boolean,PayloadJobsStat,282
+Query,docAccessPayloadJobsStat,框架內部 · 文件權限,,,payload_jobs_statsDocAccess,283
+Query,Access,存取權,,,Access,284
+Mutation,createPage,建立,data,mutationPageInput!,Page,93502
+Mutation,createPage,建立,draft,Boolean,Page,93502
+Mutation,createPage,建立,locale,LocaleInputType,Page,93502
+Mutation,updatePage,更新,id,Int!,Page,93503
+Mutation,updatePage,更新,autosave,Boolean,Page,93503
+Mutation,updatePage,更新,data,mutationPageUpdateInput!,Page,93503
+Mutation,updatePage,更新,draft,Boolean,Page,93503
+Mutation,updatePage,更新,locale,LocaleInputType,Page,93503
+Mutation,updatePage,更新,trash,Boolean,Page,93503
+Mutation,deletePage,刪除,id,Int!,Page,93504
+Mutation,deletePage,刪除,trash,Boolean,Page,93504
+Mutation,duplicatePage,複製,id,Int!,Page,93505
+Mutation,duplicatePage,複製,data,mutationPageInput!,Page,93505
+Mutation,restoreVersionPage,還原版本,id,Int,Page,93506
+Mutation,restoreVersionPage,還原版本,draft,Boolean,Page,93506
+Mutation,createPost,建立,data,mutationPostInput!,Post,93507
+Mutation,createPost,建立,draft,Boolean,Post,93507
+Mutation,createPost,建立,locale,LocaleInputType,Post,93507
+Mutation,updatePost,更新,id,Int!,Post,93508
+Mutation,updatePost,更新,autosave,Boolean,Post,93508
+Mutation,updatePost,更新,data,mutationPostUpdateInput!,Post,93508
+Mutation,updatePost,更新,draft,Boolean,Post,93508
+Mutation,updatePost,更新,locale,LocaleInputType,Post,93508
+Mutation,updatePost,更新,trash,Boolean,Post,93508
+Mutation,deletePost,刪除,id,Int!,Post,93509
+Mutation,deletePost,刪除,trash,Boolean,Post,93509
+Mutation,duplicatePost,複製,id,Int!,Post,93510
+Mutation,duplicatePost,複製,data,mutationPostInput!,Post,93510
+Mutation,restoreVersionPost,還原版本,id,Int,Post,93511
+Mutation,restoreVersionPost,還原版本,draft,Boolean,Post,93511
+Mutation,createEvent,建立,data,mutationEventInput!,Event,93512
+Mutation,createEvent,建立,draft,Boolean,Event,93512
+Mutation,createEvent,建立,locale,LocaleInputType,Event,93512
+Mutation,updateEvent,更新,id,Int!,Event,93513
+Mutation,updateEvent,更新,autosave,Boolean,Event,93513
+Mutation,updateEvent,更新,data,mutationEventUpdateInput!,Event,93513
+Mutation,updateEvent,更新,draft,Boolean,Event,93513
+Mutation,updateEvent,更新,locale,LocaleInputType,Event,93513
+Mutation,updateEvent,更新,trash,Boolean,Event,93513
+Mutation,deleteEvent,刪除,id,Int!,Event,93514
+Mutation,deleteEvent,刪除,trash,Boolean,Event,93514
+Mutation,duplicateEvent,複製,id,Int!,Event,93515
+Mutation,duplicateEvent,複製,data,mutationEventInput!,Event,93515
+Mutation,restoreVersionEvent,還原版本,id,Int,Event,93516
+Mutation,restoreVersionEvent,還原版本,draft,Boolean,Event,93516
+Mutation,createNews,建立,data,mutationNewsInput!,News,93517
+Mutation,createNews,建立,draft,Boolean,News,93517
+Mutation,createNews,建立,locale,LocaleInputType,News,93517
+Mutation,updateNews,更新,id,Int!,News,93518
+Mutation,updateNews,更新,autosave,Boolean,News,93518
+Mutation,updateNews,更新,data,mutationNewsUpdateInput!,News,93518
+Mutation,updateNews,更新,draft,Boolean,News,93518
+Mutation,updateNews,更新,locale,LocaleInputType,News,93518
+Mutation,updateNews,更新,trash,Boolean,News,93518
+Mutation,deleteNews,刪除,id,Int!,News,93519
+Mutation,deleteNews,刪除,trash,Boolean,News,93519
+Mutation,duplicateNews,複製,id,Int!,News,93520
+Mutation,duplicateNews,複製,data,mutationNewsInput!,News,93520
+Mutation,restoreVersionNews,還原版本,id,Int,News,93521
+Mutation,restoreVersionNews,還原版本,draft,Boolean,News,93521
+Mutation,createContentDefinition,建立,data,mutationContentDefinitionInput!,ContentDefinition,93522
+Mutation,createContentDefinition,建立,draft,Boolean,ContentDefinition,93522
+Mutation,createContentDefinition,建立,locale,LocaleInputType,ContentDefinition,93522
+Mutation,updateContentDefinition,更新,id,Int!,ContentDefinition,93523
+Mutation,updateContentDefinition,更新,autosave,Boolean,ContentDefinition,93523
+Mutation,updateContentDefinition,更新,data,mutationContentDefinitionUpdateInput!,ContentDefinition,93523
+Mutation,updateContentDefinition,更新,draft,Boolean,ContentDefinition,93523
+Mutation,updateContentDefinition,更新,locale,LocaleInputType,ContentDefinition,93523
+Mutation,updateContentDefinition,更新,trash,Boolean,ContentDefinition,93523
+Mutation,deleteContentDefinition,刪除,id,Int!,ContentDefinition,93524
+Mutation,deleteContentDefinition,刪除,trash,Boolean,ContentDefinition,93524
+Mutation,duplicateContentDefinition,複製,id,Int!,ContentDefinition,93525
+Mutation,duplicateContentDefinition,複製,data,mutationContentDefinitionInput!,ContentDefinition,93525
+Mutation,restoreVersionContentDefinition,還原版本,id,Int,ContentDefinition,93526
+Mutation,restoreVersionContentDefinition,還原版本,draft,Boolean,ContentDefinition,93526
+Mutation,createContentEntry,建立,data,mutationContentEntryInput!,ContentEntry,93527
+Mutation,createContentEntry,建立,draft,Boolean,ContentEntry,93527
+Mutation,createContentEntry,建立,locale,LocaleInputType,ContentEntry,93527
+Mutation,updateContentEntry,更新,id,Int!,ContentEntry,93528
+Mutation,updateContentEntry,更新,autosave,Boolean,ContentEntry,93528
+Mutation,updateContentEntry,更新,data,mutationContentEntryUpdateInput!,ContentEntry,93528
+Mutation,updateContentEntry,更新,draft,Boolean,ContentEntry,93528
+Mutation,updateContentEntry,更新,locale,LocaleInputType,ContentEntry,93528
+Mutation,updateContentEntry,更新,trash,Boolean,ContentEntry,93528
+Mutation,deleteContentEntry,刪除,id,Int!,ContentEntry,93529
+Mutation,deleteContentEntry,刪除,trash,Boolean,ContentEntry,93529
+Mutation,duplicateContentEntry,複製,id,Int!,ContentEntry,93530
+Mutation,duplicateContentEntry,複製,data,mutationContentEntryInput!,ContentEntry,93530
+Mutation,restoreVersionContentEntry,還原版本,id,Int,ContentEntry,93531
+Mutation,restoreVersionContentEntry,還原版本,draft,Boolean,ContentEntry,93531
+Mutation,createEntryLayout,建立,data,mutationEntryLayoutInput!,EntryLayout,93532
+Mutation,createEntryLayout,建立,draft,Boolean,EntryLayout,93532
+Mutation,createEntryLayout,建立,locale,LocaleInputType,EntryLayout,93532
+Mutation,updateEntryLayout,更新,id,Int!,EntryLayout,93533
+Mutation,updateEntryLayout,更新,autosave,Boolean,EntryLayout,93533
+Mutation,updateEntryLayout,更新,data,mutationEntryLayoutUpdateInput!,EntryLayout,93533
+Mutation,updateEntryLayout,更新,draft,Boolean,EntryLayout,93533
+Mutation,updateEntryLayout,更新,locale,LocaleInputType,EntryLayout,93533
+Mutation,updateEntryLayout,更新,trash,Boolean,EntryLayout,93533
+Mutation,deleteEntryLayout,刪除,id,Int!,EntryLayout,93534
+Mutation,deleteEntryLayout,刪除,trash,Boolean,EntryLayout,93534
+Mutation,duplicateEntryLayout,複製,id,Int!,EntryLayout,93535
+Mutation,duplicateEntryLayout,複製,data,mutationEntryLayoutInput!,EntryLayout,93535
+Mutation,restoreVersionEntryLayout,還原版本,id,Int,EntryLayout,93536
+Mutation,restoreVersionEntryLayout,還原版本,draft,Boolean,EntryLayout,93536
+Mutation,createModelDefinitionFolder,建立,data,mutationModelDefinitionFolderInput!,ModelDefinitionFolder,93537
+Mutation,createModelDefinitionFolder,建立,draft,Boolean,ModelDefinitionFolder,93537
+Mutation,createModelDefinitionFolder,建立,locale,LocaleInputType,ModelDefinitionFolder,93537
+Mutation,updateModelDefinitionFolder,更新,id,Int!,ModelDefinitionFolder,93538
+Mutation,updateModelDefinitionFolder,更新,autosave,Boolean,ModelDefinitionFolder,93538
+Mutation,updateModelDefinitionFolder,更新,data,mutationModelDefinitionFolderUpdateInput!,ModelDefinitionFolder,93538
+Mutation,updateModelDefinitionFolder,更新,draft,Boolean,ModelDefinitionFolder,93538
+Mutation,updateModelDefinitionFolder,更新,locale,LocaleInputType,ModelDefinitionFolder,93538
+Mutation,updateModelDefinitionFolder,更新,trash,Boolean,ModelDefinitionFolder,93538
+Mutation,deleteModelDefinitionFolder,刪除,id,Int!,ModelDefinitionFolder,93539
+Mutation,deleteModelDefinitionFolder,刪除,trash,Boolean,ModelDefinitionFolder,93539
+Mutation,duplicateModelDefinitionFolder,複製,id,Int!,ModelDefinitionFolder,93540
+Mutation,duplicateModelDefinitionFolder,複製,data,mutationModelDefinitionFolderInput!,ModelDefinitionFolder,93540
+Mutation,createMedia,建立,data,mutationMediaInput!,Media,93541
+Mutation,createMedia,建立,draft,Boolean,Media,93541
+Mutation,createMedia,建立,locale,LocaleInputType,Media,93541
+Mutation,updateMedia,更新,id,Int!,Media,93542
+Mutation,updateMedia,更新,autosave,Boolean,Media,93542
+Mutation,updateMedia,更新,data,mutationMediaUpdateInput!,Media,93542
+Mutation,updateMedia,更新,draft,Boolean,Media,93542
+Mutation,updateMedia,更新,locale,LocaleInputType,Media,93542
+Mutation,updateMedia,更新,trash,Boolean,Media,93542
+Mutation,deleteMedia,刪除,id,Int!,Media,93543
+Mutation,deleteMedia,刪除,trash,Boolean,Media,93543
+Mutation,duplicateMedia,複製,id,Int!,Media,93544
+Mutation,duplicateMedia,複製,data,mutationMediaInput!,Media,93544
+Mutation,createMediaTag,建立,data,mutationMediaTagInput!,MediaTag,93545
+Mutation,createMediaTag,建立,draft,Boolean,MediaTag,93545
+Mutation,createMediaTag,建立,locale,LocaleInputType,MediaTag,93545
+Mutation,updateMediaTag,更新,id,Int!,MediaTag,93546
+Mutation,updateMediaTag,更新,autosave,Boolean,MediaTag,93546
+Mutation,updateMediaTag,更新,data,mutationMediaTagUpdateInput!,MediaTag,93546
+Mutation,updateMediaTag,更新,draft,Boolean,MediaTag,93546
+Mutation,updateMediaTag,更新,locale,LocaleInputType,MediaTag,93546
+Mutation,updateMediaTag,更新,trash,Boolean,MediaTag,93546
+Mutation,deleteMediaTag,刪除,id,Int!,MediaTag,93547
+Mutation,deleteMediaTag,刪除,trash,Boolean,MediaTag,93547
+Mutation,duplicateMediaTag,複製,id,Int!,MediaTag,93548
+Mutation,duplicateMediaTag,複製,data,mutationMediaTagInput!,MediaTag,93548
+Mutation,createAssetCollection,建立,data,mutationAssetCollectionInput!,AssetCollection,93549
+Mutation,createAssetCollection,建立,draft,Boolean,AssetCollection,93549
+Mutation,createAssetCollection,建立,locale,LocaleInputType,AssetCollection,93549
+Mutation,updateAssetCollection,更新,id,Int!,AssetCollection,93550
+Mutation,updateAssetCollection,更新,autosave,Boolean,AssetCollection,93550
+Mutation,updateAssetCollection,更新,data,mutationAssetCollectionUpdateInput!,AssetCollection,93550
+Mutation,updateAssetCollection,更新,draft,Boolean,AssetCollection,93550
+Mutation,updateAssetCollection,更新,locale,LocaleInputType,AssetCollection,93550
+Mutation,updateAssetCollection,更新,trash,Boolean,AssetCollection,93550
+Mutation,deleteAssetCollection,刪除,id,Int!,AssetCollection,93551
+Mutation,deleteAssetCollection,刪除,trash,Boolean,AssetCollection,93551
+Mutation,duplicateAssetCollection,複製,id,Int!,AssetCollection,93552
+Mutation,duplicateAssetCollection,複製,data,mutationAssetCollectionInput!,AssetCollection,93552
+Mutation,createAssetMetadataSchema,建立,data,mutationAssetMetadataSchemaInput!,AssetMetadataSchema,93553
+Mutation,createAssetMetadataSchema,建立,draft,Boolean,AssetMetadataSchema,93553
+Mutation,createAssetMetadataSchema,建立,locale,LocaleInputType,AssetMetadataSchema,93553
+Mutation,updateAssetMetadataSchema,更新,id,Int!,AssetMetadataSchema,93554
+Mutation,updateAssetMetadataSchema,更新,autosave,Boolean,AssetMetadataSchema,93554
+Mutation,updateAssetMetadataSchema,更新,data,mutationAssetMetadataSchemaUpdateInput!,AssetMetadataSchema,93554
+Mutation,updateAssetMetadataSchema,更新,draft,Boolean,AssetMetadataSchema,93554
+Mutation,updateAssetMetadataSchema,更新,locale,LocaleInputType,AssetMetadataSchema,93554
+Mutation,updateAssetMetadataSchema,更新,trash,Boolean,AssetMetadataSchema,93554
+Mutation,deleteAssetMetadataSchema,刪除,id,Int!,AssetMetadataSchema,93555
+Mutation,deleteAssetMetadataSchema,刪除,trash,Boolean,AssetMetadataSchema,93555
+Mutation,duplicateAssetMetadataSchema,複製,id,Int!,AssetMetadataSchema,93556
+Mutation,duplicateAssetMetadataSchema,複製,data,mutationAssetMetadataSchemaInput!,AssetMetadataSchema,93556
+Mutation,createTag,建立,data,mutationTagInput!,Tag,93557
+Mutation,createTag,建立,draft,Boolean,Tag,93557
+Mutation,createTag,建立,locale,LocaleInputType,Tag,93557
+Mutation,updateTag,更新,id,Int!,Tag,93558
+Mutation,updateTag,更新,autosave,Boolean,Tag,93558
+Mutation,updateTag,更新,data,mutationTagUpdateInput!,Tag,93558
+Mutation,updateTag,更新,draft,Boolean,Tag,93558
+Mutation,updateTag,更新,locale,LocaleInputType,Tag,93558
+Mutation,updateTag,更新,trash,Boolean,Tag,93558
+Mutation,deleteTag,刪除,id,Int!,Tag,93559
+Mutation,deleteTag,刪除,trash,Boolean,Tag,93559
+Mutation,duplicateTag,複製,id,Int!,Tag,93560
+Mutation,duplicateTag,複製,data,mutationTagInput!,Tag,93560
+Mutation,createCategory,建立,data,mutationCategoryInput!,Category,93561
+Mutation,createCategory,建立,draft,Boolean,Category,93561
+Mutation,createCategory,建立,locale,LocaleInputType,Category,93561
+Mutation,updateCategory,更新,id,Int!,Category,93562
+Mutation,updateCategory,更新,autosave,Boolean,Category,93562
+Mutation,updateCategory,更新,data,mutationCategoryUpdateInput!,Category,93562
+Mutation,updateCategory,更新,draft,Boolean,Category,93562
+Mutation,updateCategory,更新,locale,LocaleInputType,Category,93562
+Mutation,updateCategory,更新,trash,Boolean,Category,93562
+Mutation,deleteCategory,刪除,id,Int!,Category,93563
+Mutation,deleteCategory,刪除,trash,Boolean,Category,93563
+Mutation,duplicateCategory,複製,id,Int!,Category,93564
+Mutation,duplicateCategory,複製,data,mutationCategoryInput!,Category,93564
+Mutation,createUser,建立,data,mutationUserInput!,User,93565
+Mutation,createUser,建立,draft,Boolean,User,93565
+Mutation,createUser,建立,locale,LocaleInputType,User,93565
+Mutation,updateUser,更新,id,Int!,User,93566
+Mutation,updateUser,更新,autosave,Boolean,User,93566
+Mutation,updateUser,更新,data,mutationUserUpdateInput!,User,93566
+Mutation,updateUser,更新,draft,Boolean,User,93566
+Mutation,updateUser,更新,locale,LocaleInputType,User,93566
+Mutation,updateUser,更新,trash,Boolean,User,93566
+Mutation,deleteUser,刪除,id,Int!,User,93567
+Mutation,deleteUser,刪除,trash,Boolean,User,93567
+Mutation,refreshTokenUser,更新登入狀態,,,usersRefreshedUser,93568
+Mutation,logoutUser,登出,allSessions,Boolean,String,93569
+Mutation,unlockUser,解鎖,email,String!,Boolean!,93570
+Mutation,loginUser,登入,email,String!,usersLoginResult,93571
+Mutation,loginUser,登入,password,String,usersLoginResult,93571
+Mutation,forgotPasswordUser,申請重設密碼,email,String!,Boolean!,93572
+Mutation,resetPasswordUser,重設密碼,password,String,usersResetPassword,93573
+Mutation,resetPasswordUser,重設密碼,token,String,usersResetPassword,93573
+Mutation,verifyEmailUser,電郵驗證樣板（未啟用）,token,String,Boolean,93574
+Mutation,createStudioSection,建立,data,mutationStudioSectionInput!,StudioSection,93575
+Mutation,createStudioSection,建立,draft,Boolean,StudioSection,93575
+Mutation,createStudioSection,建立,locale,LocaleInputType,StudioSection,93575
+Mutation,updateStudioSection,更新,id,Int!,StudioSection,93576
+Mutation,updateStudioSection,更新,autosave,Boolean,StudioSection,93576
+Mutation,updateStudioSection,更新,data,mutationStudioSectionUpdateInput!,StudioSection,93576
+Mutation,updateStudioSection,更新,draft,Boolean,StudioSection,93576
+Mutation,updateStudioSection,更新,locale,LocaleInputType,StudioSection,93576
+Mutation,updateStudioSection,更新,trash,Boolean,StudioSection,93576
+Mutation,deleteStudioSection,刪除,id,Int!,StudioSection,93577
+Mutation,deleteStudioSection,刪除,trash,Boolean,StudioSection,93577
+Mutation,duplicateStudioSection,複製,id,Int!,StudioSection,93578
+Mutation,duplicateStudioSection,複製,data,mutationStudioSectionInput!,StudioSection,93578
+Mutation,restoreVersionStudioSection,還原版本,id,Int,StudioSection,93579
+Mutation,restoreVersionStudioSection,還原版本,draft,Boolean,StudioSection,93579
+Mutation,createSharedBlockFolder,建立,data,mutationSharedBlockFolderInput!,SharedBlockFolder,93580
+Mutation,createSharedBlockFolder,建立,draft,Boolean,SharedBlockFolder,93580
+Mutation,createSharedBlockFolder,建立,locale,LocaleInputType,SharedBlockFolder,93580
+Mutation,updateSharedBlockFolder,更新,id,Int!,SharedBlockFolder,93581
+Mutation,updateSharedBlockFolder,更新,autosave,Boolean,SharedBlockFolder,93581
+Mutation,updateSharedBlockFolder,更新,data,mutationSharedBlockFolderUpdateInput!,SharedBlockFolder,93581
+Mutation,updateSharedBlockFolder,更新,draft,Boolean,SharedBlockFolder,93581
+Mutation,updateSharedBlockFolder,更新,locale,LocaleInputType,SharedBlockFolder,93581
+Mutation,updateSharedBlockFolder,更新,trash,Boolean,SharedBlockFolder,93581
+Mutation,deleteSharedBlockFolder,刪除,id,Int!,SharedBlockFolder,93582
+Mutation,deleteSharedBlockFolder,刪除,trash,Boolean,SharedBlockFolder,93582
+Mutation,duplicateSharedBlockFolder,複製,id,Int!,SharedBlockFolder,93583
+Mutation,duplicateSharedBlockFolder,複製,data,mutationSharedBlockFolderInput!,SharedBlockFolder,93583
+Mutation,createContentModelFolder,建立,data,mutationContentModelFolderInput!,ContentModelFolder,93584
+Mutation,createContentModelFolder,建立,draft,Boolean,ContentModelFolder,93584
+Mutation,createContentModelFolder,建立,locale,LocaleInputType,ContentModelFolder,93584
+Mutation,updateContentModelFolder,更新,id,Int!,ContentModelFolder,93585
+Mutation,updateContentModelFolder,更新,autosave,Boolean,ContentModelFolder,93585
+Mutation,updateContentModelFolder,更新,data,mutationContentModelFolderUpdateInput!,ContentModelFolder,93585
+Mutation,updateContentModelFolder,更新,draft,Boolean,ContentModelFolder,93585
+Mutation,updateContentModelFolder,更新,locale,LocaleInputType,ContentModelFolder,93585
+Mutation,updateContentModelFolder,更新,trash,Boolean,ContentModelFolder,93585
+Mutation,deleteContentModelFolder,刪除,id,Int!,ContentModelFolder,93586
+Mutation,deleteContentModelFolder,刪除,trash,Boolean,ContentModelFolder,93586
+Mutation,duplicateContentModelFolder,複製,id,Int!,ContentModelFolder,93587
+Mutation,duplicateContentModelFolder,複製,data,mutationContentModelFolderInput!,ContentModelFolder,93587
+Mutation,createFormFolder,建立,data,mutationFormFolderInput!,FormFolder,93588
+Mutation,createFormFolder,建立,draft,Boolean,FormFolder,93588
+Mutation,createFormFolder,建立,locale,LocaleInputType,FormFolder,93588
+Mutation,updateFormFolder,更新,id,Int!,FormFolder,93589
+Mutation,updateFormFolder,更新,autosave,Boolean,FormFolder,93589
+Mutation,updateFormFolder,更新,data,mutationFormFolderUpdateInput!,FormFolder,93589
+Mutation,updateFormFolder,更新,draft,Boolean,FormFolder,93589
+Mutation,updateFormFolder,更新,locale,LocaleInputType,FormFolder,93589
+Mutation,updateFormFolder,更新,trash,Boolean,FormFolder,93589
+Mutation,deleteFormFolder,刪除,id,Int!,FormFolder,93590
+Mutation,deleteFormFolder,刪除,trash,Boolean,FormFolder,93590
+Mutation,duplicateFormFolder,複製,id,Int!,FormFolder,93591
+Mutation,duplicateFormFolder,複製,data,mutationFormFolderInput!,FormFolder,93591
+Mutation,createAiProvider,建立,data,mutationAiProviderInput!,AiProvider,93592
+Mutation,createAiProvider,建立,draft,Boolean,AiProvider,93592
+Mutation,createAiProvider,建立,locale,LocaleInputType,AiProvider,93592
+Mutation,updateAiProvider,更新,id,Int!,AiProvider,93593
+Mutation,updateAiProvider,更新,autosave,Boolean,AiProvider,93593
+Mutation,updateAiProvider,更新,data,mutationAiProviderUpdateInput!,AiProvider,93593
+Mutation,updateAiProvider,更新,draft,Boolean,AiProvider,93593
+Mutation,updateAiProvider,更新,locale,LocaleInputType,AiProvider,93593
+Mutation,updateAiProvider,更新,trash,Boolean,AiProvider,93593
+Mutation,deleteAiProvider,刪除,id,Int!,AiProvider,93594
+Mutation,deleteAiProvider,刪除,trash,Boolean,AiProvider,93594
+Mutation,duplicateAiProvider,複製,id,Int!,AiProvider,93595
+Mutation,duplicateAiProvider,複製,data,mutationAiProviderInput!,AiProvider,93595
+Mutation,createAiModel,建立,data,mutationAiModelInput!,AiModel,93596
+Mutation,createAiModel,建立,draft,Boolean,AiModel,93596
+Mutation,createAiModel,建立,locale,LocaleInputType,AiModel,93596
+Mutation,updateAiModel,更新,id,Int!,AiModel,93597
+Mutation,updateAiModel,更新,autosave,Boolean,AiModel,93597
+Mutation,updateAiModel,更新,data,mutationAiModelUpdateInput!,AiModel,93597
+Mutation,updateAiModel,更新,draft,Boolean,AiModel,93597
+Mutation,updateAiModel,更新,locale,LocaleInputType,AiModel,93597
+Mutation,updateAiModel,更新,trash,Boolean,AiModel,93597
+Mutation,deleteAiModel,刪除,id,Int!,AiModel,93598
+Mutation,deleteAiModel,刪除,trash,Boolean,AiModel,93598
+Mutation,duplicateAiModel,複製,id,Int!,AiModel,93599
+Mutation,duplicateAiModel,複製,data,mutationAiModelInput!,AiModel,93599
+Mutation,createSite,建立,data,mutationSiteInput!,Site,93600
+Mutation,createSite,建立,draft,Boolean,Site,93600
+Mutation,createSite,建立,locale,LocaleInputType,Site,93600
+Mutation,updateSite,更新,id,Int!,Site,93601
+Mutation,updateSite,更新,autosave,Boolean,Site,93601
+Mutation,updateSite,更新,data,mutationSiteUpdateInput!,Site,93601
+Mutation,updateSite,更新,draft,Boolean,Site,93601
+Mutation,updateSite,更新,locale,LocaleInputType,Site,93601
+Mutation,updateSite,更新,trash,Boolean,Site,93601
+Mutation,deleteSite,刪除,id,Int!,Site,93602
+Mutation,deleteSite,刪除,trash,Boolean,Site,93602
+Mutation,duplicateSite,複製,id,Int!,Site,93603
+Mutation,duplicateSite,複製,data,mutationSiteInput!,Site,93603
+Mutation,createSiteRoot,建立,data,mutationSiteRootInput!,SiteRoot,93604
+Mutation,createSiteRoot,建立,draft,Boolean,SiteRoot,93604
+Mutation,createSiteRoot,建立,locale,LocaleInputType,SiteRoot,93604
+Mutation,updateSiteRoot,更新,id,Int!,SiteRoot,93605
+Mutation,updateSiteRoot,更新,autosave,Boolean,SiteRoot,93605
+Mutation,updateSiteRoot,更新,data,mutationSiteRootUpdateInput!,SiteRoot,93605
+Mutation,updateSiteRoot,更新,draft,Boolean,SiteRoot,93605
+Mutation,updateSiteRoot,更新,locale,LocaleInputType,SiteRoot,93605
+Mutation,updateSiteRoot,更新,trash,Boolean,SiteRoot,93605
+Mutation,deleteSiteRoot,刪除,id,Int!,SiteRoot,93606
+Mutation,deleteSiteRoot,刪除,trash,Boolean,SiteRoot,93606
+Mutation,duplicateSiteRoot,複製,id,Int!,SiteRoot,93607
+Mutation,duplicateSiteRoot,複製,data,mutationSiteRootInput!,SiteRoot,93607
+Mutation,createSiteLayout,建立,data,mutationSiteLayoutInput!,SiteLayout,93608
+Mutation,createSiteLayout,建立,draft,Boolean,SiteLayout,93608
+Mutation,createSiteLayout,建立,locale,LocaleInputType,SiteLayout,93608
+Mutation,updateSiteLayout,更新,id,Int!,SiteLayout,93609
+Mutation,updateSiteLayout,更新,autosave,Boolean,SiteLayout,93609
+Mutation,updateSiteLayout,更新,data,mutationSiteLayoutUpdateInput!,SiteLayout,93609
+Mutation,updateSiteLayout,更新,draft,Boolean,SiteLayout,93609
+Mutation,updateSiteLayout,更新,locale,LocaleInputType,SiteLayout,93609
+Mutation,updateSiteLayout,更新,trash,Boolean,SiteLayout,93609
+Mutation,deleteSiteLayout,刪除,id,Int!,SiteLayout,93610
+Mutation,deleteSiteLayout,刪除,trash,Boolean,SiteLayout,93610
+Mutation,duplicateSiteLayout,複製,id,Int!,SiteLayout,93611
+Mutation,duplicateSiteLayout,複製,data,mutationSiteLayoutInput!,SiteLayout,93611
+Mutation,restoreVersionSiteLayout,還原版本,id,Int,SiteLayout,93612
+Mutation,restoreVersionSiteLayout,還原版本,draft,Boolean,SiteLayout,93612
+Mutation,createPageTemplate,建立,data,mutationPageTemplateInput!,PageTemplate,93613
+Mutation,createPageTemplate,建立,draft,Boolean,PageTemplate,93613
+Mutation,createPageTemplate,建立,locale,LocaleInputType,PageTemplate,93613
+Mutation,updatePageTemplate,更新,id,Int!,PageTemplate,93614
+Mutation,updatePageTemplate,更新,autosave,Boolean,PageTemplate,93614
+Mutation,updatePageTemplate,更新,data,mutationPageTemplateUpdateInput!,PageTemplate,93614
+Mutation,updatePageTemplate,更新,draft,Boolean,PageTemplate,93614
+Mutation,updatePageTemplate,更新,locale,LocaleInputType,PageTemplate,93614
+Mutation,updatePageTemplate,更新,trash,Boolean,PageTemplate,93614
+Mutation,deletePageTemplate,刪除,id,Int!,PageTemplate,93615
+Mutation,deletePageTemplate,刪除,trash,Boolean,PageTemplate,93615
+Mutation,duplicatePageTemplate,複製,id,Int!,PageTemplate,93616
+Mutation,duplicatePageTemplate,複製,data,mutationPageTemplateInput!,PageTemplate,93616
+Mutation,restoreVersionPageTemplate,還原版本,id,Int,PageTemplate,93617
+Mutation,restoreVersionPageTemplate,還原版本,draft,Boolean,PageTemplate,93617
+Mutation,createPageTemplatePolicy,建立,data,mutationPageTemplatePolicyInput!,PageTemplatePolicy,93618
+Mutation,createPageTemplatePolicy,建立,draft,Boolean,PageTemplatePolicy,93618
+Mutation,createPageTemplatePolicy,建立,locale,LocaleInputType,PageTemplatePolicy,93618
+Mutation,updatePageTemplatePolicy,更新,id,Int!,PageTemplatePolicy,93619
+Mutation,updatePageTemplatePolicy,更新,autosave,Boolean,PageTemplatePolicy,93619
+Mutation,updatePageTemplatePolicy,更新,data,mutationPageTemplatePolicyUpdateInput!,PageTemplatePolicy,93619
+Mutation,updatePageTemplatePolicy,更新,draft,Boolean,PageTemplatePolicy,93619
+Mutation,updatePageTemplatePolicy,更新,locale,LocaleInputType,PageTemplatePolicy,93619
+Mutation,updatePageTemplatePolicy,更新,trash,Boolean,PageTemplatePolicy,93619
+Mutation,deletePageTemplatePolicy,刪除,id,Int!,PageTemplatePolicy,93620
+Mutation,deletePageTemplatePolicy,刪除,trash,Boolean,PageTemplatePolicy,93620
+Mutation,duplicatePageTemplatePolicy,複製,id,Int!,PageTemplatePolicy,93621
+Mutation,duplicatePageTemplatePolicy,複製,data,mutationPageTemplatePolicyInput!,PageTemplatePolicy,93621
+Mutation,createAuditLog,建立,data,mutationAuditLogInput!,AuditLog,93622
+Mutation,createAuditLog,建立,draft,Boolean,AuditLog,93622
+Mutation,createAuditLog,建立,locale,LocaleInputType,AuditLog,93622
+Mutation,updateAuditLog,更新,id,Int!,AuditLog,93623
+Mutation,updateAuditLog,更新,autosave,Boolean,AuditLog,93623
+Mutation,updateAuditLog,更新,data,mutationAuditLogUpdateInput!,AuditLog,93623
+Mutation,updateAuditLog,更新,draft,Boolean,AuditLog,93623
+Mutation,updateAuditLog,更新,locale,LocaleInputType,AuditLog,93623
+Mutation,updateAuditLog,更新,trash,Boolean,AuditLog,93623
+Mutation,deleteAuditLog,刪除,id,Int!,AuditLog,93624
+Mutation,deleteAuditLog,刪除,trash,Boolean,AuditLog,93624
+Mutation,duplicateAuditLog,複製,id,Int!,AuditLog,93625
+Mutation,duplicateAuditLog,複製,data,mutationAuditLogInput!,AuditLog,93625
+Mutation,createAiUsage,建立,data,mutationAiUsageInput!,AiUsage,93626
+Mutation,createAiUsage,建立,draft,Boolean,AiUsage,93626
+Mutation,createAiUsage,建立,locale,LocaleInputType,AiUsage,93626
+Mutation,updateAiUsage,更新,id,Int!,AiUsage,93627
+Mutation,updateAiUsage,更新,autosave,Boolean,AiUsage,93627
+Mutation,updateAiUsage,更新,data,mutationAiUsageUpdateInput!,AiUsage,93627
+Mutation,updateAiUsage,更新,draft,Boolean,AiUsage,93627
+Mutation,updateAiUsage,更新,locale,LocaleInputType,AiUsage,93627
+Mutation,updateAiUsage,更新,trash,Boolean,AiUsage,93627
+Mutation,deleteAiUsage,刪除,id,Int!,AiUsage,93628
+Mutation,deleteAiUsage,刪除,trash,Boolean,AiUsage,93628
+Mutation,duplicateAiUsage,複製,id,Int!,AiUsage,93629
+Mutation,duplicateAiUsage,複製,data,mutationAiUsageInput!,AiUsage,93629
+Mutation,createAiEmbedding,建立,data,mutationAiEmbeddingInput!,AiEmbedding,93630
+Mutation,createAiEmbedding,建立,draft,Boolean,AiEmbedding,93630
+Mutation,createAiEmbedding,建立,locale,LocaleInputType,AiEmbedding,93630
+Mutation,updateAiEmbedding,更新,id,Int!,AiEmbedding,93631
+Mutation,updateAiEmbedding,更新,autosave,Boolean,AiEmbedding,93631
+Mutation,updateAiEmbedding,更新,data,mutationAiEmbeddingUpdateInput!,AiEmbedding,93631
+Mutation,updateAiEmbedding,更新,draft,Boolean,AiEmbedding,93631
+Mutation,updateAiEmbedding,更新,locale,LocaleInputType,AiEmbedding,93631
+Mutation,updateAiEmbedding,更新,trash,Boolean,AiEmbedding,93631
+Mutation,deleteAiEmbedding,刪除,id,Int!,AiEmbedding,93632
+Mutation,deleteAiEmbedding,刪除,trash,Boolean,AiEmbedding,93632
+Mutation,duplicateAiEmbedding,複製,id,Int!,AiEmbedding,93633
+Mutation,duplicateAiEmbedding,複製,data,mutationAiEmbeddingInput!,AiEmbedding,93633
+Mutation,createTranslationJob,建立,data,mutationTranslationJobInput!,TranslationJob,93634
+Mutation,createTranslationJob,建立,draft,Boolean,TranslationJob,93634
+Mutation,createTranslationJob,建立,locale,LocaleInputType,TranslationJob,93634
+Mutation,updateTranslationJob,更新,id,Int!,TranslationJob,93635
+Mutation,updateTranslationJob,更新,autosave,Boolean,TranslationJob,93635
+Mutation,updateTranslationJob,更新,data,mutationTranslationJobUpdateInput!,TranslationJob,93635
+Mutation,updateTranslationJob,更新,draft,Boolean,TranslationJob,93635
+Mutation,updateTranslationJob,更新,locale,LocaleInputType,TranslationJob,93635
+Mutation,updateTranslationJob,更新,trash,Boolean,TranslationJob,93635
+Mutation,deleteTranslationJob,刪除,id,Int!,TranslationJob,93636
+Mutation,deleteTranslationJob,刪除,trash,Boolean,TranslationJob,93636
+Mutation,duplicateTranslationJob,複製,id,Int!,TranslationJob,93637
+Mutation,duplicateTranslationJob,複製,data,mutationTranslationJobInput!,TranslationJob,93637
+Mutation,createNotFoundHit,建立,data,mutationNotFoundHitInput!,NotFoundHit,93638
+Mutation,createNotFoundHit,建立,draft,Boolean,NotFoundHit,93638
+Mutation,createNotFoundHit,建立,locale,LocaleInputType,NotFoundHit,93638
+Mutation,updateNotFoundHit,更新,id,Int!,NotFoundHit,93639
+Mutation,updateNotFoundHit,更新,autosave,Boolean,NotFoundHit,93639
+Mutation,updateNotFoundHit,更新,data,mutationNotFoundHitUpdateInput!,NotFoundHit,93639
+Mutation,updateNotFoundHit,更新,draft,Boolean,NotFoundHit,93639
+Mutation,updateNotFoundHit,更新,locale,LocaleInputType,NotFoundHit,93639
+Mutation,updateNotFoundHit,更新,trash,Boolean,NotFoundHit,93639
+Mutation,deleteNotFoundHit,刪除,id,Int!,NotFoundHit,93640
+Mutation,deleteNotFoundHit,刪除,trash,Boolean,NotFoundHit,93640
+Mutation,duplicateNotFoundHit,複製,id,Int!,NotFoundHit,93641
+Mutation,duplicateNotFoundHit,複製,data,mutationNotFoundHitInput!,NotFoundHit,93641
+Mutation,createStorefrontCustomer,建立,data,mutationStorefrontCustomerInput!,StorefrontCustomer,93642
+Mutation,createStorefrontCustomer,建立,draft,Boolean,StorefrontCustomer,93642
+Mutation,createStorefrontCustomer,建立,locale,LocaleInputType,StorefrontCustomer,93642
+Mutation,updateStorefrontCustomer,更新,id,Int!,StorefrontCustomer,93643
+Mutation,updateStorefrontCustomer,更新,autosave,Boolean,StorefrontCustomer,93643
+Mutation,updateStorefrontCustomer,更新,data,mutationStorefrontCustomerUpdateInput!,StorefrontCustomer,93643
+Mutation,updateStorefrontCustomer,更新,draft,Boolean,StorefrontCustomer,93643
+Mutation,updateStorefrontCustomer,更新,locale,LocaleInputType,StorefrontCustomer,93643
+Mutation,updateStorefrontCustomer,更新,trash,Boolean,StorefrontCustomer,93643
+Mutation,deleteStorefrontCustomer,刪除,id,Int!,StorefrontCustomer,93644
+Mutation,deleteStorefrontCustomer,刪除,trash,Boolean,StorefrontCustomer,93644
+Mutation,duplicateStorefrontCustomer,複製,id,Int!,StorefrontCustomer,93645
+Mutation,duplicateStorefrontCustomer,複製,data,mutationStorefrontCustomerInput!,StorefrontCustomer,93645
+Mutation,createContentPackage,建立,data,mutationContentPackageInput!,ContentPackage,93646
+Mutation,createContentPackage,建立,draft,Boolean,ContentPackage,93646
+Mutation,createContentPackage,建立,locale,LocaleInputType,ContentPackage,93646
+Mutation,updateContentPackage,更新,id,Int!,ContentPackage,93647
+Mutation,updateContentPackage,更新,autosave,Boolean,ContentPackage,93647
+Mutation,updateContentPackage,更新,data,mutationContentPackageUpdateInput!,ContentPackage,93647
+Mutation,updateContentPackage,更新,draft,Boolean,ContentPackage,93647
+Mutation,updateContentPackage,更新,locale,LocaleInputType,ContentPackage,93647
+Mutation,updateContentPackage,更新,trash,Boolean,ContentPackage,93647
+Mutation,deleteContentPackage,刪除,id,Int!,ContentPackage,93648
+Mutation,deleteContentPackage,刪除,trash,Boolean,ContentPackage,93648
+Mutation,duplicateContentPackage,複製,id,Int!,ContentPackage,93649
+Mutation,duplicateContentPackage,複製,data,mutationContentPackageInput!,ContentPackage,93649
+Mutation,createCodePackage,直接操作封閉 · 建立,data,mutationCodePackageInput!,CodePackage,93650
+Mutation,createCodePackage,直接操作封閉 · 建立,draft,Boolean,CodePackage,93650
+Mutation,createCodePackage,直接操作封閉 · 建立,locale,LocaleInputType,CodePackage,93650
+Mutation,updateCodePackage,直接操作封閉 · 更新,id,Int!,CodePackage,93651
+Mutation,updateCodePackage,直接操作封閉 · 更新,autosave,Boolean,CodePackage,93651
+Mutation,updateCodePackage,直接操作封閉 · 更新,data,mutationCodePackageUpdateInput!,CodePackage,93651
+Mutation,updateCodePackage,直接操作封閉 · 更新,draft,Boolean,CodePackage,93651
+Mutation,updateCodePackage,直接操作封閉 · 更新,locale,LocaleInputType,CodePackage,93651
+Mutation,updateCodePackage,直接操作封閉 · 更新,trash,Boolean,CodePackage,93651
+Mutation,deleteCodePackage,直接操作封閉 · 刪除,id,Int!,CodePackage,93652
+Mutation,deleteCodePackage,直接操作封閉 · 刪除,trash,Boolean,CodePackage,93652
+Mutation,duplicateCodePackage,直接操作封閉 · 複製,id,Int!,CodePackage,93653
+Mutation,duplicateCodePackage,直接操作封閉 · 複製,data,mutationCodePackageInput!,CodePackage,93653
+Mutation,createPackageVersion,直接操作封閉 · 建立,data,mutationPackageVersionInput!,PackageVersion,93654
+Mutation,createPackageVersion,直接操作封閉 · 建立,draft,Boolean,PackageVersion,93654
+Mutation,createPackageVersion,直接操作封閉 · 建立,locale,LocaleInputType,PackageVersion,93654
+Mutation,updatePackageVersion,直接操作封閉 · 更新,id,Int!,PackageVersion,93655
+Mutation,updatePackageVersion,直接操作封閉 · 更新,autosave,Boolean,PackageVersion,93655
+Mutation,updatePackageVersion,直接操作封閉 · 更新,data,mutationPackageVersionUpdateInput!,PackageVersion,93655
+Mutation,updatePackageVersion,直接操作封閉 · 更新,draft,Boolean,PackageVersion,93655
+Mutation,updatePackageVersion,直接操作封閉 · 更新,locale,LocaleInputType,PackageVersion,93655
+Mutation,updatePackageVersion,直接操作封閉 · 更新,trash,Boolean,PackageVersion,93655
+Mutation,deletePackageVersion,直接操作封閉 · 刪除,id,Int!,PackageVersion,93656
+Mutation,deletePackageVersion,直接操作封閉 · 刪除,trash,Boolean,PackageVersion,93656
+Mutation,duplicatePackageVersion,直接操作封閉 · 複製,id,Int!,PackageVersion,93657
+Mutation,duplicatePackageVersion,直接操作封閉 · 複製,data,mutationPackageVersionInput!,PackageVersion,93657
+Mutation,createPackageRestorePoint,建立,data,mutationPackageRestorePointInput!,PackageRestorePoint,93658
+Mutation,createPackageRestorePoint,建立,draft,Boolean,PackageRestorePoint,93658
+Mutation,createPackageRestorePoint,建立,locale,LocaleInputType,PackageRestorePoint,93658
+Mutation,updatePackageRestorePoint,更新,id,Int!,PackageRestorePoint,93659
+Mutation,updatePackageRestorePoint,更新,autosave,Boolean,PackageRestorePoint,93659
+Mutation,updatePackageRestorePoint,更新,data,mutationPackageRestorePointUpdateInput!,PackageRestorePoint,93659
+Mutation,updatePackageRestorePoint,更新,draft,Boolean,PackageRestorePoint,93659
+Mutation,updatePackageRestorePoint,更新,locale,LocaleInputType,PackageRestorePoint,93659
+Mutation,updatePackageRestorePoint,更新,trash,Boolean,PackageRestorePoint,93659
+Mutation,deletePackageRestorePoint,刪除,id,Int!,PackageRestorePoint,93660
+Mutation,deletePackageRestorePoint,刪除,trash,Boolean,PackageRestorePoint,93660
+Mutation,duplicatePackageRestorePoint,複製,id,Int!,PackageRestorePoint,93661
+Mutation,duplicatePackageRestorePoint,複製,data,mutationPackageRestorePointInput!,PackageRestorePoint,93661
+Mutation,createCommerceCategory,建立,data,mutationCommerceCategoryInput!,CommerceCategory,93662
+Mutation,createCommerceCategory,建立,draft,Boolean,CommerceCategory,93662
+Mutation,createCommerceCategory,建立,locale,LocaleInputType,CommerceCategory,93662
+Mutation,updateCommerceCategory,更新,id,Int!,CommerceCategory,93663
+Mutation,updateCommerceCategory,更新,autosave,Boolean,CommerceCategory,93663
+Mutation,updateCommerceCategory,更新,data,mutationCommerceCategoryUpdateInput!,CommerceCategory,93663
+Mutation,updateCommerceCategory,更新,draft,Boolean,CommerceCategory,93663
+Mutation,updateCommerceCategory,更新,locale,LocaleInputType,CommerceCategory,93663
+Mutation,updateCommerceCategory,更新,trash,Boolean,CommerceCategory,93663
+Mutation,deleteCommerceCategory,刪除,id,Int!,CommerceCategory,93664
+Mutation,deleteCommerceCategory,刪除,trash,Boolean,CommerceCategory,93664
+Mutation,duplicateCommerceCategory,複製,id,Int!,CommerceCategory,93665
+Mutation,duplicateCommerceCategory,複製,data,mutationCommerceCategoryInput!,CommerceCategory,93665
+Mutation,createCommercePromotion,建立,data,mutationCommercePromotionInput!,CommercePromotion,93666
+Mutation,createCommercePromotion,建立,draft,Boolean,CommercePromotion,93666
+Mutation,createCommercePromotion,建立,locale,LocaleInputType,CommercePromotion,93666
+Mutation,updateCommercePromotion,更新,id,Int!,CommercePromotion,93667
+Mutation,updateCommercePromotion,更新,autosave,Boolean,CommercePromotion,93667
+Mutation,updateCommercePromotion,更新,data,mutationCommercePromotionUpdateInput!,CommercePromotion,93667
+Mutation,updateCommercePromotion,更新,draft,Boolean,CommercePromotion,93667
+Mutation,updateCommercePromotion,更新,locale,LocaleInputType,CommercePromotion,93667
+Mutation,updateCommercePromotion,更新,trash,Boolean,CommercePromotion,93667
+Mutation,deleteCommercePromotion,刪除,id,Int!,CommercePromotion,93668
+Mutation,deleteCommercePromotion,刪除,trash,Boolean,CommercePromotion,93668
+Mutation,duplicateCommercePromotion,複製,id,Int!,CommercePromotion,93669
+Mutation,duplicateCommercePromotion,複製,data,mutationCommercePromotionInput!,CommercePromotion,93669
+Mutation,createBundledProduct,建立,data,mutationBundledProductInput!,BundledProduct,93670
+Mutation,createBundledProduct,建立,draft,Boolean,BundledProduct,93670
+Mutation,createBundledProduct,建立,locale,LocaleInputType,BundledProduct,93670
+Mutation,updateBundledProduct,更新,id,Int!,BundledProduct,93671
+Mutation,updateBundledProduct,更新,autosave,Boolean,BundledProduct,93671
+Mutation,updateBundledProduct,更新,data,mutationBundledProductUpdateInput!,BundledProduct,93671
+Mutation,updateBundledProduct,更新,draft,Boolean,BundledProduct,93671
+Mutation,updateBundledProduct,更新,locale,LocaleInputType,BundledProduct,93671
+Mutation,updateBundledProduct,更新,trash,Boolean,BundledProduct,93671
+Mutation,deleteBundledProduct,刪除,id,Int!,BundledProduct,93672
+Mutation,deleteBundledProduct,刪除,trash,Boolean,BundledProduct,93672
+Mutation,duplicateBundledProduct,複製,id,Int!,BundledProduct,93673
+Mutation,duplicateBundledProduct,複製,data,mutationBundledProductInput!,BundledProduct,93673
+Mutation,createInventoryReservation,建立,data,mutationInventoryReservationInput!,InventoryReservation,93674
+Mutation,createInventoryReservation,建立,draft,Boolean,InventoryReservation,93674
+Mutation,createInventoryReservation,建立,locale,LocaleInputType,InventoryReservation,93674
+Mutation,updateInventoryReservation,更新,id,Int!,InventoryReservation,93675
+Mutation,updateInventoryReservation,更新,autosave,Boolean,InventoryReservation,93675
+Mutation,updateInventoryReservation,更新,data,mutationInventoryReservationUpdateInput!,InventoryReservation,93675
+Mutation,updateInventoryReservation,更新,draft,Boolean,InventoryReservation,93675
+Mutation,updateInventoryReservation,更新,locale,LocaleInputType,InventoryReservation,93675
+Mutation,updateInventoryReservation,更新,trash,Boolean,InventoryReservation,93675
+Mutation,deleteInventoryReservation,刪除,id,Int!,InventoryReservation,93676
+Mutation,deleteInventoryReservation,刪除,trash,Boolean,InventoryReservation,93676
+Mutation,duplicateInventoryReservation,複製,id,Int!,InventoryReservation,93677
+Mutation,duplicateInventoryReservation,複製,data,mutationInventoryReservationInput!,InventoryReservation,93677
+Mutation,createCouponCode,建立,data,mutationCouponCodeInput!,CouponCode,93678
+Mutation,createCouponCode,建立,draft,Boolean,CouponCode,93678
+Mutation,createCouponCode,建立,locale,LocaleInputType,CouponCode,93678
+Mutation,updateCouponCode,更新,id,Int!,CouponCode,93679
+Mutation,updateCouponCode,更新,autosave,Boolean,CouponCode,93679
+Mutation,updateCouponCode,更新,data,mutationCouponCodeUpdateInput!,CouponCode,93679
+Mutation,updateCouponCode,更新,draft,Boolean,CouponCode,93679
+Mutation,updateCouponCode,更新,locale,LocaleInputType,CouponCode,93679
+Mutation,updateCouponCode,更新,trash,Boolean,CouponCode,93679
+Mutation,deleteCouponCode,刪除,id,Int!,CouponCode,93680
+Mutation,deleteCouponCode,刪除,trash,Boolean,CouponCode,93680
+Mutation,duplicateCouponCode,複製,id,Int!,CouponCode,93681
+Mutation,duplicateCouponCode,複製,data,mutationCouponCodeInput!,CouponCode,93681
+Mutation,createAddress,建立,data,mutationAddressInput!,Address,93682
+Mutation,createAddress,建立,draft,Boolean,Address,93682
+Mutation,createAddress,建立,locale,LocaleInputType,Address,93682
+Mutation,updateAddress,更新,id,Int!,Address,93683
+Mutation,updateAddress,更新,autosave,Boolean,Address,93683
+Mutation,updateAddress,更新,data,mutationAddressUpdateInput!,Address,93683
+Mutation,updateAddress,更新,draft,Boolean,Address,93683
+Mutation,updateAddress,更新,locale,LocaleInputType,Address,93683
+Mutation,updateAddress,更新,trash,Boolean,Address,93683
+Mutation,deleteAddress,刪除,id,Int!,Address,93684
+Mutation,deleteAddress,刪除,trash,Boolean,Address,93684
+Mutation,duplicateAddress,複製,id,Int!,Address,93685
+Mutation,duplicateAddress,複製,data,mutationAddressInput!,Address,93685
+Mutation,createVariant,建立,data,mutationVariantInput!,Variant,93686
+Mutation,createVariant,建立,draft,Boolean,Variant,93686
+Mutation,createVariant,建立,locale,LocaleInputType,Variant,93686
+Mutation,updateVariant,更新,id,Int!,Variant,93687
+Mutation,updateVariant,更新,autosave,Boolean,Variant,93687
+Mutation,updateVariant,更新,data,mutationVariantUpdateInput!,Variant,93687
+Mutation,updateVariant,更新,draft,Boolean,Variant,93687
+Mutation,updateVariant,更新,locale,LocaleInputType,Variant,93687
+Mutation,updateVariant,更新,trash,Boolean,Variant,93687
+Mutation,deleteVariant,刪除,id,Int!,Variant,93688
+Mutation,deleteVariant,刪除,trash,Boolean,Variant,93688
+Mutation,duplicateVariant,複製,id,Int!,Variant,93689
+Mutation,duplicateVariant,複製,data,mutationVariantInput!,Variant,93689
+Mutation,restoreVersionVariant,還原版本,id,Int,Variant,93690
+Mutation,restoreVersionVariant,還原版本,draft,Boolean,Variant,93690
+Mutation,createVariantType,建立,data,mutationVariantTypeInput!,VariantType,93691
+Mutation,createVariantType,建立,draft,Boolean,VariantType,93691
+Mutation,createVariantType,建立,locale,LocaleInputType,VariantType,93691
+Mutation,updateVariantType,更新,id,Int!,VariantType,93692
+Mutation,updateVariantType,更新,autosave,Boolean,VariantType,93692
+Mutation,updateVariantType,更新,data,mutationVariantTypeUpdateInput!,VariantType,93692
+Mutation,updateVariantType,更新,draft,Boolean,VariantType,93692
+Mutation,updateVariantType,更新,locale,LocaleInputType,VariantType,93692
+Mutation,updateVariantType,更新,trash,Boolean,VariantType,93692
+Mutation,deleteVariantType,刪除,id,Int!,VariantType,93693
+Mutation,deleteVariantType,刪除,trash,Boolean,VariantType,93693
+Mutation,duplicateVariantType,複製,id,Int!,VariantType,93694
+Mutation,duplicateVariantType,複製,data,mutationVariantTypeInput!,VariantType,93694
+Mutation,createVariantOption,建立,data,mutationVariantOptionInput!,VariantOption,93695
+Mutation,createVariantOption,建立,draft,Boolean,VariantOption,93695
+Mutation,createVariantOption,建立,locale,LocaleInputType,VariantOption,93695
+Mutation,updateVariantOption,更新,id,Int!,VariantOption,93696
+Mutation,updateVariantOption,更新,autosave,Boolean,VariantOption,93696
+Mutation,updateVariantOption,更新,data,mutationVariantOptionUpdateInput!,VariantOption,93696
+Mutation,updateVariantOption,更新,draft,Boolean,VariantOption,93696
+Mutation,updateVariantOption,更新,locale,LocaleInputType,VariantOption,93696
+Mutation,updateVariantOption,更新,trash,Boolean,VariantOption,93696
+Mutation,deleteVariantOption,刪除,id,Int!,VariantOption,93697
+Mutation,deleteVariantOption,刪除,trash,Boolean,VariantOption,93697
+Mutation,duplicateVariantOption,複製,id,Int!,VariantOption,93698
+Mutation,duplicateVariantOption,複製,data,mutationVariantOptionInput!,VariantOption,93698
+Mutation,createProduct,建立,data,mutationProductInput!,Product,93699
+Mutation,createProduct,建立,draft,Boolean,Product,93699
+Mutation,createProduct,建立,locale,LocaleInputType,Product,93699
+Mutation,updateProduct,更新,id,Int!,Product,93700
+Mutation,updateProduct,更新,autosave,Boolean,Product,93700
+Mutation,updateProduct,更新,data,mutationProductUpdateInput!,Product,93700
+Mutation,updateProduct,更新,draft,Boolean,Product,93700
+Mutation,updateProduct,更新,locale,LocaleInputType,Product,93700
+Mutation,updateProduct,更新,trash,Boolean,Product,93700
+Mutation,deleteProduct,刪除,id,Int!,Product,93701
+Mutation,deleteProduct,刪除,trash,Boolean,Product,93701
+Mutation,duplicateProduct,複製,id,Int!,Product,93702
+Mutation,duplicateProduct,複製,data,mutationProductInput!,Product,93702
+Mutation,restoreVersionProduct,還原版本,id,Int,Product,93703
+Mutation,restoreVersionProduct,還原版本,draft,Boolean,Product,93703
+Mutation,createCart,建立,data,mutationCartInput!,Cart,93704
+Mutation,createCart,建立,draft,Boolean,Cart,93704
+Mutation,createCart,建立,locale,LocaleInputType,Cart,93704
+Mutation,updateCart,更新,id,Int!,Cart,93705
+Mutation,updateCart,更新,autosave,Boolean,Cart,93705
+Mutation,updateCart,更新,data,mutationCartUpdateInput!,Cart,93705
+Mutation,updateCart,更新,draft,Boolean,Cart,93705
+Mutation,updateCart,更新,locale,LocaleInputType,Cart,93705
+Mutation,updateCart,更新,trash,Boolean,Cart,93705
+Mutation,deleteCart,刪除,id,Int!,Cart,93706
+Mutation,deleteCart,刪除,trash,Boolean,Cart,93706
+Mutation,duplicateCart,複製,id,Int!,Cart,93707
+Mutation,duplicateCart,複製,data,mutationCartInput!,Cart,93707
+Mutation,createOrder,建立,data,mutationOrderInput!,Order,93708
+Mutation,createOrder,建立,draft,Boolean,Order,93708
+Mutation,createOrder,建立,locale,LocaleInputType,Order,93708
+Mutation,updateOrder,更新,id,Int!,Order,93709
+Mutation,updateOrder,更新,autosave,Boolean,Order,93709
+Mutation,updateOrder,更新,data,mutationOrderUpdateInput!,Order,93709
+Mutation,updateOrder,更新,draft,Boolean,Order,93709
+Mutation,updateOrder,更新,locale,LocaleInputType,Order,93709
+Mutation,updateOrder,更新,trash,Boolean,Order,93709
+Mutation,deleteOrder,刪除,id,Int!,Order,93710
+Mutation,deleteOrder,刪除,trash,Boolean,Order,93710
+Mutation,duplicateOrder,複製,id,Int!,Order,93711
+Mutation,duplicateOrder,複製,data,mutationOrderInput!,Order,93711
+Mutation,createTransaction,建立,data,mutationTransactionInput!,Transaction,93712
+Mutation,createTransaction,建立,draft,Boolean,Transaction,93712
+Mutation,createTransaction,建立,locale,LocaleInputType,Transaction,93712
+Mutation,updateTransaction,更新,id,Int!,Transaction,93713
+Mutation,updateTransaction,更新,autosave,Boolean,Transaction,93713
+Mutation,updateTransaction,更新,data,mutationTransactionUpdateInput!,Transaction,93713
+Mutation,updateTransaction,更新,draft,Boolean,Transaction,93713
+Mutation,updateTransaction,更新,locale,LocaleInputType,Transaction,93713
+Mutation,updateTransaction,更新,trash,Boolean,Transaction,93713
+Mutation,deleteTransaction,刪除,id,Int!,Transaction,93714
+Mutation,deleteTransaction,刪除,trash,Boolean,Transaction,93714
+Mutation,duplicateTransaction,複製,id,Int!,Transaction,93715
+Mutation,duplicateTransaction,複製,data,mutationTransactionInput!,Transaction,93715
+Mutation,createRedirect,建立,data,mutationRedirectInput!,Redirect,93716
+Mutation,createRedirect,建立,draft,Boolean,Redirect,93716
+Mutation,createRedirect,建立,locale,LocaleInputType,Redirect,93716
+Mutation,updateRedirect,更新,id,Int!,Redirect,93717
+Mutation,updateRedirect,更新,autosave,Boolean,Redirect,93717
+Mutation,updateRedirect,更新,data,mutationRedirectUpdateInput!,Redirect,93717
+Mutation,updateRedirect,更新,draft,Boolean,Redirect,93717
+Mutation,updateRedirect,更新,locale,LocaleInputType,Redirect,93717
+Mutation,updateRedirect,更新,trash,Boolean,Redirect,93717
+Mutation,deleteRedirect,刪除,id,Int!,Redirect,93718
+Mutation,deleteRedirect,刪除,trash,Boolean,Redirect,93718
+Mutation,duplicateRedirect,複製,id,Int!,Redirect,93719
+Mutation,duplicateRedirect,複製,data,mutationRedirectInput!,Redirect,93719
+Mutation,createForm,建立,data,mutationFormInput!,Form,93720
+Mutation,createForm,建立,draft,Boolean,Form,93720
+Mutation,createForm,建立,locale,LocaleInputType,Form,93720
+Mutation,updateForm,更新,id,Int!,Form,93721
+Mutation,updateForm,更新,autosave,Boolean,Form,93721
+Mutation,updateForm,更新,data,mutationFormUpdateInput!,Form,93721
+Mutation,updateForm,更新,draft,Boolean,Form,93721
+Mutation,updateForm,更新,locale,LocaleInputType,Form,93721
+Mutation,updateForm,更新,trash,Boolean,Form,93721
+Mutation,deleteForm,刪除,id,Int!,Form,93722
+Mutation,deleteForm,刪除,trash,Boolean,Form,93722
+Mutation,duplicateForm,複製,id,Int!,Form,93723
+Mutation,duplicateForm,複製,data,mutationFormInput!,Form,93723
+Mutation,createFormSubmission,建立,data,mutationFormSubmissionInput!,FormSubmission,93724
+Mutation,createFormSubmission,建立,draft,Boolean,FormSubmission,93724
+Mutation,createFormSubmission,建立,locale,LocaleInputType,FormSubmission,93724
+Mutation,updateFormSubmission,更新,id,Int!,FormSubmission,93725
+Mutation,updateFormSubmission,更新,autosave,Boolean,FormSubmission,93725
+Mutation,updateFormSubmission,更新,data,mutationFormSubmissionUpdateInput!,FormSubmission,93725
+Mutation,updateFormSubmission,更新,draft,Boolean,FormSubmission,93725
+Mutation,updateFormSubmission,更新,locale,LocaleInputType,FormSubmission,93725
+Mutation,updateFormSubmission,更新,trash,Boolean,FormSubmission,93725
+Mutation,deleteFormSubmission,刪除,id,Int!,FormSubmission,93726
+Mutation,deleteFormSubmission,刪除,trash,Boolean,FormSubmission,93726
+Mutation,duplicateFormSubmission,複製,id,Int!,FormSubmission,93727
+Mutation,duplicateFormSubmission,複製,data,mutationFormSubmissionInput!,FormSubmission,93727
+Mutation,createSearch,建立,data,mutationSearchInput!,Search,93728
+Mutation,createSearch,建立,draft,Boolean,Search,93728
+Mutation,createSearch,建立,locale,LocaleInputType,Search,93728
+Mutation,updateSearch,更新,id,Int!,Search,93729
+Mutation,updateSearch,更新,autosave,Boolean,Search,93729
+Mutation,updateSearch,更新,data,mutationSearchUpdateInput!,Search,93729
+Mutation,updateSearch,更新,draft,Boolean,Search,93729
+Mutation,updateSearch,更新,locale,LocaleInputType,Search,93729
+Mutation,updateSearch,更新,trash,Boolean,Search,93729
+Mutation,deleteSearch,刪除,id,Int!,Search,93730
+Mutation,deleteSearch,刪除,trash,Boolean,Search,93730
+Mutation,duplicateSearch,複製,id,Int!,Search,93731
+Mutation,duplicateSearch,複製,data,mutationSearchInput!,Search,93731
+Mutation,createPayloadMcpApiKey,框架內部 · 建立,data,mutationPayloadMcpApiKeyInput!,PayloadMcpApiKey,93732
+Mutation,createPayloadMcpApiKey,框架內部 · 建立,draft,Boolean,PayloadMcpApiKey,93732
+Mutation,createPayloadMcpApiKey,框架內部 · 建立,locale,LocaleInputType,PayloadMcpApiKey,93732
+Mutation,updatePayloadMcpApiKey,框架內部 · 更新,id,Int!,PayloadMcpApiKey,93733
+Mutation,updatePayloadMcpApiKey,框架內部 · 更新,autosave,Boolean,PayloadMcpApiKey,93733
+Mutation,updatePayloadMcpApiKey,框架內部 · 更新,data,mutationPayloadMcpApiKeyUpdateInput!,PayloadMcpApiKey,93733
+Mutation,updatePayloadMcpApiKey,框架內部 · 更新,draft,Boolean,PayloadMcpApiKey,93733
+Mutation,updatePayloadMcpApiKey,框架內部 · 更新,locale,LocaleInputType,PayloadMcpApiKey,93733
+Mutation,updatePayloadMcpApiKey,框架內部 · 更新,trash,Boolean,PayloadMcpApiKey,93733
+Mutation,deletePayloadMcpApiKey,框架內部 · 刪除,id,Int!,PayloadMcpApiKey,93734
+Mutation,deletePayloadMcpApiKey,框架內部 · 刪除,trash,Boolean,PayloadMcpApiKey,93734
+Mutation,refreshTokenPayloadMcpApiKey,框架內部 · 更新登入狀態,,,payload_mcp_api_keysRefreshedPayloadMcpApiKey,93735
+Mutation,logoutPayloadMcpApiKey,框架內部 · 登出,allSessions,Boolean,String,93736
+Mutation,createPayloadKv,框架內部 · 建立,data,mutationPayloadKvInput!,PayloadKv,93737
+Mutation,createPayloadKv,框架內部 · 建立,draft,Boolean,PayloadKv,93737
+Mutation,createPayloadKv,框架內部 · 建立,locale,LocaleInputType,PayloadKv,93737
+Mutation,updatePayloadKv,框架內部 · 更新,id,Int!,PayloadKv,93738
+Mutation,updatePayloadKv,框架內部 · 更新,autosave,Boolean,PayloadKv,93738
+Mutation,updatePayloadKv,框架內部 · 更新,data,mutationPayloadKvUpdateInput!,PayloadKv,93738
+Mutation,updatePayloadKv,框架內部 · 更新,draft,Boolean,PayloadKv,93738
+Mutation,updatePayloadKv,框架內部 · 更新,locale,LocaleInputType,PayloadKv,93738
+Mutation,updatePayloadKv,框架內部 · 更新,trash,Boolean,PayloadKv,93738
+Mutation,deletePayloadKv,框架內部 · 刪除,id,Int!,PayloadKv,93739
+Mutation,deletePayloadKv,框架內部 · 刪除,trash,Boolean,PayloadKv,93739
+Mutation,duplicatePayloadKv,框架內部 · 複製,id,Int!,PayloadKv,93740
+Mutation,duplicatePayloadKv,框架內部 · 複製,data,mutationPayloadKvInput!,PayloadKv,93740
+Mutation,createPayloadJob,框架內部 · 建立,data,mutationPayloadJobInput!,PayloadJob,93741
+Mutation,createPayloadJob,框架內部 · 建立,draft,Boolean,PayloadJob,93741
+Mutation,createPayloadJob,框架內部 · 建立,locale,LocaleInputType,PayloadJob,93741
+Mutation,updatePayloadJob,框架內部 · 更新,id,Int!,PayloadJob,93742
+Mutation,updatePayloadJob,框架內部 · 更新,autosave,Boolean,PayloadJob,93742
+Mutation,updatePayloadJob,框架內部 · 更新,data,mutationPayloadJobUpdateInput!,PayloadJob,93742
+Mutation,updatePayloadJob,框架內部 · 更新,draft,Boolean,PayloadJob,93742
+Mutation,updatePayloadJob,框架內部 · 更新,locale,LocaleInputType,PayloadJob,93742
+Mutation,updatePayloadJob,框架內部 · 更新,trash,Boolean,PayloadJob,93742
+Mutation,deletePayloadJob,框架內部 · 刪除,id,Int!,PayloadJob,93743
+Mutation,deletePayloadJob,框架內部 · 刪除,trash,Boolean,PayloadJob,93743
+Mutation,duplicatePayloadJob,框架內部 · 複製,id,Int!,PayloadJob,93744
+Mutation,duplicatePayloadJob,框架內部 · 複製,data,mutationPayloadJobInput!,PayloadJob,93744
+Mutation,createPayloadFolder,框架內部 · 建立,data,mutationPayloadFolderInput!,PayloadFolder,93745
+Mutation,createPayloadFolder,框架內部 · 建立,draft,Boolean,PayloadFolder,93745
+Mutation,createPayloadFolder,框架內部 · 建立,locale,LocaleInputType,PayloadFolder,93745
+Mutation,updatePayloadFolder,框架內部 · 更新,id,Int!,PayloadFolder,93746
+Mutation,updatePayloadFolder,框架內部 · 更新,autosave,Boolean,PayloadFolder,93746
+Mutation,updatePayloadFolder,框架內部 · 更新,data,mutationPayloadFolderUpdateInput!,PayloadFolder,93746
+Mutation,updatePayloadFolder,框架內部 · 更新,draft,Boolean,PayloadFolder,93746
+Mutation,updatePayloadFolder,框架內部 · 更新,locale,LocaleInputType,PayloadFolder,93746
+Mutation,updatePayloadFolder,框架內部 · 更新,trash,Boolean,PayloadFolder,93746
+Mutation,deletePayloadFolder,框架內部 · 刪除,id,Int!,PayloadFolder,93747
+Mutation,deletePayloadFolder,框架內部 · 刪除,trash,Boolean,PayloadFolder,93747
+Mutation,duplicatePayloadFolder,框架內部 · 複製,id,Int!,PayloadFolder,93748
+Mutation,duplicatePayloadFolder,框架內部 · 複製,data,mutationPayloadFolderInput!,PayloadFolder,93748
+Mutation,createPayloadLockedDocument,框架內部 · 建立,data,mutationPayloadLockedDocumentInput!,PayloadLockedDocument,93749
+Mutation,createPayloadLockedDocument,框架內部 · 建立,draft,Boolean,PayloadLockedDocument,93749
+Mutation,createPayloadLockedDocument,框架內部 · 建立,locale,LocaleInputType,PayloadLockedDocument,93749
+Mutation,updatePayloadLockedDocument,框架內部 · 更新,id,Int!,PayloadLockedDocument,93750
+Mutation,updatePayloadLockedDocument,框架內部 · 更新,autosave,Boolean,PayloadLockedDocument,93750
+Mutation,updatePayloadLockedDocument,框架內部 · 更新,data,mutationPayloadLockedDocumentUpdateInput!,PayloadLockedDocument,93750
+Mutation,updatePayloadLockedDocument,框架內部 · 更新,draft,Boolean,PayloadLockedDocument,93750
+Mutation,updatePayloadLockedDocument,框架內部 · 更新,locale,LocaleInputType,PayloadLockedDocument,93750
+Mutation,updatePayloadLockedDocument,框架內部 · 更新,trash,Boolean,PayloadLockedDocument,93750
+Mutation,deletePayloadLockedDocument,框架內部 · 刪除,id,Int!,PayloadLockedDocument,93751
+Mutation,deletePayloadLockedDocument,框架內部 · 刪除,trash,Boolean,PayloadLockedDocument,93751
+Mutation,duplicatePayloadLockedDocument,框架內部 · 複製,id,Int!,PayloadLockedDocument,93752
+Mutation,duplicatePayloadLockedDocument,框架內部 · 複製,data,mutationPayloadLockedDocumentInput!,PayloadLockedDocument,93752
+Mutation,createPayloadPreference,框架內部 · 建立,data,mutationPayloadPreferenceInput!,PayloadPreference,93753
+Mutation,createPayloadPreference,框架內部 · 建立,draft,Boolean,PayloadPreference,93753
+Mutation,createPayloadPreference,框架內部 · 建立,locale,LocaleInputType,PayloadPreference,93753
+Mutation,updatePayloadPreference,框架內部 · 更新,id,Int!,PayloadPreference,93754
+Mutation,updatePayloadPreference,框架內部 · 更新,autosave,Boolean,PayloadPreference,93754
+Mutation,updatePayloadPreference,框架內部 · 更新,data,mutationPayloadPreferenceUpdateInput!,PayloadPreference,93754
+Mutation,updatePayloadPreference,框架內部 · 更新,draft,Boolean,PayloadPreference,93754
+Mutation,updatePayloadPreference,框架內部 · 更新,locale,LocaleInputType,PayloadPreference,93754
+Mutation,updatePayloadPreference,框架內部 · 更新,trash,Boolean,PayloadPreference,93754
+Mutation,deletePayloadPreference,框架內部 · 刪除,id,Int!,PayloadPreference,93755
+Mutation,deletePayloadPreference,框架內部 · 刪除,trash,Boolean,PayloadPreference,93755
+Mutation,duplicatePayloadPreference,框架內部 · 複製,id,Int!,PayloadPreference,93756
+Mutation,duplicatePayloadPreference,框架內部 · 複製,data,mutationPayloadPreferenceInput!,PayloadPreference,93756
+Mutation,updateHeader,更新,data,mutationHeaderInput!,Header,93757
+Mutation,updateHeader,更新,draft,Boolean,Header,93757
+Mutation,updateHeader,更新,locale,LocaleInputType,Header,93757
+Mutation,updateFooter,更新,data,mutationFooterInput!,Footer,93758
+Mutation,updateFooter,更新,draft,Boolean,Footer,93758
+Mutation,updateFooter,更新,locale,LocaleInputType,Footer,93758
+Mutation,updateSiteTheme,更新,data,mutationSiteThemeInput!,SiteTheme,93759
+Mutation,updateSiteTheme,更新,draft,Boolean,SiteTheme,93759
+Mutation,updateSiteTheme,更新,locale,LocaleInputType,SiteTheme,93759
+Mutation,updateWorkflowSetting,更新,data,mutationWorkflowSettingInput!,WorkflowSetting,93760
+Mutation,updateWorkflowSetting,更新,draft,Boolean,WorkflowSetting,93760
+Mutation,updateWorkflowSetting,更新,locale,LocaleInputType,WorkflowSetting,93760
+Mutation,updateContentAccess,更新,data,mutationContentAccessInput!,ContentAccess,93761
+Mutation,updateContentAccess,更新,draft,Boolean,ContentAccess,93761
+Mutation,updateContentAccess,更新,locale,LocaleInputType,ContentAccess,93761
+Mutation,updateAiSetting,更新,data,mutationAiSettingInput!,AiSetting,93762
+Mutation,updateAiSetting,更新,draft,Boolean,AiSetting,93762
+Mutation,updateAiSetting,更新,locale,LocaleInputType,AiSetting,93762
+Mutation,updateSiteTree,更新,data,mutationSiteTreeInput!,SiteTree,93763
+Mutation,updateSiteTree,更新,draft,Boolean,SiteTree,93763
+Mutation,updateSiteTree,更新,locale,LocaleInputType,SiteTree,93763
+Mutation,updateSiteHealth,更新,data,mutationSiteHealthInput!,SiteHealth,93764
+Mutation,updateSiteHealth,更新,draft,Boolean,SiteHealth,93764
+Mutation,updateSiteHealth,更新,locale,LocaleInputType,SiteHealth,93764
+Mutation,updatePayloadJobsStat,框架內部 · 更新,data,mutationPayloadJobsStatInput!,PayloadJobsStat,93765
+Mutation,updatePayloadJobsStat,框架內部 · 更新,draft,Boolean,PayloadJobsStat,93765
+Mutation,updatePayloadJobsStat,框架內部 · 更新,locale,LocaleInputType,PayloadJobsStat,93765

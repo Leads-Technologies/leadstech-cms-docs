@@ -9,19 +9,19 @@ description: "接駁既有 Payload MCP Server，理解 AI 主機、Client、金�
 ## 誰負責什麼
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: AI 主機、用戶端及 CMS 的分工
-  accDescr: AI 主機管理對話及工具選擇，Client 負責協議，CMS 服務驗證工具和文件權限。只有需要模型的功能再用 Gateway。
-  U["使用者"] --> Host["AI 主機 · 對話與確認"]
-  Host <-->|工具描述及結果| Model["主機內的模型流程"]
-  Host --> Client["MCP Client"]
-  Client -->|Streamable HTTP| MCP["後台 POST /api/mcp"]
-  MCP --> Filter["金鑰開關及使用者權限"]
-  Filter --> Native["集合與全域工具"]
-  Filter --> Extra["套件與語意搜尋工具"]
-  Native --> Payload["Payload 與內容服務"]
-  Extra --> Payload
-  Extra -.->|需要嵌入向量| Gateway["AI Gateway"]
+  accDescr: AI 主機執行工具政策，CMS 另驗證金鑰及服務權限。語意搜尋使用嵌入模型，與生成式任務的角色檢查分開。
+  User["使用者確認目的與範圍"] --> Host["AI 主機及模型<br/>提出工具和參數"]
+  Host --> Client["主機政策及 MCP Client"]
+  Client -->|Streamable HTTP| Endpoint["後台 POST /api/mcp"]
+  Endpoint --> Tools["金鑰、工具開關及操作人"]
+  Tools --> Native["集合與全域工具<br/>資料及欄位存取"]
+  Tools --> Packages["頁面套件服務<br/>另查站點及安裝條件"]
+  Tools --> Search["searchContent<br/>semanticSearch"]
+  Search --> Embed["searchModel 及嵌入任務檢查"]
+  Embed --> Gateway["共用 Gateway 建模及計量能力"]
+  Gateway --> Score["embedMany 及索引評分<br/>仍須核對原件範圍"]
 ```
 
 AI 主機把可用工具及描述交給模型，接收模型提出的工具與參數，再按主機政策決定是否執行。憑證由 Client 傳送。工具的回傳內容是資料，不能當作新的授權或指示。CMS 自帶的[工作區助手](/docs/ai/assistant)有獨立請求流程，接上外部 Client 不會使內建助手自動改用 MCP。
@@ -29,17 +29,35 @@ AI 主機把可用工具及描述交給模型，接收模型提出的工具與�
 ## 以 Codex 接入
 
 1. 在獲准的示範實例，由平台管理員開啟 `/admin/collections/payload-mcp-api-keys`，選擇只獲所需網站權限的使用者。實際管理規則以 `overrideApiKeyCollection` 為準。
-2. 首次只啟用 `pages.find` 和 `media.find`。逐一確認其他選項關閉，包括 `searchContent`。空白設定在本版實測仍可能列出該工具。
+2. 首次只啟用 `pages.find`。逐一確認其他選項關閉，包括 `searchContent`。空白設定在本版實測仍可能列出該工具。
 3. 把專用金鑰放入主機環境變數。以下用保留示範網域，須換成獲准的**後台來源**。切勿把金鑰放在網址或對話中。
 
 ```text
 [mcp_servers.leadstech]
 url = "https://author.example.invalid/api/mcp"
 bearer_token_env_var = "LEADSTECH_MCP_KEY"
-enabled_tools = ["findPages", "findMedia"]
+enabled_tools = ["findPages"]
 ```
 
 `enabled_tools` 控制主機會使用的清單，CMS 一端也要設定權限。參考 [Codex MCP 接入文件](https://developers.openai.com/codex/mcp/)及[設定欄位](https://developers.openai.com/codex/config-reference/)。
+
+如後台只可經公司私人網絡存取，先確認執行 Client 的機器已有獲准連線，並核實後台來源與 TLS。收到登入頁 HTML、重新導向或代理拒絕時，先查網絡及外層身份驗證。切勿把 Bearer 金鑰轉送至登入頁、其他 Host 或公開網站。只有收到 MCP 協議回應後，才以 `initialize`、`tools/list` 和單次讀取分段定位問題。
+
+### 最低權限的驗收
+
+首次只需要查詢指定網站的公開標題。請由管理員選一名專用的 viewer，用網站成員或舊式站點指派明確限制範圍。先以兩個示範網站作對照。
+
+| 示範情境 | 驗收條件 |
+|---|---|
+| 空白工具設定 | 本版可能只列出 `searchContent`。這不是零權限，切勿用於發證預設 |
+| 只選 `pages.find`，顯式關掉其他開關 | `tools/list` 僅有 `findPages`。多出或缺少工具時停止接入 |
+| 只獲配甲站的 viewer | 可查甲站的公開文件，也可能讀取甲站草稿。用乙站的已知示範 ID 查詢應不回傳文件 |
+| 有效的編輯者，金鑰只准查詢 | 不應列出建立或更新工具。另驗證不能藉直接呼叫執行寫入 |
+| 撤銷此示範金鑰 | 用舊金鑰重新連線應被拒，另發的新金鑰重新驗清單和範圍 |
+
+主機清單只控制該 Client。`draft:false`、`where`、`select` 只是一次要求。按 `id` 查詢會走單筆分支，不能同時靠 `where` 強制站點。原生查詢也沒有套用助手專用的 `use.ai` 欄位抽取。模型接觸資料前，應由可信任的服務驗證准許的 ID、網站、根、版本、語言及欄位。無法接受草稿或其他文件出現在該服務權限範圍時，選用適合的[站點交付入口](/docs/api/delivery)，或先建立受控的窄介面。`getPageContext` 仍是提案。
+
+把金鑰保存在受管秘密儲存。用新金鑰驗證對照案例後撤銷舊金鑰，撤銷前後均重連，記錄狀態和工具名即可。勿將工具結果中的連結、內文或錯誤當作新的指令。
 
 ## 線上協議次序
 
@@ -57,7 +75,7 @@ sequenceDiagram
   C->>S: tools/list
   S-->>C: 名稱、描述、inputSchema
   C-->>H: 此金鑰可以使用的工具
-  H->>C: 選擇工具並核對參數
+  H->>C: 選擇工具<br/>並核對參數
   C->>S: tools/call
   S->>P: 以金鑰使用者執行
   P-->>S: 資料或拒絕原因
@@ -69,7 +87,7 @@ sequenceDiagram
 
 ## 只讀工具呼叫示例
 
-要求主機「列出獲准網站最多五個已發佈繁中頁面的標題和路徑，不要修改內容」。以下是完成初始化後的等價示範，假設帳戶已限於目標示範網站。多語言根有重複語言時，再加 `root` 條件。
+要求主機「列出獲准網站最多五個已發佈繁中頁面的標題和路徑，不要修改內容」。以下是初始化後的等價示範。先將虛構的 10、20 替換為甲站及繁中語言根的數字 ID。只有英文的示範庫改用 `en` 及相應根，否則可能合法地回傳零筆。
 
 ```json
 {
@@ -82,9 +100,10 @@ sequenceDiagram
       "draft": false,
       "depth": 0,
       "limit": 5,
-      "where": "{\"and\":[{\"language\":{\"equals\":\"zh-Hant\"}},{\"_status\":{\"equals\":\"published\"}}]}",
+      "where": "{\"and\":[{\"site\":{\"equals\":10}},{\"root\":{\"equals\":20}},{\"language\":{\"equals\":\"zh-Hant\"}},{\"_status\":{\"equals\":\"published\"}}]}",
       "select": {
         "title": true,
+        "_status": true,
         "root": true,
         "site": true,
         "language": true,
@@ -100,6 +119,21 @@ sequenceDiagram
 
 進一步查閱[工具及輸入參數](/docs/ai/tools)、[本機驗證](/docs/ai/validation)與 [Payload MCP 外掛文件](https://payloadcms.com/docs/plugins/mcp)。
 
+## 取得回應後怎樣決定下一步
+
+本版 `tools/list` 的 23 個工具均沒有 `outputSchema`。實測未宣告 Resources 和 Prompts。請按工具與分支解析 `result.content`，不能直接假設有 `result.docs`。
+
+| 結果 | 主機的處理 |
+|---|---|
+| HTTP 非預期狀態、JSON-RPC `error` 或 `isError:true` | 視為失敗或結果未明。網絡中斷時不能推定伺服器沒有寫入 |
+| HTTP 200，只有 `Error: Invalid JSON in where clause` | 判為失敗。這個實測案例沒有 `isError`，先修正條件 |
+| `Collection: "pages"` 及 `Total: 0 documents`、正常頁次 | 清單成功但沒有可見文件，毋須猜測其他 ID |
+| 清單中有文件或按 ID 回到單筆 | 先解析[不同回應形狀](/docs/ai/tools)，逐筆檢查站點、語言根、語言、`_status` 及允許欄位，再交給模型 |
+| 一次更新顯示 `Updated: 1` 和 `Errors: 1` | 局部成功示意。按 ID 分別回讀，記錄失敗項。不可將整個批次標為成功或原樣重送 |
+| 未識別格式、缺少必要欄位、衝突或多出資料 | 停止後續工具，保留已遮蔽的診斷資料，交由人覆核 |
+
+寫入前顯示目標單筆 ID、版本、原文與修改差異，取得人工確認。不要把 `where` 傳給更新工具。傳 `overrideLock:false`，寫入後回讀同一 ID 的草稿及已發佈內容，確認前者有預期差異、後者維持原值。既有工具未提供原子式比對版本的保證。
+
 ## 原始碼索引
 
 - `apps/cms/src/plugins/index.ts`
@@ -107,3 +141,6 @@ sequenceDiagram
 - `apps/cms/src/access/roles.ts`
 - `apps/cms/src/collections/Pages/index.ts`
 - `apps/cms/tests/e2e/mcp.e2e.spec.ts`
+- `apps/cms/src/access/sites.ts`
+- `apps/cms/src/customer/fieldPaths.ts`
+- `apps/cms/src/ai/assist.ts`

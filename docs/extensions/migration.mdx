@@ -11,18 +11,19 @@ description: "由來源網址到目標語言的草稿，說明預覽名單、圖
 ```mermaid
 flowchart TD
   accTitle: 網站遷移分成預覽和安裝
-  accDescr: 選取語言根後，服務可以解析公開頁面或接收瀏覽器擷取資料。使用者確認預覽後再核對身分、路徑及草稿版本，逐頁寫入並回報結果。
-  Root["選擇可編輯的語言根"] --> Source{"來源形式"}
-  Source -->|網址| Public["檢查網址<br/>讀取 HTML 和圖片"]
-  Source -->|擷取資料| Capture["核對區段、圖片<br/>索引與導覽"]
-  Public --> Plan["預覽路徑、圖及衝突"]
-  Capture --> Plan
-  Plan --> Choice["確認本次計劃<br/>有效期 15 分鐘"]
-  Choice --> Check{"再次核對<br/>仍符合？"}
-  Check -->|否| Again["重新預覽並比較"]
-  Check -->|是| Write["儲存素材及草稿"]
-  Write --> Result["逐頁覆核結果及缺圖"]
-  Result --> Approve["人工校對、審批及發佈"]
+  accDescr: 網址或擷取資料先預覽。安裝重新驗證確認值及目的地，頁首頁尾可先寫入，每頁再分開記錄結果。
+  Source["可編輯的語言根<br/>網址或擷取資料"] --> Preview["預覽路徑、衝突和圖片<br/>有頁首頁尾時另需管理權"]
+  Preview --> Confirm["確認 15 分鐘內的計劃<br/>選定頁面或 chromeOnly"]
+  Confirm --> Same{"使用者、選項與目的路徑仍相符？"}
+  Same -->|否| Stop["整批拒絕，重新預覽"]
+  Same -->|是| Chrome{"符合更新頁首頁尾條件？"}
+  Chrome -->|是| Write["先處理共用版面及素材"]
+  Chrome -->|否| Loop["逐頁處理選項"]
+  Write -->|有選頁| Loop
+  Write -->|只有共用版面| Summary["核對 chromeUpdated 及結果"]
+  Loop --> Return["每頁記錄建立、更新<br/>缺圖、地址或版本問題"]
+  Return --> Summary
+  Summary --> Verify["對帳已完成項，再預覽未完成部分"]
 ```
 
 ## 三個請求
@@ -33,7 +34,7 @@ flowchart TD
 | `POST /api/website-migration/preview` | `url`、數字 `root`、可選 `snapshot` | `pages` 含來源、目的地、衝突、可否替換草稿、圖片和分段。另有 `omitted`、`chrome` 及 `token`。 |
 | `POST /api/website-migration/install` | 原封不動的 `token`、從 0 開始的 `selected` 陣列，以及選用的 `chromeOnly` 或 `replaceExisting` | 逐一看 `results` 的 `id`、`updated`、`issue`、`missingImages`，以及整體 `chromeUpdated`。 |
 
-例子：預覽列表的第一及第三項可建立，需要交 `selected: [0, 2]`。這兩個數字是這次預覽的序號，重新預覽後要再對照一次。確認資料與登入者及目標根綁定，請勿把完整 token 貼到工作單。
+若預覽列表的第一及第三項可建立，請傳 `selected: [0, 2]`。這兩個數字是這次預覽的序號，重新預覽後要再對照一次。確認資料與登入者及目標根綁定，請勿把完整 token 貼到工作單。
 
 ## 解析限制與映射
 
@@ -49,7 +50,7 @@ flowchart TD
 含頁首、頁尾的計劃另需網站管理權。單獨匯入時指定 `chromeOnly: true` 和空陣列 `selected: []`，不可同時要求替換草稿。確認導覽、聯絡連結、標誌、色彩及版面繼承設定的變化。
 
 :::caution 部分成功的處理
-每頁和共用版面有各自的結果。出現衝突、必要圖片失敗或草稿已改時，先記錄成功建立的 ID，再重新預覽未完成部分。完整重跑可能產生地址衝突。所有產出仍需在正確語言及裝置下預覽。
+目的路徑已改會在頁面迴圈前整批拒絕。包含共用版面的計劃若只更新版面，或沒有要求替換且存在新目的地，會先處理版面。之後即使有頁面失敗，共用版面和部分媒體也可能已經存入。出現衝突、必要圖片失敗或草稿已改時，先記錄成功建立的 ID，再重新預覽未完成部分。完整重跑可能產生地址衝突。所有產出仍需在正確語言及裝置下預覽。
 :::
 
 ## 原始碼索引

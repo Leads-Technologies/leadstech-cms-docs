@@ -9,23 +9,23 @@ Central 是可獨立運行的平台服務，維護實例識別、授權及用量
 ## 啟動與發佈的兩條路徑
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: Central 服務與 CMS 的交互
-  accDescr: CMS 啟動時可在本機驗證授權，也可查詢 Central。頁面首次進入發佈狀態後非同步上報用量。Central 另有自己的資料庫。
-  Start["Node 啟動 · register"] --> License["本機驗證授權"]
-  Start --> Config{"已配置服務與憑證？"}
-  Config -->|否| Local["略過遠端查詢"]
-  Config -->|是| Client["Central Client"]
-  Publish["頁面由未發佈變為已發佈"] --> Event["非同步 page.published"]
-  Event -.->|有配置| Client
-  Client --> Lookup["whoami / usage"]
-  Lookup --> Service["Central HTTP 服務"]
-  Admin["平台管理操作"] --> Service
-  Service --> DB[("Central PostgreSQL")]
-  Client -.->|連線失敗| Warn["記錄降級訊息"]
+  accDescr: 本機授權檢查及非阻塞探測均有設定前提。每次由非公開轉入公開狀態，若未停用，嘗試上報一次。
+  Start["Node 啟動 register"] -->|有 LEADSTECH_LICENSE| Local["本機授權與實例比對"]
+  Start -->|有服務 URL 及金鑰| Lookup["不阻塞啟動的 whoami"]
+  Change["轉入 published<br/>未停用上報"] -->|有服務設定| Usage["非同步 page.published 用量"]
+  Lookup --> Client["實例端 Central Client"]
+  Usage --> Client
+  Client --> API["Central HTTP 服務"]
+  Admin["平台管理身分"] -->|獨立管理入口| API
+  API --> DB[("Central PostgreSQL")]
+  Client -.->|連線失敗| Warn["記錄警告，核對缺漏事件"]
 ```
 
 `CENTRAL_URL` 和 `CENTRAL_API_KEY` 齊備才建立客戶端，預設逾時 1,500 毫秒。`LEADSTECH_LICENSE` 用於本機驗證。`LEADSTECH_CUSTOMER` 用於識別實例。這些設定只屬於伺服器，不能嵌入瀏覽器、靜態輸出、查詢字串或診斷截圖。
+
+> **設定差異 K02**　本版 `.env.example` 的名稱為 `LEADSTECH_LICENSE_KEY`。應用啟動及 `licenseStatus` 讀取 `LEADSTECH_LICENSE`，未見自動映射。只使用前者可能跳過啟動檢查。核對部署層注入的名稱，勿在日誌輸出值。詳見 [Core 已知問題](/docs/operations/known-issues)。
 
 ## Central 的 HTTP 介面
 
@@ -64,3 +64,4 @@ flowchart TB
 - `apps/cms/src/instrumentation.ts`
 - `apps/cms/src/central/index.ts`
 - `apps/cms/src/collections/Pages/hooks/reportPublish.ts`
+- `.env.example`

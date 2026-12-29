@@ -1,0 +1,180 @@
+---
+title: "HTTP 註冊補表與可用條件"
+sidebar_label: "HTTP 註冊補表"
+description: "逐項列出 REST 產物和具名路由未收錄的 130 組方法與路徑，區分自訂操作、版本樣板及框架內部入口。"
+---
+
+**版本 `2f7c632a`。** [互動索引](/docs/api/explorer)列出 992 組，本頁列出其餘 **130 組**。兩者合計 1,122 組方法與路徑。可在本頁搜尋完整路徑或資源名稱。若只為一般業務整合，先看下列三個自訂操作。
+
+對照方式是從固定依賴建立 Payload 預設配置，分別讀取應用、集合和全域設定的 endpoints，合併 Next.js 具名 HTTP 處理器，再按方法及正規化路徑去重。由此集合扣除互動索引即得下表。`:id` 是路徑參數，`:id?` 是框架樣板內的選填 ID。**註冊路徑並不保證功能已開啟、帳戶獲授權或對外可用。**
+
+[合併 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/http-2f7c632a.csv) 含互動索引和本頁所有方法，按路徑排列。如只想核對遺漏項，將 `indexSection` 篩選為「註冊補表」。
+
+## Core 自訂操作
+
+讀取權限會傳回身分相關資料，更新權限會取代直接清單，測試信會真正外寄。請先讀[身分、輸入、回應和錯誤條件](/docs/api/custom)。
+
+本組共 3 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/globals/workflow-settings/test-email` | `POST` | 管理員專用，會寄信 |
+| `/api/payload-folders/:id/permissions` | `GET`、`PATCH` | 讀取與更新的權限不同 |
+
+## 全域設定的存取與版本樣板
+
+共有 9 組存取檢查和 27 組版本樣板。本版九個全域設定均沒有啟用 Payload 歷史版本。
+
+本組共 36 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/globals/ai-settings/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/ai-settings/versions` | `GET` | 版本未啟用 |
+| `/api/globals/ai-settings/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/content-access/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/content-access/versions` | `GET` | 版本未啟用 |
+| `/api/globals/content-access/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/footer/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/footer/versions` | `GET` | 版本未啟用 |
+| `/api/globals/footer/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/header/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/header/versions` | `GET` | 版本未啟用 |
+| `/api/globals/header/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/payload-jobs-stats/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/payload-jobs-stats/versions` | `GET` | 版本未啟用 |
+| `/api/globals/payload-jobs-stats/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/site-health/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/site-health/versions` | `GET` | 版本未啟用 |
+| `/api/globals/site-health/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/site-theme/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/site-theme/versions` | `GET` | 版本未啟用 |
+| `/api/globals/site-theme/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/site-tree/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/site-tree/versions` | `GET` | 版本未啟用 |
+| `/api/globals/site-tree/versions/:id` | `GET`、`POST` | 版本未啟用 |
+| `/api/globals/workflow-settings/access` | `POST` | 依請求身分檢查 |
+| `/api/globals/workflow-settings/versions` | `GET` | 版本未啟用 |
+| `/api/globals/workflow-settings/versions/:id` | `GET`、`POST` | 版本未啟用 |
+
+## 內部資料夾
+
+管理檔案樹的通用操作。直接權限由本頁首三項中的兩個自訂處理器負責。
+
+本組共 13 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/payload-folders` | `GET`、`POST`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-folders/:id` | `GET`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-folders/:id/duplicate` | `POST` | 框架內部 |
+| `/api/payload-folders/access/:id?` | `POST` | 依請求身分檢查 |
+| `/api/payload-folders/count` | `GET` | 框架內部 |
+| `/api/payload-folders/versions` | `GET` | 版本未啟用 |
+| `/api/payload-folders/versions/:id` | `GET`、`POST` | 版本未啟用 |
+
+## 背景作業
+
+作業查詢和排程有不同執行範圍。處理排程可能觸發工作，不能把所有 GET 當作唯讀探測。
+
+本組共 14 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/payload-jobs` | `GET`、`POST`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-jobs/:id` | `GET`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-jobs/:id/duplicate` | `POST` | 框架內部 |
+| `/api/payload-jobs/access/:id?` | `POST` | 依請求身分檢查 |
+| `/api/payload-jobs/count` | `GET` | 框架內部 |
+| `/api/payload-jobs/handle-schedules` | `GET` | 可能處理排程 |
+| `/api/payload-jobs/versions` | `GET` | 版本未啟用 |
+| `/api/payload-jobs/versions/:id` | `GET`、`POST` | 版本未啟用 |
+
+## 鍵值儲存
+
+框架內部狀態，應由對應服務維護。
+
+本組共 13 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/payload-kv` | `GET`、`POST`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-kv/:id` | `GET`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-kv/:id/duplicate` | `POST` | 框架內部 |
+| `/api/payload-kv/access/:id?` | `POST` | 依請求身分檢查 |
+| `/api/payload-kv/count` | `GET` | 框架內部 |
+| `/api/payload-kv/versions` | `GET` | 版本未啟用 |
+| `/api/payload-kv/versions/:id` | `GET`、`POST` | 版本未啟用 |
+
+## 文件鎖
+
+鎖會影響其他編輯者。遇到衝突時請依文件鎖流程處理。
+
+本組共 13 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/payload-locked-documents` | `GET`、`POST`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-locked-documents/:id` | `GET`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-locked-documents/:id/duplicate` | `POST` | 框架內部 |
+| `/api/payload-locked-documents/access/:id?` | `POST` | 依請求身分檢查 |
+| `/api/payload-locked-documents/count` | `GET` | 框架內部 |
+| `/api/payload-locked-documents/versions` | `GET` | 版本未啟用 |
+| `/api/payload-locked-documents/versions/:id` | `GET`、`POST` | 版本未啟用 |
+
+## MCP 金鑰集合
+
+框架可能註冊通用認證樣板。管理金鑰限平台管理員。主機使用已授權的 Bearer 金鑰向 `POST /api/mcp` 送出請求。
+
+本組共 22 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/payload-mcp-api-keys` | `GET`、`POST`、`PATCH`、`DELETE` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/:id` | `GET`、`PATCH`、`DELETE` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/access/:id?` | `POST` | 依請求身分檢查 |
+| `/api/payload-mcp-api-keys/count` | `GET` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/first-register` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/forgot-password` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/init` | `GET` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/login` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/logout` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/me` | `GET` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/refresh-token` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/reset-password` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/unlock` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/verify/:id` | `POST` | 內部金鑰集合或認證樣板 |
+| `/api/payload-mcp-api-keys/versions` | `GET` | 版本未啟用 |
+| `/api/payload-mcp-api-keys/versions/:id` | `GET`、`POST` | 版本未啟用 |
+
+## 使用者偏好
+
+由登入身分讀取或儲存偏好。依鍵名與依 ID 的樣板分開列出。
+
+本組共 16 個方法與路徑組合。
+
+| 路徑 | 方法 | 判讀 |
+|---|---|---|
+| `/api/payload-preferences` | `GET`、`POST`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-preferences/:id` | `GET`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-preferences/:id/duplicate` | `POST` | 框架內部 |
+| `/api/payload-preferences/:key` | `GET`、`POST`、`DELETE` | 框架內部 |
+| `/api/payload-preferences/access/:id?` | `POST` | 依請求身分檢查 |
+| `/api/payload-preferences/count` | `GET` | 框架內部 |
+| `/api/payload-preferences/versions` | `GET` | 版本未啟用 |
+| `/api/payload-preferences/versions/:id` | `GET`、`POST` | 版本未啟用 |
+
+## 核對基線
+
+預設 Payload 配置共 1,105 組，Next.js 具名處理器有 19 組，兩者重疊 2 組。只依 `REST.md` 會取得 976 組，它和具名處理器重疊 3 組。兩種口徑的差額是 130。`9018e8ae` 的三個新回收操作不計入本表，見[版本差異](/docs/operations/reference)。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/app/(payload)/api/[...slug]/route.ts`
+- `apps/cms/scripts/generate-api-docs.ts`
+- `apps/cms/src/dam/folderAcl.ts`
+- `apps/cms/src/workflow/settings.ts`
+- `apps/cms/src/ai/mcp.ts`
+- `docs/api/REST.md`

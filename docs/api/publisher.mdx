@@ -9,19 +9,23 @@ description: "區別 Next.js 原生網站與獨立快照 worker，理解路由�
 ## 快照架構
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: 靜態發佈與最後可用版本
-  accDescr: Worker 合併固定及動態發現的公開路由，排除互動頁面，收集 HTML、樣式和資產後才替換 manifest。讀取服務依清單供應檔案。
-  Publish["發佈或撤下"] --> Signal["原子寫入訊號檔"]
-  Signal --> Worker["快照 worker"]
-  Timer["定期核對"] --> Worker
-  Worker --> Route["固定路由 + 已發佈頁面"]
-  Route --> Skip["剔除動態路徑及子路徑"]
-  Skip --> Html["收集 HTML、CSS、媒體"]
-  Html --> Objects[("按內容識別的物件")]
-  Objects --> Manifest["切換 manifest.json"]
-  Manifest --> Static["唯讀交付服務"]
-  Manifest -.-> Edge["可選邊緣快取清除"]
+  accDescr: 切換前失敗保留舊清單。404 及 410 會略過單頁，成功切換後不再包含該頁。切換後清除快取失敗要另行處理。
+  Signal["信號改變或定期核對"] --> Routes["固定與已發佈路徑<br/>剔除已配置的動態路徑"]
+  Routes --> Fetch{"逐頁抓取"}
+  Fetch -->|404 或 410| Skip["略過該頁，繼續建置"]
+  Fetch -->|其他抓取失敗| Stop["切換前停止<br/>已有清單維持不變"]
+  Fetch -->|成功| Check{"有互動表單？"}
+  Check -->|有| Stop
+  Check -->|無| Objects["收集 HTML、CSS<br/>及媒體"]
+  Objects -->|失敗| Stop
+  Objects -->|成功| Ready["全部路徑處理完畢"]
+  Skip --> Ready
+  Ready --> Switch["切換 manifest.json"]
+  Switch --> Serve["來源服務讀取新版本"]
+  Switch -.-> Edge{"有設定清除邊緣快取？"}
+  Edge -->|有| Purge["執行清除，失敗時記錄及重試<br/>來源已切換"]
 ```
 
 `notifyPublishDelivery` 在設有 `PUBLISH_SIGNAL_FILE` 時才寫入訊號。worker 約每 5 秒檢查一次，訊號變動或距上次快照已達 300 秒便重新整理。這個時間不包括實際抓取和儲存耗時。
@@ -41,12 +45,22 @@ flowchart TB
 
 交付 server 只接受 GET 及 HEAD，支援指定資產的位元組範圍。一般頁面共享快取時間為 60 秒，資產為 300 秒。帶追蹤的回應另走 `private, no-store`。找不到清單項目會回 404，無法提供發佈內容時可回 503。
 
+### 失敗發生在哪一邊
+
+只排除已配置的動態路徑及其子路徑。頁面抓取回 404 或 410 時會略過，若其餘步驟成功，新清單將移除該路徑。遇到互動表單或其他會中止建置的錯誤，切換前仍讀原清單。清除 CDN 失敗可以發生在切換之後，先核對來源版本、邊緣版本和下一次 worker 處理，勿直接把整套內容回退。
+
 ## 上線前需另驗證
 
 - `snapshot.mjs` 遇到互動表單會拒絕。表單、登入、購物車與付款頁應交由動態路徑處理。
 - 原生網站可運行的互動元件未必能由快照保留。逐項驗證圖片、樣式、輪播、網站模組及語言鏈接。
 - 測試一個已發佈頁面改址及撤下，對照舊網址、新網址、manifest 與邊緣回應。
 - 這裏的快照是 CMS 網站交付機制。本手冊的 GitHub Pages 有[獨立工作流程](/docs/operations/release)。
+
+## EDS BYOM 本機示範來源
+
+`scripts/eds/source.mjs` 是測試內容轉換的獨立程序，不在生產快照交付路徑內。只綁定 `127.0.0.1`，`EDS_SOURCE_PORT` 預設 3270。設定示範 `CMS_ORIGIN`、`CMS_PREFIX`，另可用 `CMS_MEDIA_ORIGIN` 指定媒體來源。不要把開發來源公開到互聯網。
+
+例如 `GET /content/about.html` 會按前綴、`/about`、published、`draft=false` 向 `/api/pages` 查詢。深度 2，最多取兩筆判斷歧義。只輸出一個相符的標準區塊頁。查無資料回 404，多個結果回 409，非 GET 回 405。上游失敗、Studio 或不支援的區塊可回 502。回應不快取，不能用來驗收正式 EDS 部署。
 
 ## 原始碼索引
 
@@ -56,3 +70,6 @@ flowchart TB
 - `apps/publish/snapshot.mjs`
 - `apps/publish/server.mjs`
 - `apps/publish/snapshot.test.mjs`
+- `scripts/eds/source.mjs`
+- `scripts/eds/source.test.mjs`
+- `docs/guides/eds-content-source.md`

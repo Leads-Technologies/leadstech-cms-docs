@@ -11,19 +11,23 @@ description: "說明表單定義及提交資料如何分離，並比較分類、
 ```mermaid
 sequenceDiagram
   accTitle: 表單提交與結果顯示
-  accDescr: 前端以欄位名稱及值組成提交內容，成功後顯示確認訊息或轉址，失敗時保留可供修正的狀態。
-  participant V as 訪客
-  participant F as Form 區塊
+  accDescr: 同源請求先抵達代理。非預設網站網域在此路徑回 404，只有獲准的入口會進入 Payload。
+  participant F as 瀏覽器 Form
+  participant X as Next.js Proxy
   participant P as Payload
-  V->>F: 填寫表單
-  F->>P: POST /api/form-submissions
-  P->>P: 檢查資料並建立提交
-  alt HTTP 錯誤
-    P-->>F: 錯誤回應
-    F-->>V: 顯示失敗
-  else 成功
-    P-->>F: 提交記錄
-    F-->>V: 確認訊息或指定轉址
+  Note over F,P: 使用頁面當前來源<br/>POST /api/form-submissions
+  F->>X: 表單提交
+  alt 命中非預設一般網站 Host
+    X-->>F: 404，不建立提交
+    Note over F,X: 空內容無法解析為 JSON<br/>目前介面誤顯示 500
+  else 可通過的入口
+    X->>P: form、submissionData
+    alt JSON 錯誤回應
+      P-->>F: JSON 錯誤回應
+    else 建立成功
+      P-->>F: 提交結果
+      Note over F,X: 顯示確認<br/>或按設定轉址
+    end
   end
 ```
 
@@ -38,9 +42,19 @@ sequenceDiagram
 }
 ```
 
-`formBuilderPlugin` 關閉付款欄位。表單定義可讀，建立及更改受網站和資料夾規則約束。提交集合允許建立，讀取交給具發佈權的規則，修改及刪除只限系統管理員。讀表單與讀表單回覆的權限不同。
+`formBuilderPlugin` 關閉付款欄位。表單定義可讀，建立及更改受網站和資料夾規則約束。提交集合允許建立，讀取要求平台 `publishers`（admin 或 reviewer），單有網站 reviewer 資格不足，修改及刪除只限系統管理員。讀表單與讀表單回覆的權限不同。
 
-**部署驗收**　先從瀏覽器核對 `getClientSideURL()` 的目的來源。獨立網站的管理 API 有路由限制，跨來源請求也要符合允許來源。確認網絡請求、資料記錄、確認訊息及通知各自成功，不要只看按鈕狀態。
+### 按表單所在的 Host 判斷
+
+`getClientSideURL()` 在瀏覽器使用當前來源。一般網站頁能顯示表單，不代表同一 Host 放行提交端點。
+
+| 示範入口 | 進入哪一層 | 可觀察的結果 |
+|---|---|---|
+| 允許後台 API 的來源，使用網站路徑前綴 | 表單提交端點 | 合法示範在隔離環境回 201、記錄增加一筆，再顯示確認或跳轉 |
+| `routeSiteHost` 命中非預設原生網站域 | `proxy.ts` 先命中 `AUTHOR_PATH`。該路徑不在公開素材與交付例外內。 | 同一示範 POST 得到空的 404，沒有新增記錄。元件先解析 JSON，拋錯後後備畫面顯示 500。 |
+| 經另設的受控表單整合 | 由部署方另外驗收允許來源、濫用防護、欄位驗證與通知 | 未經端到端驗收，不假設能提交 |
+
+[**瀏覽器實測 K04**](/docs/operations/known-issues)　先看瀏覽器網絡面板的請求來源、路徑、實際 HTTP 狀態與回應類型。用單一示範值只提交一次，再查記錄增量、轉址及通知。畫面報錯時先核對有沒有已寫入的記錄。保留後台隔離，切勿為了讓表單工作而開放整個 `/api`。
 
 ## 分類與標籤
 
@@ -48,7 +62,7 @@ sequenceDiagram
 |---|---|---|
 | 網誌分類 | `categories` | Nested Docs 階層，關聯傳統網誌。MCP 有 `findCategories`。 |
 | 內容標籤 | `tags` | 命名空間、父節點及穩定路徑。可限制模型可選分支。 |
-| 媒體標籤 | `media-tags` | 素材庫篩選。MCP 有 `findMediaTags`。 |
+| 媒體標籤 | `media-tags` | 舊 `media.tags` 關聯。`findMediaTags` 查的是這個集合。現行素材庫篩選使用 `tagTree` 與 `tags` 標籤樹，仍須核對站點和標籤存取範圍。 |
 | 商務分類 | `commerce-categories` | 由商店目錄和分類樹使用。 |
 
 標籤樹以第一層作命名空間。**示範**　`topics:engineering/platform` 的 `topics` 是命名空間，後方依序是父與子節點。`name` 參與路徑，`title` 是可本地化名稱。改顯示名稱前先確認是否也更改節點名。服務會檢查祖先、深度及重複路徑，並處理子節點。
@@ -64,3 +78,9 @@ sequenceDiagram
 - `apps/cms/src/tags/lastChange.ts`
 - `apps/cms/src/collections/MediaTags.ts`
 - `apps/cms/src/commerce/categoryTree.ts`
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/sites/route.ts`
+- `apps/cms/src/shared/utils/getURL.ts`
+- `apps/cms/src/collections/Media.ts`
+- `apps/cms/src/dam/browse.ts`
+- `apps/cms/src/access/roles.ts`

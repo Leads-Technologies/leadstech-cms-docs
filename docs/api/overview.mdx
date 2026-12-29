@@ -6,6 +6,8 @@ description: "快速選擇 REST、GraphQL、Payload Local API、Delivery v1 或 
 
 選介面先確定呼叫位置、需要的資料和允許的副作用。讀同一份頁面，後台操作、網站前端與 AI 主機需要的憑證、欄位與可見版本都不同。
 
+查詢某個路徑時，請同看 [992 項互動索引](/docs/api/explorer)及 [130 項註冊補表](/docs/api/registrations)。如操作涉及刪除、審批、表單或 AI，再讀[已知問題](/docs/operations/known-issues)。
+
 ## 介面選擇圖
 
 ```mermaid
@@ -44,6 +46,8 @@ flowchart TD
 - 只要求實際需要的欄位。翻頁要看 `hasNextPage` 或 `totalPages`，不要假設第一頁涵蓋所有資料。
 - 權限、輸入或版本錯誤先修正條件。逾時後的寫入先重讀結果，避免重複建立或重複送審。
 - 需要新的外部操作時，先找現有服務、access functions 及交易。把同一規則放在服務層給端點與 MCP 共用。
+
+若現有服務不足，可參考[從 Core 集合到受限 API 與 MCP 工具](/docs/extensions/core-development)。該頁的示範名稱沒有在現有版本註冊。
 
 ## 原始碼索引
 

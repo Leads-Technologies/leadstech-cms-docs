@@ -11,15 +11,19 @@ description: "涵蓋 DAM 資料夾權限、公開下載、分享、圖片衍生�
 ```mermaid
 flowchart TD
   accTitle: 素材記錄、檔案與衍生圖
-  accDescr: 資料夾規則控制管理操作，公開下載及分享檢查控制檔案讀取。衍生圖另需可讀取的原始影像。
-  Asset["media 記錄"] --> Admin["後台素材管理"]
-  Asset --> File["檔案或圖片請求"]
-  Admin --> ACL["資料夾角色與網站範圍"]
-  File --> Read["公開、已授權<br/>或有效分享"]
-  Read --> Original["原檔或預先產生的尺寸"]
-  Read --> Crop["動態 rendition"]
-  Crop --> Source["讀來源檔、選裁剪及格式"]
-  ACL --> Actions["編輯、版本<br/>註解及使用情況"]
+  accDescr: 分開核對媒體記錄、已存在的檔案及動態衍生圖。每次必須先通過該分支的權限判定。
+  Request{"請求目標？"} -->|中繼資料| ACL["後台身分、資料夾及操作資格"]
+  ACL --> Item["依條件讀取<br/>或修改素材記錄"]
+  Request -->|原檔或預製尺寸| File["檢查下載範圍<br/>或比對有效分享及允許的檔名"]
+  File --> Serve["通過後提供對應檔案"]
+  Request -->|動態 rendition| Render["下載範圍或可下載的分享<br/>檢查影像與來源路徑"]
+  Render --> Match{"ETag 相符？"}
+  Match -->|是| Same["304"]
+  Match -->|否| Cache{"已快取衍生圖？"}
+  Cache -->|是| Hit["直接回傳"]
+  Cache -->|否| Origin["讀取本機來源檔"]
+  Origin -->|存在| Resize["裁剪、編碼、快取及回傳"]
+  Origin -->|檔案缺失| Missing["404"]
 ```
 
 **資料夾權限。** `resolveEffectiveFolderRole` 檢查後台身分、系統管理員、建立者規則及祖先資料夾。明確指派通常以最近一層為準。網站管理員建立的資料夾及後代有建立者管理權。無資料夾的舊上傳會走獨立分支。資料夾角色包含 admin、reviewer、editor 和 viewer。
@@ -48,6 +52,12 @@ flowchart TD
 - `asset-metadata-schemas` 定義額外資料。`GET /api/media/:id/metadata-schema` 取得適用設定。`asset-comments` 與素材時間線供協作查閱。
 - `GET /api/media/:id/usage` 用於追查使用位置。與一般[引用服務](/docs/editing/versions)配合，核對區塊、條目欄位及已發佈版本。
 - 儲存可接 S3 相容後端。版本封存及部分衍生圖處理使用檔案路徑。切換儲存時要實際測試原檔、裁剪、版本下載與還原，備份亦須涵蓋相關檔案。
+
+## 分享、快取及來源檔的檢查順序
+
+分享讀取會核對有效集合及請求檔名。只允許預覽時，通常只放行與原檔不同的縮圖或預覽 URL，影片另有播放分支。動態 rendition 沒有用檔名做預覽比對，僅靠分享取得權限時須允許下載。不能從縮圖可見推論原檔公開。
+
+影像類型和本機來源路徑檢查先於 ETag。條件請求命中可回 304。已快取衍生圖也可以略過讀取原檔。遇到缺圖時要分開驗證私有權限、儲存位置、來源檔和新尺寸，不能只測快取中的尺寸。
 
 ## 原始碼索引
 

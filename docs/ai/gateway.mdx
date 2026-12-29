@@ -11,17 +11,17 @@ CMS 內需要模型的功能由 LeadsTech AI Gateway 統一處理。本版主要
 ```mermaid
 flowchart TD
   accTitle: 模型選擇與用量檢查
-  accDescr: 生成請求先核對登入、工作及角色，再選擇啟用的模型與供應商。付費資格和月度限制通過後才送出。
-  Req["aiGenerate"] --> Access["登入、允許角色與任務"]
-  Access --> Choice["指定 → 任務 → 預設"]
-  Choice --> Provider["模型及供應商已啟用"]
-  Provider --> Budget{"付費授權與用量允許？"}
-  Budget -->|否| Block["拒絕及相應 blocked 記錄"]
-  Budget -->|是| Run["Gateway 執行模型"]
-  Run --> Ok["回傳文字、模型與用量"]
-  Run --> Error["錯誤處理"]
-  Ok --> Audit["ai-usage"]
-  Error --> Audit
+  accDescr: 生成任務先核對身分及設定，成功時會先嘗試記錄用量再回傳。未通過初檢或記錄本身出錯時，日誌可能不完整。
+  Req["aiGenerate"] --> Policy{"登入、角色、任務<br/>及模型設定有效？"}
+  Policy -->|否| Early["提早拒絕<br/>不保證有用量記錄"]
+  Policy -->|是| Pick["指定模型、任務模型、預設模型<br/>檢查供應商"]
+  Pick --> Limit{"符合付費資格及適用額度？"}
+  Limit -->|否| Block["拒絕並按分支嘗試記錄 blocked"]
+  Limit -->|是| Run["Gateway 呼叫模型"]
+  Run -->|成功| Audit["等待 logUsage 嘗試寫入"]
+  Audit --> Send["回傳結果和用量"]
+  Audit -.->|記錄失敗| Warn["系統日誌警告"]
+  Run -->|例外| Error["依錯誤分支處理<br/>部分情況記錄 error"]
 ```
 
 | 資源 | 責任 |
@@ -47,6 +47,12 @@ flowchart TD
 
 401 先看登入，403 看角色與停用任務，400 看模型、供應商或空輸入，429 再分清月度費用、個人額度或呼叫頻率。`GET /api/ai-models/usage-report` 僅限管理員。`GET /api/ai-models/provenance` 依可見文件查使用情況。過往模型調用紀錄不能完全證明目前文字是否經人手修改。
 
+## 角色與稽核的三個例外
+
+- 非平台 admin 的站點成員模式會由 `getRole` 視作 viewer。生成任務的預設允許角色為 admin、reviewer、editor。站點可以編輯不保證能生成內容。付費另查 paidRoles 及用量條件。
+- `aiGenerate` 在成功回傳前等待用量記錄嘗試。若記錄本身寫入失敗，系統以日誌報錯，使用者仍可能取得結果。提早拒絕、部分 APIError、免費向量查詢均未必有相應的使用記錄。查不到帳目時另查時間範圍、任務及系統日誌。
+- `GET /api/ai-models/provenance` 只接受 pages、posts、media 和整數 ID。核對讀權後列最近 50 筆成功記錄。使用紀錄能關聯的文件類別較多，不應把這個查詢當成完整稽核匯出。`usage-report` 限平台管理員。分享紀錄前先遮蔽用戶資料及供應商錯誤。
+
 ## 原始碼索引
 
 - `apps/cms/src/ai/gateway.ts`
@@ -56,3 +62,4 @@ flowchart TD
 - `apps/cms/src/ai/report.ts`
 - `apps/cms/src/ai/endpoints.ts`
 - `apps/cms/src/ai/search.ts`
+- `apps/cms/src/access/roles.ts`

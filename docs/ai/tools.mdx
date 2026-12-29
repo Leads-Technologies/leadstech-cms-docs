@@ -9,6 +9,8 @@ import McpExplorer from '@site/src/components/McpExplorer';
 
 本版完整授權的示範金鑰列出 **23 個工具**。下方可按名稱、類別、參數或對應路徑查找。展開工具查看用途、權限、頂層參數及本機結果。「對應操作」列出功能相近的 HTTP 路徑，MCP 用戶端統一向 `/api/mcp` 發送請求。
 
+如全站搜尋找不到工具和參數的組合，可在下方直接輸入參數名，再展開工具。[離線參數 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/mcp-2f7c632a.csv) 可分欄查找，例如同時篩選 `tool = findPages` 及 `parameter = where`。`listSitePackages` 的參數欄留空，代表本版沒有頂層輸入。
+
 <McpExplorer/>
 
 ## 哪些工具會寫入
@@ -20,6 +22,25 @@ import McpExplorer from '@site/src/components/McpExplorer';
 | 全域設定 | `findHeader`、`findFooter` | 只讀傳統全域值，網站繼承另查 |
 | 頁面套件 | `listSitePackages`、`findPackagePages`、`exportPagePackage`、`previewPagePackage`、`installPagePackageDraft` | 最後一個在確認後新增草稿 |
 | 語意搜尋 | `searchContent` | 讀取已建立的索引，查詢時可能觸發模型用量 |
+
+## 回傳格式速查
+
+以下為固定版本的觀察及處理器行為。SDK 回傳可含多個文字段落，使用分支對應的解析器。固定標頭以外的資料一律當成不可信輸入，解析不完整就停止。
+
+| 工具 | `content` 內的資料 | 必須額外驗證 |
+|---|---|---|
+| 7 個集合 find 的單筆 | `Resource from collection "pages":` 等標頭，下一行是 JSON 物件 | ID、集合、可見範圍。找不到也會回文字錯誤 |
+| 同一組工具的清單 | 集合、總數、頁次及逐筆 Markdown JSON 程式碼區塊 | 總數可能大於當頁筆數。空清單仍有標頭 |
+| 4 個 create 及 4 個 update 的單筆 | 成功文字附 JSON 程式碼區塊 | 以新 ID 回讀草稿、狀態、目標根或站點；即使要求發佈也要驗證公開版未改 |
+| update 的批次分支 | 成功和錯誤數、成功文件和錯誤清單可同時出現 | 按 ID 對賬。兩種計數及任何錯誤都要檢查 |
+| `findHeader`、`findFooter` | Global 標頭及 JSON 程式碼區塊 | 傳統全域設定，另查站點繼承 |
+| `listSitePackages`、`findPackagePages` | 文字內一個 JSON 物件。前者含 installed、sites、roots，後者含 pages、totalPages | `roots[].canEdit`、根、路徑和分頁 |
+| `exportPagePackage` | JSON 格式的頁面套件 | format、schemaVersion、依賴、攜帶內容 |
+| `previewPagePackage` | JSON 摘要、`ready`、`issues`、`previewToken` | 有預覽仍可能未就緒。檢查問題、目的地址及人員批准 |
+| `installPagePackageDraft` | JSON 物件含 id、path、status | `confirmed:true` 及相符的預覽。按新 ID 確認只建立草稿 |
+| `searchContent` | JSON 陣列，含 source、id、title、slug、url、snippet、score | 分數四捨五入至三位小數。REST 是 `{results:[…]}`。需額外核對來源和時效 |
+
+詳見[錯誤與不確定結果](/docs/ai/mcp)。`findMediaTags` 對應舊 `media-tags`，現行 DAM 使用 `tagTree`。`Page.language` 可為 `en`、`zh-Hant`、`zh-Hans`。`searchContent` 只接受 `en` 或 `zh-Hant`。使用頁面工具時還要核對站點語言根，不能從 Server 的總體說明推斷個別工具的語言範圍。金鑰由平台管理員管理，請依[最低權限接入流程](/docs/ai/mcp)核實。
 
 ## 草稿保護在哪一層
 
@@ -45,9 +66,14 @@ flowchart TD
 
 **參數口徑。** 365 項按工具分別計算，名稱重複仍分開列出。表中摘要不展開巢狀物件的全部聯合型別。真實呼叫要以連線後取得的 `tools/list.inputSchema` 及服務驗證為準。
 
+## 輸入摘要的使用限制
+
+`createPages.layout` 和 `updatePages.layout` 是多種 blockType 的聯合結構。此版清單可辨識各 23 種，不能從頂層陣列推斷每種區塊的必填欄位。`createPosts`、`updatePosts` 的 `translatedFields` 陣列只接受 `title`、`content`、`meta`。套件的根、頁碼及 ID 要用 JavaScript 安全正整數。`packageJson` 傳字串，服務另查 2 MiB 位元組上限。
+
 ## 原始碼索引
 
 - `apps/cms/src/ai/mcp.ts`
 - `apps/cms/src/payload-types.ts`
 - `apps/cms/src/packageManager/service.ts`
 - `apps/cms/src/ai/search.ts`
+- `apps/cms/src/packageManager/format.ts`

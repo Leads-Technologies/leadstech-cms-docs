@@ -9,19 +9,31 @@ description: "解釋開發端打包、Code Host 的程序隔離、視覺預覽�
 ## 信任邊界
 
 ```mermaid
-flowchart TB
+sequenceDiagram
   accTitle: 從開發者打包到隔離渲染
-  accDescr: CMS 檢查套件，Code Host 在獨立執行環境渲染。套件提出整合請求，主機按宣告代為處理。管理畫面不執行套件 JavaScript。
-  Dev["網站開發者"] --> ZIP["CLI 檢查及打包"]
-  ZIP --> CMS["CMS 驗證及安裝"]
-  CMS --> Host["Code Host"]
-  Host --> Run["依網站及版本<br/>隔離的容器"]
-  Run -->|HTML 及資料要求| Host
-  Host -.->|獲准的整合| API["外部服務"]
-  Host --> Safe["核心處理渲染結果"]
-  Safe --> Canvas["管理畫布 · 過濾後 HTML"]
-  Safe --> Preview["預覽 · 隔離 iframe"]
-  Safe --> Site["網站網域<br/>已發佈資產"]
+  accDescr: 容器不直接存取 CMS 或外部服務。Host 代理獲准整合，CMS 逐回合回答內容查詢。
+  participant C as CMS 伺服器
+  participant H as Code Host
+  participant R as 無網路容器
+  participant E as 已宣告外部服務
+  Note over C,H: 開發者先 check 及 pack，獲批准後安裝對應版本
+  C->>H: 啟動渲染，附資料及適用的整合設定
+  H->>R: 傳送區塊資料及上下文
+  opt 需要獲准的整合
+    R->>H: 要求服務
+    H->>E: Host 代理
+    E-->>H: 回覆
+    H-->>R: 傳回結果
+  end
+  loop 有內容查詢且未超過輪數或時限
+    R->>H: content 查詢
+    H-->>C: asks 與 render id
+    C->>H: 依現有 root 回答並續傳
+    H->>R: 傳送答案
+  end
+  R-->>H: HTML 或交回核心
+  H-->>C: 結果或失敗
+  Note over C,H: 畫布只顯示<br/>過濾後的標記<br/>套件 JS 限網站域<br/>或隔離環境的<br/>已存草稿預覽
 ```
 
 管理功能受 `CODE_PACKAGES_ENABLED` 控制。未開啟時相關管理操作可回 404，已上線套件仍有持續運行的設計。網站需有獨立網域，將公開程式的瀏覽器執行環境與後台隔開。
@@ -43,6 +55,16 @@ flowchart TB
 | 容量 | ZIP 50,000,000 bytes，展開 100,000,000 bytes，單檔 20,000,000 bytes，最多 500 項 |
 
 本版 ADR-013 已取消強制套件簽署。檔案摘要用作一致性檢查，不能證明作者身分。來源審查、安裝授權及隔離仍是不同防線。
+
+## 訪客端的信任邊界
+
+| 畫面 | 實際執行環境 | 發佈前應核對 |
+|---|---|---|
+| 後台畫布 | Core 處理伺服器 HTML，套件 JavaScript 不在後台執行 | HTML 過濾結果、欄位編輯及失敗後的回退 |
+| 已驗證草稿預覽 | 配合代理識別，使用隔離來源的預覽沙箱 | 從實際預覽入口測試。不可把所有同站路由都當成沙箱 |
+| 獨立網站網域 | 訪客瀏覽器按已發佈套件載入 `client.js` 和 CSS | 有該網站來源可用的 DOM 與瀏覽器權限。檢查表單、網絡目的地、儲存、追蹤、第三方程式與使用者同意 |
+
+伺服器容器限制不會延伸至訪客瀏覽器。審核來源、建置紀錄、依賴及實際交付的程式，確認發行者和核准人，另存可回退版本及摘要。來源不明時先隔離。發現異常時停止推廣，依核准流程切回已驗證版本、核對快取與已開頁面，評估需要撤銷的網站端憑證。停用管理開關不保證移除已發佈的程式。整合未能使用時按[還原程序](/docs/operations/database)核對。
 
 ## 服務如何交談
 
@@ -74,3 +96,5 @@ flowchart TB
 - `apps/cms/src/customer/remote/sandbox.ts`
 - `apps/cms/src/customer/remote/render.ts`
 - `docs/adr/013-code-packages.md`
+- `apps/cms/src/customer/siteScope.ts`
+- `apps/cms/src/packageManager/integrationKeys.ts`

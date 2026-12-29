@@ -34,14 +34,19 @@ flowchart TD
 ## 共用區塊的優先次序
 
 ```mermaid
-flowchart LR
+flowchart TD
   accTitle: 以元件 ID 套用共用區塊變體
-  accDescr: 同時匹配的變體依適用範圍排序，精確到網站及語言的變體最後覆寫，保留來源的元件次序。
-  A["來源元件"] --> B["通用變體"]
-  B --> C["語言匹配"]
-  C --> D["網站匹配"]
-  D --> E["網站及語言匹配"]
+  accDescr: 先選來源，只有符合條件的變體才按語言、網站、網站加語言的次序覆寫。來源元件決定最後順序。
+  A["來源元件及 props.id"] --> B{"有匹配變體？"}
+  B -->|沒有| Source["保留來源內容"]
+  B -->|有| Sort["按適用範圍分數及 ID 由小至大"]
+  Sort --> C["語言 1、網站 2、網站加語言 3<br/>只套用存在的項目"]
+  C --> D["相同 props.id 由後者覆寫"]
+  D --> E["按來源次序輸出<br/>未匹配元件保留來源"]
+  Source --> E
 ```
+
+建立有來源的變體時，網站和語言至少要有一項。`validateVariant` 會拒絕兩者留空的變體。排序函式即使容許計算零分，也不能由此推論可建立「通用變體」。
 
 `resolveSharedBlockContent` 以網站匹配計 2、語言匹配計 1，從低分至高分套用，同分按 ID 排列。只替換來源中具有相同 `props.id` 的元件，結果跟從來源排列。引用關係消失後，舊 `variantKey` 不會自動變成全域變體。
 
@@ -64,3 +69,4 @@ flowchart LR
 - `apps/cms/src/sharedBlocks/pending.ts`
 - `apps/cms/src/sharedBlocks/publishWithPages.ts`
 - `apps/cms/src/sharedBlocks/usage.ts`
+- `apps/cms/src/collections/StudioSections.ts`

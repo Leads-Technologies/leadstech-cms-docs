@@ -9,14 +9,19 @@ description: "用獨立的本機 PostgreSQL、正確的 Node 和 pnpm 版本啟�
 ## 本機程序
 
 ```mermaid
-flowchart LR
-  accTitle: 預設開發環境的程序和資料
-  accDescr: 開發者用 pnpmw 啟動本機 Node 程序。瀏覽器只連該程序，Payload 透過本機介面讀取獨立 PostgreSQL 和示範媒體。自動測試另用專用資料庫。
-  Dev["工作區 · pnpmw"] --> CMS["Next.js 與 Payload"]
-  User["本機瀏覽器"] --> CMS
-  CMS --> DevDB[("開發資料庫")]
+flowchart TD
+  accTitle: 已分開配置的開發與測試環境
+  accDescr: 開發和測試資料庫必須事先分開配置。若缺少測試連線或所指實例未核實，應先停止會寫入的測試。
+  Dev["開發者與瀏覽器"] --> CMS["本機 Next.js 與 Payload"]
+  CMS --> DevDB[("DATABASE_URL 開發庫")]
   CMS --> Media["示範媒體"]
-  Tests["Vitest / Playwright"] --> TestDB[("獨立測試資料庫")]
+  Task{"測試種類？"} -->|純單元| Unit["不依賴資料庫的案例"]
+  Task -->|整合或瀏覽器| Check{"確認 DATABASE_URL_TEST<br/>與開發庫分離？"}
+  Check -->|否| Stop["停止，先核對目標"]
+  Check -->|是| Int["整合測試"]
+  Check -->|另核對 E2E_PORT 及 E2E_BASE_URL| UI["瀏覽器與專用測試服務"]
+  Int --> TestDB[("獨立測試庫")]
+  UI --> TestDB
 ```
 
 核心根目錄的 `package.json` 鎖定 Node.js 26.14.0 與 pnpm 11.29.0。`./pnpmw` 由 npx 啟動指定 pnpm，工作區再按 `devEngines.runtime` 選擇 Node。首次安裝需要可用的 npm、網絡及 Docker。
@@ -40,6 +45,10 @@ test -f .env || (umask 077 && cp .env.example .env)
 | `DATABASE_URL_TEST` | 獨立測試庫。測試會寫入及刪除資料，不可沿用開發或正式庫。 |
 | `PAYLOAD_SECRET`、`PREVIEW_SECRET`、`CRON_SECRET` | 使用每個環境各自產生的值，分開管理。 |
 | `PAYLOAD_DB_PUSH` | 一般開發保留關閉，使用版本化遷移。 |
+
+**測試連線沒有自動隔離保證。** 只有設定了 `DATABASE_URL_TEST`，Vitest setup 和 Playwright 配置才會覆寫一般連線。啟動測試前分開核對 host、port、資料庫名稱及使用者。E2E 另核對 `E2E_BASE_URL` 是否覆蓋了 `E2E_PORT` 組成的網址，以及是否誤用其他已運行服務。無法確認就先停下。
+
+其他服務先查[跨服務設定表](/docs/architecture/configuration)。本機驗證前應關閉外部寄送、真實支付及未獲批准的背景工作。
 
 ## 2. 安裝和啟動
 
@@ -88,3 +97,5 @@ docker compose ps
 - `scripts/link-env.mjs`
 - `apps/cms/scripts/seed-ootb.ts`
 - `apps/cms/package.json`
+- `apps/cms/vitest.setup.ts`
+- `apps/cms/playwright.config.ts`

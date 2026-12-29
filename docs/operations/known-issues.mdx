@@ -1,0 +1,101 @@
+---
+title: "Core 已知問題、影響與重驗條件"
+sidebar_label: "Core 已知問題"
+description: "區分刪站資料保留、首次封存、Central 授權變數、獨立網域表單及 MCP 的可重現行為，列出核對方法和驗收條件。"
+---
+
+**適用版本為 Core `2f7c632a`。** 以下結果來自獨立示範環境及原始碼核對。這次只更新文件，未改動 Core。`9018e8ae` 是另一次比對的版本，相關測試與主要處理器在兩個版本之間沒有直接修改。未在後者重跑下列情境，不能推斷其他實例已有修正。請先查[版本及差異](/docs/operations/reference)。
+
+| 看到的情況 | 當下應做的事 | 證據 |
+|---|---|---|
+| K01　網站不見了，共用變體仍在 | 暫停清除，查資料關聯、歷史版本及可見範圍 | 兩份測試有不同預期，實測其中一份失敗 |
+| K02　依範本設了授權，啟動時未檢查 | 核對執行時環境變數名稱，只記錄有無設定 | 來源與範本對照 |
+| K03　首次封存多出解除關聯清單 | 保留當次預覽及回應，查訂單、產品、範本及模型 | 已重現整合測試失敗 |
+| K04　網站表單顯示 500 | 先核對 Host、HTTP 狀態及提交增量，避免重複提交 | 同一表單在兩個來源的瀏覽器對照 |
+| MCP 回 200 但沒有完成操作 | 檢查工具結果與資料版本，暫停後續自動寫入 | 兩站唯讀 SDK 對照，另有完整工具測試 |
+
+## K01　刪站後的共用變體
+
+- **實測。** `shared-block-variants.int.spec.ts` 使用 Local API 刪除站點後，站點查無資料，但第 127 行預期消失的 `studio-sections` 變體仍能讀取。`site-removal-detach.int.spec.ts` 經專用移除端點，則要求變體留下，`site` 與 `source` 都清空，這項測試通過。
+- **影響。** 只查網站 ID 不能證明屬於它的資料已清除。兩個測試的入口及示範資料不同，尚未決定兩條路徑是否應採相同保留政策。不能據此判定其他站點已看到內容。
+- **暫時做法。** 先讀[移除預覽](/docs/content/sites)，保留變體 ID、來源、網站、語言根、關聯鍵及歷史版本的受控清單。以最低權限的兩個示範帳戶核對清單和引用結果，異常時停止後續清理。勿以硬刪除補做資料清除。
+- **解除條件。** 確認兩種入口的保留規格，分別驗證目標變體、共用來源、其他站點的變體、版本與可見性。保留失敗回滾測試。
+
+## K02　Central 本機授權檢查
+
+`.env.example` 使用 `LEADSTECH_LICENSE_KEY`，而 `instrumentation.ts` 檢查 `LEADSTECH_LICENSE`，`central/index.ts` 的 `licenseStatus` 也讀取後者。此版本沒有找到自動映射。若只填範本名稱，本機啟動時可能根本沒有進入授權檢查。沒有警告不足以證明授權有效。
+
+先確認部署層有沒有另外映射，再核對程序收到的變數名稱及有無值，勿抄錄秘密。另查 `CENTRAL_URL` 及 `CENTRAL_API_KEY` 的連線狀態。後兩者控制網絡用戶端，不能代替本機授權檢查。後續應在隔離環境分別驗證缺值、只用舊名及使用執行時名稱，讓範本、啟動及[Central 操作說明](/docs/extensions/central)一致。這一項只作原始碼比對，沒有使用正式授權。
+
+## K03　有訂單的網站首次封存
+
+`site-commerce.int.spec.ts` 在第 83 行比對整個回應。實測為 HTTP 200、`outcome: "archived"`，但測試預期 `detached` 是空陣列，該次示範回應額外包含下列資料。
+
+```json
+{
+  "detached": [
+    {"kind": "pageTemplates", "count": 2},
+    {"kind": "contentDefinitions", "count": 3}
+  ]
+}
+```
+
+這是一次示範的局部回應，數量隨站點資料而變。`detached` 表示解除關聯，與 `removed` 的移除及 `kept` 的保留分開核對。首次處理可能已解除關聯，再次封存的結果不能代替第一次。
+
+**驗收時**記錄首次預覽與實際清單，回讀封存時間、訂單與商品關係、語言根、一般清單可見性和重複請求結果。這次原測試在斷言處中止，後續斷言沒有在該次跑完。沒有證據顯示訂單已丟失。未確認前不要為了取得空清單重試移除。
+
+## K04　表單的網絡狀態與畫面不一致
+
+同一個非預設示範站、同一份無外寄設定的表單、同一個有效欄位，在兩個來源各送一次。兩個頁面 GET 都回 200。
+
+| 頁面來源 | 提交到同來源的 `POST /api/form-submissions` | 提交紀錄增量 | 畫面結果 |
+|---|---|---:|---|
+| 容許後台 API 的來源加路徑前綴 | 201，JSON | +1 | 如設定跳轉 |
+| 已匹配站點的獨立網站網域 | 404，回應內容長度 0 | 0 | `500: Something went wrong.` |
+
+瀏覽器選用目前來源。獨立站的 Proxy 限制先擋下這條後台路徑。表單元件在判斷 HTTP 狀態前嘗試解析 JSON，空內容使解析失敗，錯誤物件沒有狀態，畫面才顯示預設 500。**這個案例的伺服器回應是 404。**
+
+投放網站前，以實際預定的 Host 和表單路徑做同樣驗收。若該 Host 不能提交，先停用依賴它的流程或使用已獲批准的表單服務。保留管理路徑的隔離。重驗要分開測成功、空白錯誤、JSON 錯誤及網絡中斷，確認畫面、載入提示、跳轉及新增筆數一致。詳見[表單流程](/docs/content/forms)。
+
+## MCP 與 API 的使用限制
+
+| 條件 | 可核對的行為 | 暫時做法 |
+|---|---|---|
+| 空白 MCP 權限設定 | 仍可能列出 `searchContent` | 在 CMS 顯式關掉非必要開關，重連核對清單。首次測試只允許 `findPages` |
+| 只開 find 的 viewer | 可讀獲配站點的草稿。指定另一站 ID 的測試沒有取得文件 | 若只許公開資料，評估[限定站點的交付服務](/docs/api/delivery)。不能只靠提示詞或 Client 清單限制 |
+| 無效 `where` | HTTP 200、沒有 `isError:true`，文字指出 JSON 錯誤 | 核對傳輸、協議、內容及業務狀態。未知格式停止，[按工具解析結果](/docs/ai/tools) |
+| 語意搜尋 | 自訂語言前綴可能漏查，索引有延遲，服務的站點篩選需另查 | [按站點及原文件回讀](/docs/ai/search)，無法證實範圍時不要向模型提供命中片段 |
+| Agent 所見說明與實作 | MCP 指引只列 en、zh-Hant，頁面還支援 zh-Hans。工具金鑰實際由管理員管理 | 逐項檢查 `tools/list` 和存取設定。`searchContent` 只支援 en、zh-Hant |
+| API 及 schema 產物 | REST 匯出缺部分已註冊操作。GraphQL 根欄位總數相同時，仍有三個輸入型別不同 | 同讀[補充操作](/docs/api/custom)、[完整註冊範圍](/docs/api/registrations)及 [GraphQL 差異](/docs/api/graphql) |
+
+## 怎樣重驗
+
+本輪在乾淨 PostgreSQL 17 示範庫套用 136 項遷移。下面是從 Core 根目錄重跑四份相關測試的範圍。先按[本機環境](/docs/operations/local)核對可拋棄的專用測試庫及進行中的 CI。測試會建立及移除示範資料。
+
+```bash
+./pnpmw test:int tests/int/shared-block-variants.int.spec.ts \
+  tests/int/site-removal-detach.int.spec.ts \
+  tests/int/site-commerce.int.spec.ts \
+  tests/int/access/site-membership.int.spec.ts
+```
+
+這組 **15 項有 13 項通過，2 項失敗**，分別是 K01 和 K03。K04 是另做的 Chromium 表單驗證，MCP 則使用 SDK。以上結果不等於整套 Core 測試。重驗請保留版本、測試名稱、使用者範圍、匿名化結果及日期。沒有重驗或還有分歧時，保留本頁的限制說明。
+
+## 原始碼索引
+
+- `apps/cms/src/sites/remove.ts`
+- `apps/cms/tests/int/shared-block-variants.int.spec.ts`
+- `apps/cms/tests/int/site-removal-detach.int.spec.ts`
+- `apps/cms/tests/int/site-commerce.int.spec.ts`
+- `apps/cms/tests/int/access/site-membership.int.spec.ts`
+- `.env.example`
+- `apps/cms/src/central/index.ts`
+- `apps/cms/src/instrumentation.ts`
+- `apps/cms/src/blocks/Form/Component.tsx`
+- `apps/cms/src/shared/utils/getURL.ts`
+- `apps/cms/src/sites/route.ts`
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/ai/mcp.ts`
+- `apps/cms/src/i18n/locales.ts`
+- `apps/cms/src/ai/search.ts`

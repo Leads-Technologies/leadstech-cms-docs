@@ -4,6 +4,19 @@
 
 這是以繁體中文編寫的 CMS 工程參考站。文件、圖表、型別及介面索引都是靜態內容。訪客毋須連接 CMS 或提供密鑰。查閱版本、範圍與計算方式時，先讀[版本與依據](docs/operations/reference.mdx)。
 
+## 版本及已知限制
+
+本版以 Core `2f7c632a` 為準。請先閱讀[已知問題與重驗條件](docs/operations/known-issues.mdx)，特別是移除或封存網站、獨立網域的表單、Central 授權配置和 MCP 回應。與 `9018e8ae` 的差異列在[版本與依據](docs/operations/reference.mdx)。文件庫的部署版本和 CMS 實例的版本分開核對。
+
+| 離線清單 | 範圍 |
+|---|---|
+| [HTTP](static/reference/http-2f7c632a.csv) | 992 組互動索引及 [130 組補表](docs/api/registrations.mdx)，合計 1,122 組，含未啟用及內部樣板 |
+| [欄位](static/reference/fields-2f7c632a.csv) | 5,587 條配置路徑。互動字典另列 935 個 TypeScript 頂層欄位 |
+| [GraphQL](static/reference/graphql-2f7c632a.csv) | 547 個根欄位、2,254 個引數 |
+| [現有 MCP](static/reference/mcp-2f7c632a.csv) 及 [提案](static/reference/mcp-proposals-2f7c632a.csv) | 23 個工具、365 個輸入。另有 17 項待評估建議 |
+
+CSV 只收錄合約元資料。請勿以註冊項數量推定獲授權的操作。全站搜尋未涵蓋所有參數及圖中節點，請在相應索引分頁或下載檔內查找。
+
 ## 本機開發
 
 使用 `.nvmrc` 所列 Node.js 22.24.0 和 npm。以下命令只適用於本文件庫，CMS 核心使用另一套工作區和版本。
@@ -37,10 +50,12 @@ SITE_URL=https://leads-technologies.github.io BASE_URL=/leadstech-cms-docs/ npm 
 | `plugins/localSearch.ts`、`src/search.ts` | 產生標題、章節、圖集和技術索引。搜尋在瀏覽器本機執行。 |
 | `src/components/` | 可互動請求流程、圖集、資料字典、路由、API 及 MCP 索引。 |
 | `data/` | 經整理的合約快照。現有工具與建議工具分開儲存。 |
+| `static/reference/` | 按 Core 版本命名的 UTF-8 CSV。重新盤點後逐一核對方法、路徑、參數、空參數列及限制。 |
+| `static/licenses/` | 隨站分發 [Inter](static/licenses/inter-OFL.txt) 與 [JetBrains Mono](static/licenses/jetbrains-mono-OFL.txt) 字型的授權文件。 |
 | `scripts/verify-build.mjs` | 核對網站路徑、標準網址、錨點、圖表、靜態資產、搜尋索引及異常檔案。 |
 | `tests/unit/`、`tests/browser/` | 資料關係、圖表、搜尋、互動、直接網址與逐頁視窗檢查。 |
 
-每張 Mermaid 圖使用獨立的二級標題，並在圖中加入 `accTitle` 和 `accDescr`。圖集連結由該標題生成。文章末的「原始碼索引」逐行列出相對於核心根目錄的檔案路徑。只用標示清楚的示範資料。請勿提交環境檔案、實例設定值、客戶資料、截圖中的個人資訊或測試伺服器的原始回應。
+每張 Mermaid 圖使用獨立的二級標題，並在圖中加入 `accTitle` 和 `accDescr`。圖集連結由該標題生成。文章末的「原始碼索引」列出相對於核心根目錄的檔案路徑。架構圖集另標示文件庫本身的檔案。只用標示清楚的示範資料。請勿提交環境檔案、實例設定值、客戶資料、截圖中的個人資訊或測試伺服器的原始回應。
 
 ## 更新核心快照
 
@@ -55,7 +70,8 @@ npm run check:core -- ../leadstech-cms-core
 1. 確定要描述的核心 commit 並檢查版本差異。依次核對應用註冊、生成的 REST 參考、GraphQL schema、Payload 型別和工具宣告。
 2. 只有更新快照時才執行下面兩個匯出命令。它們會分別改寫 `data/models.json` 及 `data/routes.json`，供人工覆核。其他合約摘要、功能說明、權限、測試結果和提案由維護者按證據更新。
 3. 同步更新文件內的版本、統計、首頁和測試斷言。若變更了金鑰或工具能力，在隔離實例重驗後才更新實測結論。
-4. 執行來源比對、單元和瀏覽器檢查，確認所有資料可公開。
+4. 執行來源比對、單元和瀏覽器檢查。按[技術文件的人工驗收](docs/operations/testing.mdx)覆核五類反例。另核對環境設定範本、遷移結果、預設註冊、GraphQL 完整輸入型別及五份 CSV。這些人工項目未由 Pages CI 全部涵蓋。
+5. 核對公開內容、搜尋索引及產物。保留測試範圍及未解問題。私有憑證、測試原始資料和實例設定值留在受控環境。
 
 ```bash
 node scripts/schema.mjs ../leadstech-cms-core

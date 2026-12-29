@@ -1,0 +1,95 @@
+---
+title: "應用設定、載入時點與停用行為"
+sidebar_label: "設定與功能開關"
+description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件、快照與追蹤整理環境變數和排查次序。"
+---
+
+適用於 Core `2f7c632a`。本頁按用途整理根目錄 `.env.example` 的 56 個名稱，另列在程式或獨立服務讀取的設定。名稱出現在範本，不等於該分支會讀取它。這裏只列名稱、啟用條件和預設行為，不提供實例值。
+
+## 先判斷哪個程序讀設定
+
+1. **建立工作區。** `scripts/link-env.mjs` 在安裝後檢查根目錄的 `.env`。當根檔存在而 `apps/cms/.env` 不存在時才建立連結。已有應用設定或連結不會被覆寫。先辨認兩份檔案是否相同，勿把檔案內容貼入工作單。
+2. **建置。** `CMS_NEXT_DIST_DIR` 可改 Next.js 的輸出目錄，預設 `.next`。`NEXT_PUBLIC_SERVER_URL` 不可存放秘密。變更可能進入用戶端產物的設定後要重新建置及驗收。`NODE_ENV`、`NEXT_PHASE` 會影響工作及遷移的行為。
+3. **執行。** CMS、Code Host、Central、快照 worker 及快照讀取服務是獨立程序，不能假設共用同一份環境。依部署方式逐一確定設定來自哪裡、是否已重新載入，記錄版本與設定是否存在即可。
+4. **請求。** 站點、角色、工作流程設定、支付 profile、語言根及供應商可以在請求時再篩選。看到全域開關開啟仍須在實際身分下驗收。
+
+## 核心、資料庫及路由
+
+| 名稱 | 設定來源與作用 | 缺值或錯誤時 |
+|---|---|---|
+| `PORT`、`NEXT_PUBLIC_SERVER_URL` | 本機程序及後台來源。CLI 明傳的 host、port 也要對照 | 來源錯誤會影響登入、重新導向、預覽及商店 URL。先看實際監聽位址 |
+| `ADDITIONAL_ALLOWED_ORIGINS` | 逗號分隔，與後台 URL 組成獲准來源清單 | 未設定時不增加額外來源。不要靠放寬來源解決獨立網站的代理路由限制 |
+| `WEBSITE_LANGUAGE_ROOTS` | 指定要處理的網站語言前綴，去重並過濾不合法值 | 無值時回空陣列。與 CMS 內真正的 `site-roots` 分開核對 |
+| `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_HOST_PORT` | Compose 的資料庫初始化與埠映射 | 已存在的資料卷不應當作全新空庫。先核對實際使用者與庫名 |
+| `DATABASE_URL`、`DATABASE_URL_TEST` | 應用連線與獨立測試連線 | 測試連線缺失時不保證隔離。核對後才執行會寫入的測試 |
+| `PAYLOAD_DB_PUSH` | 只有值為 `true` 時才使用推送模式 | 僅可用於可拋棄的本機環境。正式結構以遷移交付 |
+| `PAYLOAD_SECRET`、`PREVIEW_SECRET`、`CRON_SECRET` | 分別用於應用秘密、預覽及特定排程請求 | 各自獨立管理。變更應用秘密須重驗[整合金鑰及預覽](/docs/operations/database) |
+| `JOBS_AUTORUN` | production 且值非 `off` 時由應用輪詢指定工作 | 停用後另查有沒有專用 runner。接受工作不保證它已被處理 |
+
+## 登入、授權及功能
+
+| 名稱 | 判讀 |
+|---|---|
+| `ENTRA_TENANT_ID`、`ENTRA_CLIENT_ID`、`ENTRA_CLIENT_SECRET`、`SSO_ALLOWED_DOMAINS` | 前三項需同時有值才啟用 Entra。最後一項為逗號分隔的獲准網域。未填會套用程式預設，先核實是否合適。見[登入流程](/docs/operations/identity) |
+| `LEADSTECH_EDITION`、`LEADSTECH_FEATURES` | 未識別版別回落到 community。以逗號分隔功能，前置減號移除，未知項另列。在實機核對解析後的功能集合 |
+| `LEADSTECH_LICENSE_KEY`、`LEADSTECH_LICENSE` | 前者在範本，後者由執行時讀取。沒有確認自動轉換，見 [K02](/docs/operations/known-issues) |
+| `LEADSTECH_CUSTOMER`、`CENTRAL_URL`、`CENTRAL_API_KEY` | 實例識別缺值時為 local。後兩項須同時存在才建立 Central 連線。啟動探測不阻塞其他功能 |
+| `CUSTOMER_MODULE_SITES` | [編譯模組選站](/docs/extensions/blocks)。沒有一個有效正整數時，已有站點上下文的判斷會視為不限制站點 |
+| `CLOUDFLARE_TUNNEL_TOKEN` | 部署工具可能管理此設定。不能據此判定 CMS 已有外層存取控制。開發環境只使用獲准的私有存取，不對外開放 |
+
+## 儲存、寄信及 AI
+
+| 名稱 | 啟用與診斷 |
+|---|---|
+| `S3_BUCKET`、`S3_ENDPOINT`、`S3_REGION` | 有 bucket 才啟用物件儲存外掛。region 預設 auto，endpoint 可選。核對資料庫記錄、物件本體及受限下載 |
+| `S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`、`S3_FORCE_PATH_STYLE` | 獨立儲存憑證。除非字串值為 `false`，這份配置使用 path style。啟用外掛不保證能成功讀寫 |
+| `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS` | `resolveSmtpConfig` 先看 workflow-settings 的相應欄位。端口預設 587。主機或有效寄件地址缺失會回空設定。商務出貨郵件另查環境及帳密配對 |
+| `EMAIL_FROM_ADDRESS`、`EMAIL_FROM_NAME`、`SMTP_REQUIRE_TLS` | 先核對工作流程的寄件人設定。此解析器以 `smtpSecure` 或端口 465 判斷 secure，未見它讀取 `SMTP_REQUIRE_TLS`。請在受控收件環境驗證傳輸設定，勿單憑範本推論 |
+| `OPENAI_API_KEY` 及 `AI_<NAME>_KEY` | 來自供應商設定的環境變數名稱。AI Gateway 只接受允許的名稱格式，再檢查任務、模型及用量。密鑰留在伺服器，不能直接從 UI 或 hook 呼叫模型 |
+
+## 商店及付款
+
+| 名稱 | 啟用與診斷 |
+|---|---|
+| `COMMERCE_STOREFRONT_HOST`、`COMMERCE_STOREFRONT_ACCESS_ISSUER`、`COMMERCE_STOREFRONT_ACCESS_AUDIENCE` | 先核對當前 Host 及站點，再核對驗證來源和 audience。個別主機可用 `COMMERCE_ACCESS_AUDIENCE_<HOST_KEY>`。預設 audience 有 Host 條件 |
+| `COMMERCE_STOREFRONT_STRIPE_SECRET_KEY`、`COMMERCE_STOREFRONT_STRIPE_PUBLISHABLE_KEY`、`COMMERCE_STOREFRONT_STRIPE_WEBHOOK_SECRET` | 預設 profile 使用這三項。其他 profile 改以 `COMMERCE_STRIPE_<PROFILE>` 為前綴。這份解析器只接受測試格式的私鑰和公開鍵。Webhook 秘密另查，不可只以瀏覽器的結果確認訂單 |
+
+## 程式套件及交付
+
+| 名稱 | 啟用與診斷 |
+|---|---|
+| `CODE_PACKAGES_ENABLED`、`CODE_HOST_URL`、`CODE_HOST_TOKEN` | 管理開關只接受 `true`。主機客戶端需要可解析 URL 和 token。關閉管理功能不等於已將網站端的已發佈資產撤回 |
+| `CODE_HOST_DIR`、`CODE_HOST_PORT`、`CODE_HOST_IMAGE` | Code Host 獨立讀取這三項。必須指定保存套件程式的目錄，預設在 `127.0.0.1:3150` 監聽，容器映像預設為 `node:22-alpine`。核對主機端口與 CMS 所用的 URL |
+| `PACKAGES_DIR` | 沒有指定時使用應用的 private/packages 目錄。備份需逐一比對檔案和套件紀錄 |
+| `CDN_PROVIDER`、`CDN_CLOUDFLARE_ZONE_ID`、`CDN_CLOUDFLARE_TOKEN` | 套件交付的 Cloudflare 分支只在 provider 為 cloudflare 時生效。區域識別及 token 要另外核實，區分未啟用與設定無效 |
+| `PUBLISH_SOURCE`、`PUBLISH_DIRECTORY`、`PUBLISH_ROUTES`、`PUBLISH_SIGNAL_FILE` | 快照 worker 需要這四項。缺漏會阻止該程序正常啟動。確認 CMS 與 worker 所見的信號位置一致 |
+| `PUBLISH_DISCOVERY_PREFIXES`、`WEBSITE_DYNAMIC_PATHS` | 發現公開路徑的前綴及要排除的動態路徑。未列入排除的互動表單仍可能令建置失敗 |
+| `PUBLISH_PORT`、`PUBLISH_HOME_ROUTE`、`PUBLISH_NOINDEX` | 快照讀取服務另需要 `PUBLISH_DIRECTORY`。預設在 loopback 的 3392 監聽。noindex 只在字串為 `true` 時生效 |
+| `LEADSTECH_TRACKING`、`LEADSTECH_TRACKING_SITE_DOMAINS` | 主開關值要為 `on`。還要符合獲准站點網域、有效識別及環境。原生及快照行為見[追蹤驗收](/docs/api/discovery) |
+
+## 原始碼索引
+
+- `.env.example`
+- `scripts/link-env.mjs`
+- `apps/cms/next.config.ts`
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/auth/sso/config.ts`
+- `apps/cms/src/central/index.ts`
+- `apps/cms/src/customer/siteScope.ts`
+- `apps/cms/src/modules/sites/routing/websitePath.ts`
+- `apps/cms/src/workflow/mail.ts`
+- `apps/cms/src/commerce/shipmentMail.ts`
+- `apps/cms/src/commerce/storefrontIdentity.ts`
+- `apps/cms/src/commerce/storefrontSettings.ts`
+- `apps/cms/src/ai/constants.ts`
+- `apps/cms/src/ai/gateway.ts`
+- `apps/cms/src/packageManager/codeEnabled.ts`
+- `apps/cms/src/packageManager/codeHost.ts`
+- `apps/cms/src/packageManager/packageFiles.ts`
+- `apps/cms/src/packageManager/delivery.ts`
+- `apps/cms/src/sites/tracking.ts`
+- `packages/core-config/src/features.ts`
+- `apps/publish/worker.mjs`
+- `apps/publish/server.mjs`
+- `apps/code-host/src/main.ts`

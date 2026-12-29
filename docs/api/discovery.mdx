@@ -9,16 +9,17 @@ description: "了解 SEO、網站地圖、llms.txt、追蹤配置和網站健康
 ## 公開資訊由哪裏生成
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: 網站資訊輸出的來源
-  accDescr: 網頁中繼資料、網站地圖及文字索引各自使用已發佈內容，健康檢查再整合連結、素材與找不到的網址。
-  Content["頁面與內容"] --> Meta["標題、描述及結構化資料"]
-  Content --> Map["按網站產生 sitemap"]
-  Content --> Text["公開內容 · llms.txt"]
-  Map --> Robots["robots.txt 與索引設定"]
-  Content --> Scan["網站健康掃描"]
-  Assets["媒體及授權資料"] --> Scan
-  Miss["404 記錄與轉址"] --> Scan
+  accDescr: 站點索引設定直接控制獨立網域的 robots。網站地圖及文字索引另有路由與資料條件。
+  Settings["網站 allowIndexing"] --> Robots{"獨立網站 robots.txt"}
+  Robots -->|允許| Address["列出 sitemap 網址"]
+  Robots -->|不允許| Deny["禁止索引"]
+  Content["可公開內容"] --> Map["站點 sitemap.xml"]
+  Content --> Meta["頁面標題、描述及結構化資料"]
+  Content --> Default["預設路由 llms.txt<br/>Pages 和 Posts"]
+  Domain["一般獨立域 llms.txt"] --> Missing["無其他覆寫時回 404"]
+  Sources["固定前綴的 Pages、Posts、媒體<br/>404 計數及轉址等"] --> Scan["網站健康掃描"]
   Scan --> Report["問題、嚴重性及分數"]
 ```
 
@@ -27,10 +28,20 @@ flowchart TB
 | 網頁中繼資料 | 比較 title、description、Open Graph、canonical 與語言連結。核對獨立網域和前綴是否拼接正確。 |
 | 獨立網站 `/sitemap.xml` | `siteHostSitemap` 讀取該站已發佈頁面，再加入獨立條目的 URL，已有頁面優先。 |
 | `/pages-sitemap.xml`、`/posts-sitemap.xml` | 預設網站由獨立路由產生，檢查排除設定與快取標籤。 |
-| `/llms.txt` | 預設文字索引按語言讀取已發佈 Pages 和 Posts，略過排除項目。獨立網站網域能否供應該檔案需另核對路由。 |
+| `/llms.txt` | 預設文字索引按語言讀取已發佈 Pages 和 Posts，略過排除項目。一般非預設獨立網站網域沒有專用覆寫時，代理的副檔名規則會回 404。 |
 | `/robots.txt` | 一般獨立網站按 allowIndexing 生成，專用商店有不同條件。不可用 robots 充當內容授權。 |
 
 `websiteTracking` 會核對允許網域及設定。代理層為符合條件的網頁產生 nonce 和內容安全政策，避開草稿預覽和 RSC 請求。啟用後要重新比較快取標頭及實際載入的腳本。
+
+## 追蹤啟用與停用
+
+| 場景 | 檢查設定 | 驗收結果 |
+|---|---|---|
+| 原生頁 | `LEADSTECH_TRACKING=on`、`LEADSTECH_TRACKING_SITE_DOMAINS` 包含站點 domain、GTM 或 GA4 識別有效 | 在准許的公開頁檢查標記、nonce 及 CSP。另測預覽、RSC、不在清單的站點及停用狀態 |
+| 快照建置 | 來源輸出受支援的追蹤腳本及有效識別 | 核對不帶追蹤的頁面與可選的 tracked 副本。沒有帶追蹤的副本時，單開交付開關不會創建它 |
+| 快照交付 | 交付程序也需 `LEADSTECH_TRACKING=on` | 有 tracked 副本時使用它並回 `private, no-store`。停用後切回一般版本，核對回應標頭、頁面實際腳本及邊緣快取 |
+
+更改站點 ID 或網域後重新建置快照，在獲授權的測試設定核對瀏覽器實際載入。避免將帶追蹤的舊 HTML 留在共享快取。
 
 ## 健康分數與限制
 
@@ -56,3 +67,6 @@ flowchart TB
 - `apps/cms/src/siteHealth/index.ts`
 - `apps/cms/src/siteHealth/scan.ts`
 - `apps/cms/src/siteHealth/fixes.ts`
+- `apps/publish/snapshot.mjs`
+- `apps/publish/server.mjs`
+- `apps/publish/snapshot.test.mjs`

@@ -18,6 +18,48 @@ import Dictionary from '@site/src/components/Dictionary';
 - `object` 代表內嵌物件。頁面列出下一層直接鍵名，合併顯示相同摘要的分支。完整巢狀結構以相應行號的 TypeScript 宣告為準。
 - 關係來自欄位及行內物件對其他資源型別的直接引用。獨立命名的區塊介面、JSON 內容、字串 URL 和執行期查詢需要另看[區塊](/docs/content/pages)及[引用分析](/docs/editing/versions)。
 
+## 由型別追到寫入規則
+
+這個表格來自產生的 TypeScript 型別。要核實可寫條件，先在表中取得 slug 和欄位名，再到 `payload.config.ts` 追蹤相應集合或全域設定。查原生群組、陣列、`relationTo`、多值、必要條件、預設來源、權限函式及區塊名稱。以 `content-entries.root` 為例，設定是必填關聯，指向 `site-roots`，有預設函式及欄位讀取規則。須在當前請求核對預設值。
+
+- **型別中的 ?** 表示產生的文件型別可以省略。**設定必填** 取自欄位的 required。草稿、hook、上下文及 GraphQL create/update input 仍會改變實際要求。
+- **欄位權限** 表示該動作設有函式。它不代表一律批准。後台唯讀亦不是 API 的強制拒絕規則。
+- **關聯**　以 `pages.layout` 內的命名區塊為例，Upload 或 Relationship 可以再指向素材或其他文件。圖只計直接引用。上表沒有遞迴展開命名區塊的全部子型別。資料庫外鍵及版本表見[儲存與遷移](/docs/operations/database)。
+
+### 四個 TypeScript 可省略、配置卻標為必填的欄位
+
+下表的行號指向 `apps/cms/src/payload-types.ts`。可省略是讀取文件的型別特性。建立時仍要由伺服器預設、業務流程或有效輸入提供資料，並按當前模式通過驗證。
+
+| 資源及欄位 | 行號 | 固定版本的配置 |
+|---|---:|---|
+| `studio-sections.content` | 2303 | 必填 JSON，預設空陣列，另驗證 Studio 元件結構 |
+| `translation-jobs.title` | 3288 | 必填文字，後台唯讀，由建立工作的流程提供 |
+| `forms.confirmationMessage` | 2086 | 本地化 rich text，標為必填。須配合表單確認模式核對 |
+| `workflow-settings.levels` | 7500 | 必填選單，預設字串 `1`，可選 `1` 或 `2`，受啟用條件控制 |
+
+另外四個反例來自 [GraphQL 建立輸入](/docs/api/graphql)。不要把回應型別直接用作 mutation 的輸入。
+
+## 從命名區塊找出巢狀欄位
+
+[欄位路徑 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/fields-2f7c632a.csv) 以本版鎖定依賴載入預設配置，逐層走訪集合、全域設定、群組、頁籤、陣列及區塊。沒有名稱的版面容器不佔路徑，純介面欄位略過。相同欄位出現在不同資源或巢狀位置會分開計算。共 5,587 條路徑，當中 4,268 條在區塊內。這與上面的 TypeScript 頂層字典有不同的計算範圍。
+
+以 `pages` 的 `layout.[cta].links.link.reference` 為例，先在 `layout` 選取對應的 `cta` 區塊，再查 `links` 陣列內的 `link.reference`。`relationTo` 可見 `pages,posts`，表示可選目標集合。`hasMany` 為 False，表示這個關聯欄位只接受單一目標。方括號是清單內的區塊標記，不能原樣傳給 REST 或 GraphQL。
+
+| 欄位 | 能判讀甚麼 | 仍須核對 |
+|---|---|---|
+| `requiredFlag`、`defaultKind` | 配置是否標為必填，預設值屬於函式、常數型別或未指定 | 動態預設、條件顯示、草稿驗證及 hooks |
+| `relationTo`、`hasMany`、`localized` | 關聯目標、欄位自身多值及本地化標記 | 上層陣列、父層本地化、站點與語言根 |
+| `validation`、`access` | 是否有驗證函式及哪些動作設有欄位權限。共 124 條路徑有權限鍵 | 驗證可來自框架。空白權限欄仍受集合、全域設定及請求條件限制 |
+| `hidden`、`virtual`、`inBlock` | 欄位自身的隱藏、虛擬與區塊位置標記 | 後台顯示條件、實體欄位及最終回應 |
+
+要找引用素材的區塊，可先篩選 `inBlock` 為 True 及 `relationTo` 包含 `media`。這只能找出可能的結構關係。清理檔案前仍需檢查實際內容、版本、富文本、字串連結及外部引用。
+
+### 追一次表單引用
+
+1. 從 `pages.layout` 進入名為 `formBlock` 的區塊，查 `blocks/Form/config.ts`。`form` 是指向 `forms` 的必填單值關聯。CSV 路徑為 `layout.[formBlock].form`，放在容器或多欄下還有其他路徑。
+2. 以同一來源資源和目標資源為一對，對照字典各頂層欄位的直接引用。展開 `pages`、`studio-sections`、`content-entries` 和 `page-templates` 的命名區塊後，分別另見 7、7、7 和 9 對。合共 30 對可能引用，不代表實例已有 30 筆關聯。
+3. 在遷移快照查 `pages.layout`，這是 JSONB。訪客提交另存 `form_submissions`，不能用提交總數推算哪些版面引用表單。外鍵的 `SET NULL`、`CASCADE` 與應用服務的刪除政策分開查，見[資料庫驗收](/docs/operations/database)。
+
 ## 為何與 API 的數目不同
 
 `Config` 包含 66 個集合及 9 個全域設定，共 935 個頂層欄位。其中 7 個集合是框架內部資源。它們涉及工作、資料夾、文件鎖、偏好、遷移、鍵值和 MCP 授權。[API 權限索引](/docs/api/explorer?kind=resources)列的是 REST 文件有明確資源段落的 59 個集合和 9 個全域設定。
@@ -30,3 +72,11 @@ import Dictionary from '@site/src/components/Dictionary';
 - `apps/cms/src/payload.config.ts`
 - `apps/cms/scripts/generate-api-docs.ts`
 - `docs/api/REST.md`
+- `apps/cms/src/contentModels/dynamic.ts`
+- `apps/cms/src/collections/Pages/index.ts`
+- `apps/cms/src/blocks/Form/config.ts`
+- `apps/cms/src/collections/StudioSections.ts`
+- `apps/cms/src/ai/translationJobs.ts`
+- `apps/cms/src/workflow/settings.ts`
+- `docs/api/schema.graphql`
+- `apps/cms/src/migrations/20261228_101528_ltcms_520_521_shared_approval.json`

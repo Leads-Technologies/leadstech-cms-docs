@@ -8,7 +8,8 @@
       "architecture/decisions",
       "architecture/runtime",
       "architecture/routing",
-      "architecture/paths"
+      "architecture/paths",
+      "architecture/configuration"
     ]
   },
   {
@@ -46,7 +47,9 @@
       "api/graphql",
       "api/delivery",
       "api/publisher",
-      "api/discovery"
+      "api/discovery",
+      "api/custom",
+      "api/registrations"
     ]
   },
   {
@@ -70,7 +73,8 @@
       "extensions/packages",
       "extensions/code",
       "extensions/migration",
-      "extensions/central"
+      "extensions/central",
+      "extensions/core-development"
     ]
   },
   {
@@ -92,7 +96,8 @@
       "operations/testing",
       "operations/release",
       "operations/diagnostics",
-      "operations/reference"
+      "operations/reference",
+      "operations/known-issues"
     ]
   }
 ]

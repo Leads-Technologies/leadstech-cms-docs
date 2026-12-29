@@ -9,18 +9,20 @@ description: "從核心及網站模組版本配對開始，解釋組裝門檻、
 ## 核心到實例
 
 ```mermaid
-flowchart TB
+flowchart TD
   accTitle: 核心與網站模組的發行流程
-  accDescr: 核心與網站模組各自審查。實例組裝時確認核心範圍及合約，驗證建置、公眾路由、視覺和編輯後批准部署。內容透過 CMS 另行審批。
-  Core["通用核心 · 已驗證版本"] --> Gate["實例組裝 · gate.sh"]
-  Site["網站程式 · 已審查版本"] --> Gate
-  Gate --> Range["核心版本範圍與合約"]
-  Range --> Build["型別檢查及正式建置"]
-  Build --> View["公開頁無 Puck<br/>視覺與編輯驗收"]
-  View --> Approval["人工批准、備份與切換"]
-  Approval --> Runtime["指定的 CMS 實例"]
-  Data["內容與素材 · CMS 審批"] --> Runtime
-  Runtime --> Verify["登入與預覽<br/>前台與交付 API"]
+  accDescr: 依 Approach 2 的部署規格，assemble.sh 負責組裝，gate.sh 負責實例驗收。此圖描述程序，不表示已執行外部部署。
+  Core["已審查 Core"] --> Manifest["實例清單<br/>固定核心及網站模組版本"]
+  Module["已審查網站模組"] --> Manifest
+  Manifest --> Assemble["assemble.sh<br/>核對核心範圍、組裝指定模組"]
+  Assemble --> Gate["gate.sh<br/>型別、建置、公開頁無 Puck<br/>視覺及編輯驗收"]
+  Gate --> Ready{"結構相容且可回退？"}
+  Ready -->|否| Stop["停止，先演練資料復原"]
+  Ready -->|是| Approval["人工批准、備份及切換"]
+  Approval --> Site["指定實例"]
+  Content["CMS 內容另行審批"] --> Site
+  Package["Code Package 經獨立的安裝檢查"] -->|獲批後發佈| Site
+  Site --> Verify["驗收登入、預覽、公開頁和交付 API"]
 ```
 
 ### 各類交付物
@@ -34,7 +36,7 @@ flowchart TB
 | 文字、圖片、選單與頁面 | CMS 資料及媒體 | 對準網站與語言，核准正確版本並更新前台 |
 | 本技術文件站 | `leadstech-cms-docs` | main 通過測試，GitHub Pages 回應相同版本與首頁摘要 |
 
-核心的 `.github/workflows/ci.yml` 處理驗證。依 Approach 2，正式實例透過實例管理專案組裝及人工部署。舊版直接部署腳本保留歷史環境假設，不應直接套用於新實例。
+核心的 `.github/workflows/ci.yml` 處理驗證。依 Approach 2，正式實例透過實例管理專案組裝及人工部署。這是依 ADR-012 及 Core 架構文件整理的責任分工，未取得實例庫的組裝、驗收或切換紀錄。舊版直接部署腳本保留歷史環境假設，不應直接套用於新實例。
 
 ## 切換前後的核對
 
