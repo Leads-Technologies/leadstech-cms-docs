@@ -1,5 +1,5 @@
 {
-  "name": "ai-agent-engineering-learning-center",
+  "name": "leadstech-cms-docs",
   "version": "1.0.0",
   "private": true,
   "homepage": "https://leads-technologies.github.io/leadstech-cms-docs/",
@@ -12,21 +12,14 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test": "node --import tsx --test tests/unit/*.test.ts",
-    "test:training": "npm run examples && node scripts/test-training.mjs",
-    "examples": "node scripts/pack-example.mjs",
-    "curriculum": "node scripts/course-report.mjs",
-    "check:references": "node scripts/check-references.mjs",
-    "prestart": "npm run examples",
-    "prebuild": "npm run examples",
-    "evaluate": "node scripts/evaluate.mjs",
-    "verify": "node scripts/course-report.mjs --check && node scripts/verify-build.mjs"
+    "verify": "node scripts/verify-build.mjs",
+    "check:core": "node scripts/check-core.mjs"
   },
   "engines": {
     "node": ">=22.14"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
-    "@docusaurus/plugin-client-redirects": "3.10.2",
     "@docusaurus/plugin-content-docs": "3.10.2",
     "@docusaurus/plugin-content-pages": "3.10.2",
     "@docusaurus/theme-classic": "3.10.2",
@@ -35,7 +28,6 @@
     "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@mdx-js/react": "3.1.1",
-    "fflate": "0.8.4",
     "lucide-react": "0.548.0",
     "prism-react-renderer": "2.4.1",
     "react": "19.2.8",
@@ -50,12 +42,10 @@
     "@types/node": "22.20.8",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.2",
-    "ajv": "8.20.0",
     "cheerio": "1.0.0-rc.12",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
-    "unist-util-visit": "5.2.0",
-    "zod": "4.6.7"
+    "unist-util-visit": "5.2.0"
   },
   "browserslist": {
     "production": [

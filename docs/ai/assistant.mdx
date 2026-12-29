@@ -1,0 +1,67 @@
+---
+title: "編輯助手與附件建頁"
+sidebar_label: "編輯助手"
+description: "工作區 AI 如何取得編輯上下文、受限修改欄位，以及附件預覽和草稿建立的兩階段流程。"
+---
+
+工作區助手是 CMS 內部操作。`GET /api/ai-models/workspace-assistant` 查詢可用狀態，POST 提交問題及目前畫面。服務建立任務上下文後透過 Gateway 取得回應。此路徑不需要為每位編輯者另發 MCP 金鑰。
+
+## 欄位級的建議
+
+```mermaid
+flowchart TD
+  accTitle: 從畫布選取到可確認的編輯
+  accDescr: 助手依畫面及使用者權限建立有限欄位清單。模型給出建議後，編輯器按欄位比對，儲存仍走原有服務。
+  Screen["畫面、選取範圍與問題"] --> Auth["文件及角色檢查"]
+  Auth --> Text["擷取准許的文字與欄位鍵"]
+  Text --> Mode["判斷問答、編輯或審閱"]
+  Mode --> Model["AI Gateway"]
+  Model --> Reply["解析語言及建議"]
+  Reply --> Compare["比對目標欄位與原文"]
+  Compare --> Editor["人工採用後<br/>經編輯器儲存"]
+```
+
+`assistantLimits.ts` 定義文字項及區塊各最多 300，單一文字 2,500 字，文字合計 20,000 字，歷史輪次上限 6。欄位鍵採 `f` 加數字。長文被截取後，助手未必看見所有段落。處理單一欄位建議時應核對目前選取和文字是否仍相符。
+
+`POST /api/ai-models/assist` 提供標題、草稿、改善、縮短、擴充、自訂指令、SEO 和 FAQ 等動作。`extractText` 處理 Lexical 純文字及網站欄位的用途設定。圖片另有 `describe-image`、`missing-alt`、`fill-alt`。批次套用前要核對素材權限與替代文字的實際用途。
+
+## 由附件建立新頁面
+
+```mermaid
+sequenceDiagram
+  accTitle: 附件預覽與新草稿交易
+  accDescr: 預覽解析文件及圖片並傳回有效十五分鐘的計劃。確認後重新核對使用者、圖片、語言根及地址，才建立選中素材和頁面草稿。
+  participant U as 編輯者
+  participant A as 附件服務
+  participant G as Gateway
+  participant P as Payload
+  U->>A: multipart 預覽請求
+  A->>A: 核對容量、格式及網站
+  A->>G: 文件文字及適用圖片
+  G-->>A: 結構化計劃
+  A-->>U: plan、token、prefix、truncated
+  U->>A: 確認計劃及原圖片
+  A->>A: 驗證預覽、圖片及地址
+  A->>P: 交易內寫入素材和新草稿
+  P-->>U: id 及編輯連結
+```
+
+1. `POST /api/workspace-page/preview` 使用 multipart/form-data，帶 `root`、`prompt`、`useImages` 及 `files`。提示長度 1–2,000，最多五份附件，整個請求有 8 MiB 上限。支援的來源包括 DOCX、PDF 和圖片。
+2. 文件或圖片是參考資料。檢查輸出計劃中的標題、段落、圖片順序與 `truncated`。掃描文件的頁面影像只作參考。若有模型圖片輸入走 image 任務，否則走 writing。
+3. 預覽 token 綁定操作者、語言根、計劃及圖片指紋，有效 15 分鐘。`POST /api/workspace-page/draft` 重新提交 token、所需原圖片及可選 slug。圖片或順序有改變應重做預覽。
+4. 服務檢查地址及儲存目錄，交易內新增所需媒體和草稿。地址衝突回 409，無可用交易時可回 503。最後打開 `href` 逐段審閱。
+
+附件建頁和[頁面套件](/docs/extensions/packages)有各自的預覽格式、權限、時效及輸入欄位，兩種 token 不可互換。
+
+## 原始碼索引
+
+- `apps/cms/src/ai/workspaceAssistant.ts`
+- `apps/cms/src/ai/assistantIntent.ts`
+- `apps/cms/src/ai/assistantLimits.ts`
+- `apps/cms/src/ai/assistantReply.ts`
+- `apps/cms/src/ai/assist.ts`
+- `apps/cms/src/ai/images.ts`
+- `apps/cms/src/editor/data/textReplacement.ts`
+- `apps/cms/src/ai/pageAttachments/files.ts`
+- `apps/cms/src/ai/pageAttachments/endpoints.ts`
+- `apps/cms/src/ai/pageAttachments/plan.ts`

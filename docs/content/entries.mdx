@@ -1,0 +1,83 @@
+---
+title: "動態內容模型與獨立文章頁"
+sidebar_label: "內容模型與文章"
+description: "比較傳統文章、固定內容模型與動態條目，追蹤文章建立、版本核對及編輯。"
+---
+
+`posts`、`events`、`news` 是固定集合。後台新增的動態模型以 `content-definitions` 描述欄位，資料存在 `content-entries.values`。要透過 API 編輯文章，先辨認它屬於哪一類。
+
+## 模型與資料的生命週期
+
+```mermaid
+flowchart TD
+  accTitle: 動態模型與文章頁
+  accDescr: 啟用自己的頁面後，動態條目有網址、文章範本與可選內文。純資料條目則供列表或元件使用。
+  Def["content-definitions"] --> Rev["revision + fields"]
+  Rev --> Entry["條目 values<br/>及 modelSnapshot"]
+  Entry --> Own{"獨立頁？"}
+  Own -->|否| List["資料列表或區塊"]
+  Own -->|是| URL["語言根、資料夾及 slug"]
+  URL --> Page["獨立文章頁"]
+  Template["已發佈的文章範本"] --> Page
+  Body["容許的內文區塊"] --> Page
+```
+
+`enabled` 控制是否供新條目使用，`page.enabled` 決定有沒有自己的頁面，`page.body` 控制可否擺放內文區塊。模型亦可指定日期、摘要、圖片、替代文字、預設資料夾和結構化資料類型。
+
+- 定義的 `fields` 配置為 1 至 40 列，類型包括 `text`、`textarea`、`richText`、`number`、`date`、`select`、`checkbox`、`media`、`reference`、`tags`、`link` 和 `section`。
+- 依欄位類型設定必填、長度、選項、數值範圍、格式、媒體種類及標籤分支。`section` 是表單分組。
+- `effectiveFields` 按目前欄位順序組合資料。舊修訂遇到類型改變時可保留舊讀法，已選但後來移除的選項可保留標籤。變更鍵名、類型或刪除選項前應先評估既有值。
+- 固定模型另走 `/<prefix>/events/<slug>` 或 `/<prefix>/news/<slug>` 的匹配邏輯。活動用 `startsAt`，新聞用 `releaseDate`。兩者的 MCP 工具不會自動涵蓋動態條目。
+
+## 由後台建立一篇文章
+
+```mermaid
+sequenceDiagram
+  accTitle: 建立與更新範本文章
+  accDescr: 使用者先查語言根及可用範本，建立新草稿，再載入編輯資料。儲存時重新核對 updatedAt 和地址。
+  participant UI as 文章編輯器
+  participant API as 文章服務
+  participant DB as Payload
+  UI->>API: sites-articles，指定 root
+  API-->>UI: 資料夾、位置及模型選項
+  UI->>API: article-create，帶範本及草稿
+  API->>DB: 查網站、已發佈範本及模型
+  DB-->>API: 建立條目草稿
+  API-->>UI: id 與編輯網址
+  UI->>API: page-properties
+  API-->>UI: settings、data、href
+  UI->>API: editor-save，帶 data 及 updatedAt
+  API->>DB: 鎖定地址並重讀
+  alt 版本或網址已變更
+    API-->>UI: 409，保留輸入後重新載入
+  else 通過檢查
+    API-->>UI: 狀態及新的 updatedAt
+  end
+```
+
+以下路徑相對 `/api/content-entries`。
+
+| 操作 | 參數及契約 |
+|---|---|
+| `GET /sites-articles` | `root` 必填。用 `folder`、`year`、`page` 逐層查，`none` 可表達沒有資料夾或年份。`q` 跨所選根搜尋標題。負數資料夾 ID 代表尚未實體化的預設選項。 |
+| `POST /article-create` | `root`、`template`、`draft`，可選 `parent` 與 `folder`。parent 用於檢查放置政策，folder 決定內容資料夾。 |
+| `GET /:id/page-properties` | 讀取允許編輯的設定、畫布資料及編輯網址。 |
+| `POST /:id/editor-save` | 帶回 `data.content`、`data.root.props.entryDraft` 和最新版 `updatedAt`。可按用途選 `propertiesOnly`、`publish` 或 `submitForApproval`。 |
+
+建立即時範本文章時，範本要已發佈、可用、與模型及語言根屬同一網站。`draft` 帶 `title`、`slug`、`values`、`meta`。回應的 `href` 指向 `/editor/content/<id>`。建立操作只存草稿。
+
+## 寫入失敗時要保留甚麼
+
+更新前保存原始 `data` 和 `updatedAt`。範本文章缺少版本時間或版本已落後會收到 409。網址變動也會觸發 409，改址要用移動流程。重新取得最新資料，再由使用者確認保留哪些修改。
+
+標頭來自欄位，不接受在內文加入 Hero。模型禁用 body 時應傳空內容陣列。送審與直接發佈不能同時要求。這些限制是[文章範本](/docs/editing/templates)與審批工具都要重用的規則。
+
+## 原始碼索引
+
+- `apps/cms/src/contentModels/dynamic.ts`
+- `apps/cms/src/contentModels/schema.ts`
+- `apps/cms/src/contentModels/definitionChanges.ts`
+- `apps/cms/src/contentModels/articleWriter.ts`
+- `apps/cms/src/contentModels/entryEditor.ts`
+- `apps/cms/src/contentModels/entryPage.ts`
+- `apps/cms/src/siteTree/articles.ts`

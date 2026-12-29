@@ -1,0 +1,88 @@
+---
+title: "REST、Local API 與資料查詢"
+sidebar_label: "REST 與 Local API"
+description: "讀取 Payload REST 和 Local API，處理權限、過濾、分頁、關聯深度與草稿。"
+---
+
+集合按 slug 發出要求，例如 `GET /api/pages`。全域設定使用 `GET /api/globals/header`。自訂端點如 `/api/pages/site-tree` 由集合或外掛登記，不能只靠標準 CRUD 推算。
+
+## REST 與 Local API 的共同邊界
+
+```mermaid
+flowchart TD
+  accTitle: 不同入口進入內容服務
+  accDescr: REST 與 GraphQL 從請求取身分，在伺服器內的 Local API 則必須明確保留用戶與存取檢查。業務服務可在操作前後增加規則。
+  HTTP["REST 或 GraphQL"] --> Request["解析請求與使用者"]
+  Service["CMS 內部服務"] --> Local["Local API · req / user"]
+  Request --> Operation["集合或全域操作"]
+  Local -->|套用使用者權限| Operation
+  Operation --> Rules["存取控制、驗證及 Hooks"]
+  Rules --> DB[("文件與版本")]
+  DB --> Response["欄位選取與關聯展開"]
+```
+
+後台同來源通常透過 `POST /api/users/login` 取得 `payload-token` Cookie。伺服器腳本可用 `Authorization: JWT <token>`。從非瀏覽器用 Cookie 時亦要符合允許的 Origin。MCP 與 Delivery 使用各自的金鑰。
+
+## 查已發佈頁面
+
+以下是唯讀示範。`CMS_ORIGIN` 代表獲准的後台來源，`CMS_ROOT_PREFIX` 來自該實例的示範語言根。匿名讀取仍受存取規則限制。
+
+```bash
+curl --fail-with-body --silent --show-error --get "${CMS_ORIGIN}/api/pages" \
+  --data-urlencode "where[prefix][equals]=${CMS_ROOT_PREFIX}" \
+  --data-urlencode 'where[_status][equals]=published' \
+  --data-urlencode 'select[title]=true' \
+  --data-urlencode 'select[path]=true' \
+  --data-urlencode 'depth=0' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'page=1' \
+  --data-urlencode 'sort=path'
+```
+
+`docs` 是當頁結果。分頁時維持相同篩選與排序，按 `hasNextPage` 繼續。第一次先用 `depth=0` 取得關聯 ID，需要展示名稱才展開指定關聯。`select` 減少回應大小，無法取代資料權限。[Payload REST 參考](https://payloadcms.com/docs/rest-api/overview)說明標準介面。
+
+| 需要 | 使用方式 |
+|---|---|
+| 單一文件或筆數 | `GET /api/pages/:id` 或 `GET /api/pages/count` |
+| 授權後讀最新草稿 | `draft=true`，另確認網站與草稿權限 |
+| 查本地化欄位 | `locale=zh-Hant`，需要確認缺值時可用 `fallback-locale=none` |
+| 查頁面語言樹 | `where[root][equals]` 使用根 ID，或指定準確 `prefix` |
+| 取得歷史版本 | 先查集合是否啟用版本，再讀 `/versions` |
+| 新增與修改 | 標準建立用 POST，單筆修改用 PATCH 加 ID。編輯器、審批及套件應優先用專用操作 |
+
+## 在伺服器內代表使用者讀取
+
+```ts
+import type { PayloadRequest } from 'payload'
+
+export async function listPublishedPages(req: PayloadRequest, root: number) {
+  return req.payload.find({
+    collection: 'pages',
+    req,
+    user: req.user,
+    overrideAccess: false,
+    draft: false,
+    depth: 0,
+    limit: 10,
+    sort: 'path',
+    select: { title: true, path: true, prefix: true },
+    where: { and: [
+      { root: { equals: root } },
+      { _status: { equals: 'published' } },
+    ] },
+  })
+}
+```
+
+這段示意用於核心伺服器服務。保留 `req` 有助共用交易及上下文。代表使用者呼叫時明確關閉存取覆寫，避免高權限查詢超出原本身分。網站模組應使用[受限的 LoadContext](/docs/extensions/blocks)。參考 [Payload Local API](https://payloadcms.com/docs/local-api/overview)。
+
+## 寫入前的判斷
+
+通用 PATCH 可能接受條件式批次更新。若意圖是修改一份文件，先按 ID 及網站檢查內容與最新版，再傳最小修改。需要保留格式、政策與引用的視覺編輯，請跟隨[編輯器契約](/docs/editing/editor)。有副作用的要求不應因網絡錯誤直接重送。
+
+## 原始碼索引
+
+- `apps/cms/src/app/(payload)/api/[...slug]/route.ts`
+- `apps/cms/src/collections/Pages/index.ts`
+- `apps/cms/src/editor/server/server.ts`
+- `docs/api/CONVENTIONS.md`

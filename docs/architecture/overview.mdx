@@ -1,79 +1,83 @@
 ---
-title: "從使用情境推導系統架構"
-sidebar_label: "整體系統架構"
-description: "用讀取與執行兩條路徑列出必須保持的條件，找出需要獨立管理的資料與服務責任。"
+title: "LeadsTech CMS 系統架構"
+sidebar_label: "系統全景"
+description: "以請求、資料與部署三種視角理解多站 CMS、編輯器、API、資料庫及可選服務。"
 ---
 
-## 學習目標
+import RequestMap from '@site/src/components/RequestMap';
 
-用讀取與執行兩條路徑列出必須保持的條件，找出需要獨立管理的資料與服務責任。
+一個 CMS 實例可以管理多個網站。**Next.js 處理網域、畫面與 HTTP 路由，Payload 負責內容、權限、版本和工作流程。** 兩者在同一個應用程式內運行。編輯者儲存一份新草稿時，訪客仍應看到先前發佈的版本。
 
-<div className="scope-note" id="圖-1整體系統架構">這裏以報告匯出說明通用架構。要看完整的前端、知識庫和 MCP Server 如何接入既有系統，可直接對照 [Part 08 的實戰架構圖](../case-studies/hybrid-cms-agent-architecture.mdx#整體系統架構)。</div>
+## 從一次操作開始
 
-## 整體系統架構
+先選擇操作，再按圖中的步驟。每條路徑顯示請求在哪裏換身份、選版本或改變資料格式。
 
-「**如何匯出報告？**」和「**替我匯出 R7**」都從同一個前端送達 Agent Service。第一句需要適用於目前版本的手冊。第二句需要核實操作權限、確認目的地，最後拿到匯出服務的回執。
+<RequestMap/>
+
+## 系統全景
 
 ```mermaid
 flowchart TB
-  accTitle: 報告助手的整體系統架構
-  accDescr: 使用者透過前端把問題或指令交給 AI Agent Service。服務可向 LLM API 取得意圖建議，或向知識庫取得可讀的手冊段落。已確認的匯出工作經工具適配器交給匯出服務，由匯出服務記錄結果。前端接收引用或已核對的任務狀態。
-  U["使用者"] --> F["應用前端"]
-  F -->|"問題、指令與確認"| A["AI Agent Service"]
-  A -->|"答案、預覽與進度"| F
-  A <-->|"判斷意圖與欄位"| L["LLM API"]
-  A <-->|"可讀段落與來源"| K["RAG Knowledge Base"]
-  K --- V["操作手冊與索引"]
-  A -->|"已確認的操作"| M["Tool Adapter"]
-  M -->|"提交匯出要求"| B["報告匯出服務"]
-  B <-->|"寫入與核對"| D[("匯出紀錄")]
-  B -->|"任務 ID 或錯誤"| M
-  M -->|"工具結果"| A
+  accTitle: 平台元件與資料邊界
+  accDescr: 三種使用者通過不同入口進入同一個 CMS 實例，核心服務共用資料庫，外部能力按配置啟用。
+  Reader["網站訪客"] --> Web["網站路由"]
+  Writer["編輯及審批人員"] --> UI["Admin · Editor · Studio"]
+  Agent["AI 主機與外部應用"] --> API["MCP / REST / GraphQL"]
+  subgraph CMS["CMS 實例"]
+    Web --> View["React 渲染與區塊"]
+    UI --> Ops["編輯與審批服務"]
+    View --> Data["Payload<br/>存取規則與 Hooks"]
+    Ops --> Data
+    API --> Data
+    Ops -.-> AI["AI Gateway"]
+  end
+  Data --> PG[("PostgreSQL")]
+  Data --> Files[("媒體儲存")]
+  Data --> Jobs["工作佇列"]
+  AI -.-> Model["已配置模型"]
+  classDef primary fill:#133e56,stroke:#133e56,color:#ffffff
+  class Data primary
 ```
 
-先看 AI Agent Service 下方三條線。左邊的模型可以推斷「使用者想匯出 R7」。中間的知識庫能解釋「如何匯出」。只有右邊的業務服務能確認「R7 已匯出」。在這個例子中，**任務 ID 只證明工作已受理**，前端要等服務回報完成，才能顯示成功。
+圖中實線表示主要呼叫或資料依賴，虛線表示按需要才走的分支。工作佇列由 Payload 管理。圖中獨立顯示它，是為了標出同步回應與稍後執行的界線。一般查頁、儲存和 MCP 工具探索都不必叫用模型。
 
-箭頭標示資料的去向。Tool Adapter 可以是本機函式、REST 適配器或 MCP Client 與 Server。圖中的每一格都是一項責任，多項責任可以由同一個程序承擔。
+| 我要追查 | 第一個檢查點 | 接着看 |
+|---|---|---|
+| 網域對，頁面卻回傳 404 | Host、語言根及相對路徑 | [網域與路由](/docs/architecture/routing) |
+| 畫布正確，網站仍是舊版 | 草稿、發佈版本及快取 | [預覽與渲染](/docs/editing/preview) |
+| 文章為何不在 Pages | 模型是否提供獨立文章頁 | [動態內容](/docs/content/entries) |
+| 讓 AI 讀取指定網站 | 後台網域、MCP key、使用者範圍 | [MCP 連線](/docs/ai/mcp) |
+| 讓其他前端讀取資料 | 網站交付金鑰及版本 | [Delivery v1](/docs/api/delivery) |
+| 新增客製區塊 | 配置、核心能力與區塊合約 | [平台擴充](/docs/extensions/blocks) |
 
-## 列出架構必須維持的條件
+## 部署單位
 
-| 路徑 | 權威事實 | 應維持的條件 | 依賴不可用時 |
-| --- | --- | --- | --- |
-| 文件查詢 | 有權閱讀的手冊版本 | 引用可追溯，零寫入 | 說明無法查證或引導查閱原文 |
-| 產生預覽 | 資源、版本及當前權限 | 預覽固定且可取消 | 不產生有效批准 |
-| 執行任務 | 業務服務的操作紀錄 | 每項都對應獲准的資料 | 提交不明先對帳 |
-| 重連查詢 | 持久狀態與核實回執 | 只顯示有權閱讀的工作 | 無法讀取時不重送原操作 |
+```mermaid
+flowchart TB
+  accTitle: 一個實例的組裝與資料隔離
+  accDescr: 實例組裝流程選取核心與網站模組，通過檢查才產生應用。多個網站共用該實例，其他客戶使用獨立儲存。
+  Core["核心版本"] --> Gate["實例組裝與 gate.sh"]
+  Module["單一網站模組或預設模組"] --> Gate
+  Config["實例配置"] --> Gate
+  Gate --> Build["同一個 Next.js 應用"]
+  Build --> One["網站 A · 多個語言根"]
+  Build --> Two["網站 B · 多個語言根"]
+  Build --> Storage[("這個實例的資料庫與媒體")]
+  Build -.-> Central["Central · 授權及用量"]
+  Build -.-> Host["Code Host<br/>隔離程式套件"]
+```
 
-## 從需求推導依賴
+**實例、網站、語言根是三個不同範圍。** 實例界定資料庫及媒體。網站界定網域、成員與版面。語言根界定語言、地區與路徑前綴。同一個網站可有多棵頁面樹。僅憑 `slug` 或語言代碼無法唯一定位頁面。
 
-假設瀏覽器在送出確認後斷線。服務端應能從任務狀態找回使用者批准的版本和原操作鍵，向匯出服務查詢結果。如果只留下「好的，正在匯出」的對話紀錄，就無法決定可否重試。這是下一篇[參考架構](../architecture/reference-architecture.mdx#圖-10ai-agent-系統的邏輯元件)加入 State Store 和背景工作的原因。
+預設網站由 Next.js 直接渲染。專案另有[快照發佈器](/docs/api/publisher)、[授權服務](/docs/extensions/central)及[程式套件執行環境](/docs/extensions/code)。這三項各有啟用條件。不要假設每次請求都會經過這些服務。
 
-任務控制依賴的是「查可見證據」、「提交已批准操作」等具體能力。各適配器負責處理網絡、套件和版本。把依賴方向寫清楚，可以在不呼叫模型的情況下測試批准和重試，也可以在不修改 UI 的情況下更換檢索方式。
+## 閱讀版本
 
-## 用刪除元件的思考實驗驗證
+手冊以 Core `2f7c632a` 為準。文中路徑以 Core 儲存庫根目錄為起點，除非特別指明。圖例採用通用示範資料。想查全部圖表可到[架構圖集](/docs/architecture/atlas)，想核對數量和證據可看[版本及盤點方法](/docs/operations/reference)。
 
-若移除檢索功能，純操作路徑只要仍能查到權威規則，便應繼續準備預覽。若業務服務停機，公開手冊仍可提供說明。若身份服務無法驗證使用者，兩條受限路徑都要停用。把這些期望寫成故障測試，比直接指定幾台伺服器更能說明設計。
+## 原始碼索引
 
-小型單一問答服務可以只保留必要的三四個模組。可替換邊界也有成本，只有確實需要獨立測試、權限或變更的地方才值得增加一層。
-
-## 動手驗證
-
-將模型暫時停用後，已批准並固定好的三份匯出還可以繼續嗎？
-
-<details>
-<summary>查看驗收條件</summary>
-
-若原計劃、授權、批准有效，程式可直接依清單執行，回覆使用已核實的固定格式。若工作仍需語言消歧，就停在準備階段。架構圖應能指出這兩條不同的依賴。
-
-</details>
-
-## 本章總結
-
-架構從可交付的事實、不可違反的條件和故障行為開始。先分配責任，再決定部署方式。
-
-## 先修與下一步
-
-- 先修　03 至 06 的資料流與故障模式
-- 相關課題　[核心元件與資料邊界](../overview/core-components.mdx)、[Metrics](../observability/metrics.mdx)
-- 實戰對照　[追蹤批准後的工具呼叫及回執](../case-studies/hybrid-cms-agent-architecture.mdx#批准後的通訊時序)
-- 主線下一篇　[Reference Architecture](../architecture/reference-architecture.mdx)
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/plugins/index.ts`
+- `docs/ARCHITECTURE-APPROACH-2.md`

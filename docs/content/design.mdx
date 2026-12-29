@@ -1,0 +1,67 @@
+---
+title: "Studio 元件與網站主題"
+sidebar_label: "Studio 與主題"
+description: "了解 Experience Studio 資料的載入與渲染、主題合併、欄寬比例、共用片段及輸入清理。"
+---
+
+`builder === 'visual'` 的一般頁面從 `page.studio` 取元件樹。標準區塊頁則使用 `layout`。要改顏色、欄寬或富文字前，先確認這份文件走哪條路徑。
+
+## 主題與內容如何會合
+
+```mermaid
+flowchart TB
+  accTitle: Studio 頁面的主題來源與渲染
+  accDescr: 全域主題與該網站的核准設定合併，清理後供畫布及前台共用。網站渲染另外解析共用片段及清理各欄位。
+  Legacy["site-theme · 全域設定"] --> Merge["合併非空欄位"]
+  Site["網站 approvedDesignTheme"] --> Merge
+  Merge --> Theme["normalizeTheme"]
+  Theme --> Canvas["Studio 編輯器"]
+  Theme --> Render["StudioRender"]
+  Page["page.studio"] --> Canvas
+  Page --> Resolve["對應網站與語言<br/>解析共用片段"]
+  Resolve --> Clean["清理富文字"]
+  Clean --> Render
+  Render --> Vars["根容器的 CSS 變數及字體"]
+```
+
+`getSiteStudioTheme` 同時取得網站的 `approvedDesignTheme` 與快取的 `site-theme`。合併時忽略空字串和 null，先放全域值，再用網站提供的值覆蓋。`normalizeTheme` 最後處理格式。若網站給了非空但無效的值，該欄會落到內建預設值。
+
+| 欄位 | 接受值 | 顯示方式 |
+|---|---|---|
+| `primaryColor`、`accentColor` | 3 或 6 位十六進位色碼，包含 `#` | `--lt-primary`、`--lt-accent` |
+| `radius` | none、sm、md、lg | `--lt-radius` 對應 0、4、8、16 px |
+| `font` | sans、serif、system | 根容器的 `fontFamily` |
+
+全域主題由管理員更新。修改後的 hook 在允許時重新驗證 `global_site-theme` 及根版面。排查「改了全域顏色仍然不變」時，先檢查網站有沒有覆蓋同一欄，再看該元件是否使用相關變數。
+
+## 元件樹與欄寬
+
+`studioConfig` 的根容器為 `lt-studio-page`。它從 metadata 取得 theme。`emptyStudioData` 的初始結構包含 `root.props`、`content` 及 `zones`。下列名稱屬於 Studio 配置，與[一般區塊字典](/docs/content/pages)有不同的識別。
+
+| 功能 | 元件 |
+|---|---|
+| 容器及引用 | `Section`、`Columns`、`SharedSection` |
+| 標題與內文 | `Hero`、`Heading`、`RichText`、`Text` |
+| 媒體與行動 | `Image`、`Button`、`FeatureGrid`、`Spacer` |
+
+欄寬按 12 格計算，支援兩至四欄及 desktop、tablet 設定。長度要與欄數一致，每欄為至少 1 的整數，總和為 12。例子將 `[4,4,4]` 的首條分隔線右移兩格，得到 `[6,2,4]`。`resizeColumnBoundary` 只調整相鄰兩欄，並限制最小值。
+
+## 編輯與輸出驗收
+
+`/studio/edit/[...websitePath]` 會讀作者地址、帳戶及網站編輯權，再判斷 visualBuilder 開關、商店頁類型及 builder。編輯器取得主題、範本政策、語言副本入口與可否發佈的資訊。商店頁另依[商店範本](/docs/commerce/storefront)處理。
+
+`sanitizeStudioData` 依元件配置找出 richtext 欄位，保留允許的標題、段落、清單和基本格式。一般連結元件另經 `safeHref`。應覆蓋巢狀內容、空文字、無效連結、缺少共用片段及不同語言。
+
+`StudioRender` 的伺服器實作使用 Puck 的 Render 接口。公開網站的**瀏覽器程式包**仍需通過[無 Puck 檢查](/docs/operations/testing)。驗收時並排比較畫布、歷史版本、預覽和正式頁面的主題與欄寬。
+
+## 原始碼索引
+
+- `apps/cms/src/website/theme/resolve.ts`
+- `apps/cms/src/website/theme/config.ts`
+- `apps/cms/src/website/pages/SitePage/index.tsx`
+- `apps/cms/src/app/(studio)/studio/edit/[...websitePath]/page.tsx`
+- `packages/experience-studio/src/config.tsx`
+- `packages/experience-studio/src/render.tsx`
+- `packages/experience-studio/src/theme.ts`
+- `packages/experience-studio/src/columns.ts`
+- `packages/experience-studio/src/sanitize.ts`

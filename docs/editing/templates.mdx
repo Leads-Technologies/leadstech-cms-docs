@@ -1,0 +1,70 @@
+---
+title: "頁面政策與即時文章範本"
+sidebar_label: "範本與政策"
+description: "分辨頁面初始結構、放置政策、Studio 快照與文章即時範本。"
+---
+
+同樣叫作「範本」，使用時間可以不同。部分頁面建立時取得初始結構或政策快照，文章則可以持續引用一份已發佈範本。更改範本之前，要先看哪一種機制會影響已存在的內容。
+
+## 放置政策如何選擇
+
+```mermaid
+flowchart TD
+  accTitle: 建立頁面或文章時選擇範本
+  accDescr: 先找最接近父節點的網站政策，再退到網站層。選項仍需符合網站、模型、發布及功能開關條件。
+  Site["網站與目的父頁"] --> Walk["由父頁向上檢查政策"]
+  Walk --> Found{"找到符合的政策？"}
+  Found -->|是| IDs["使用該層範本清單"]
+  Found -->|否| Fallback["網站根政策或無額外限制"]
+  IDs --> Validate["核對範本與網站<br/>以及種類與能力"]
+  Fallback --> Validate
+  Validate --> Page["初始化頁面資料"]
+  Validate --> Article["連結文章範本與模型"]
+```
+
+`placementTemplateIds` 只看同一網站。父頁從近到遠比對，第一個匹配項生效。沒有匹配項才看 `parent=null` 的網站政策。回傳 `null` 表示這層沒有額外清單限制，空陣列是另一種結果。舊政策集合仍見於合約，實際選項要以 `readPlacementPolicies` 的當前輸出為準。
+
+## 三種約束
+
+| 類型 | 建立時 | 日後修改 |
+|---|---|---|
+| 標準區塊頁 | 依可用範本建立或檢查初始區塊 | 檢查原範本、限制元件、種類及結構。一般更新不可任意改 `template`。 |
+| Studio 視覺頁 | 把視覺範本規則快照存入 `templatePolicy` | `validateTemplateStructure` 比對原快照、舊 studio 及新 studio。 |
+| 動態文章 | 以已發佈範本關聯內容模型，建立個別條目 | 編輯條目欄位與內文。已發佈文章範本可以改變引用文章的顯示。 |
+
+## 文章版面如何組合
+
+```mermaid
+flowchart TB
+  accTitle: 文章範本與個別內容組合
+  accDescr: 語言中立的版面在顯示時解析條目值、欄位標籤和內文。變更範本與修改單篇文章有不同影響範圍。
+  A["已發佈 articleLayout"] --> Field["entryField · 標題和欄位"]
+  A --> Body["entryBody · 內文插槽"]
+  A --> Related["目錄或相關文章"]
+  Model["模型欄位與語言標籤"] --> Field
+  Values["個別條目 values"] --> Field
+  Content["個別條目 layout"] --> Body
+  Field --> View["React 文章頁"]
+  Body --> View
+  Related --> View
+```
+
+`automaticArticleLayout` 優先安放日期、標題、導言、首張合適的圖片，再安排其他欄位、內文與標籤。`validateArticleLayout` 會檢查以下條件。
+
+- 最多 100 個版面元件，必須且只能有一個 `entryBody`。
+- `entryContents`、`entryRelated` 與舊 `entryHeader` 分別最多一個。
+- `entryField` 的鍵須存在於模型可用欄位或內建 title、tags，大小為 normal 或 large。
+- 內文允許的元件清單要合法且不可重複。條目本身仍須符合模型是否容許 body 的設定。
+
+**驗收範例**　以同一範本建立兩篇示範文章，分別填不同摘要。只改一篇摘要時，另一篇不變。預覽及發佈共用範本的版面修改後，兩篇已發佈內容均應以正確語言、欄位及原有內文顯示。
+
+## 原始碼索引
+
+- `apps/cms/src/pageTemplates/allowed.ts`
+- `apps/cms/src/pageTemplates/policy.ts`
+- `apps/cms/src/pageTemplates/enforce.ts`
+- `apps/cms/src/pageTemplates/structure.ts`
+- `apps/cms/src/contentModels/articleTemplate.ts`
+- `apps/cms/src/contentModels/articleTemplateService.ts`
+- `apps/cms/src/contentModels/ownEntryPage.tsx`
+- `apps/cms/tests/e2e/template-placement.e2e.spec.ts`

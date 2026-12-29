@@ -1,0 +1,66 @@
+---
+title: "Central 授權與實例通訊"
+sidebar_label: "Central"
+description: "說明 Central 與每個 CMS 實例的邊界，列出授權、客戶識別、用量回報和失聯時的行為。"
+---
+
+Central 是可獨立運行的平台服務，維護實例識別、授權及用量。CMS 端透過 `@leadstech/central-api` 與它通訊。先分清楚實例本機的授權檢查，以及需要網絡的客戶查詢、用量回報。
+
+## 啟動與發佈的兩條路徑
+
+```mermaid
+flowchart TB
+  accTitle: Central 服務與 CMS 的交互
+  accDescr: CMS 啟動時可在本機驗證授權，也可查詢 Central。頁面首次進入發佈狀態後非同步上報用量。Central 另有自己的資料庫。
+  Start["Node 啟動 · register"] --> License["本機驗證授權"]
+  Start --> Config{"已配置服務與憑證？"}
+  Config -->|否| Local["略過遠端查詢"]
+  Config -->|是| Client["Central Client"]
+  Publish["頁面由未發佈變為已發佈"] --> Event["非同步 page.published"]
+  Event -.->|有配置| Client
+  Client --> Lookup["whoami / usage"]
+  Lookup --> Service["Central HTTP 服務"]
+  Admin["平台管理操作"] --> Service
+  Service --> DB[("Central PostgreSQL")]
+  Client -.->|連線失敗| Warn["記錄降級訊息"]
+```
+
+`CENTRAL_URL` 和 `CENTRAL_API_KEY` 齊備才建立客戶端，預設逾時 1,500 毫秒。`LEADSTECH_LICENSE` 用於本機驗證。`LEADSTECH_CUSTOMER` 用於識別實例。這些設定只屬於伺服器，不能嵌入瀏覽器、靜態輸出、查詢字串或診斷截圖。
+
+## Central 的 HTTP 介面
+
+下列路徑相對於 Central 服務，與[CMS API 索引](/docs/api/explorer)分開計算。
+
+| 使用者 | 方法及路徑 | 作用及驗收 |
+|---|---|---|
+| 監察 | `GET /health` | 回傳服務和版本。再獨立檢查業務讀取。 |
+| 平台管理 | `POST /admin/customers` | 需要管理憑證、識別及名稱。可設定方案、能力及期限。回應含授權和存取憑證，按密鑰處理。 |
+| 平台管理 | `GET /admin/usage` | 用量彙總，用來對照事件入帳。 |
+| 實例 | `GET /v1/whoami` | 取得 customer、name、status，核對是否連到預期實例。 |
+| 實例 | `GET /v1/license/verify` | 驗證指定或已儲存的授權。應檢查 `valid` 及 `reason`，包括授權與實例不符的情況。 |
+| 實例 | `POST /v1/usage` | 事件名必填。數量使用正整數，無效時預設為 1。可附 meta。 |
+| 實例 | `POST /v1/ai/complete` | 本版為回顯佔位實作，回傳帶前綴的輸入並以字數估算用量。 |
+
+**真正的模型請求走 [AI Gateway](/docs/ai/gateway)。** 回顯端點有 HTTP 回應和用量紀錄，仍不足以驗證模型推理、工具調用或費用。
+
+## 發佈時的事件語義
+
+`reportPagePublication` 在文件進入已發佈狀態時觸發，略過已經發佈的前一狀態及明確停用回報的 context。事件會附頁面識別、路徑和 slug。實例要先確認這些中繼資料適合傳送。
+
+用量回報採非同步方式，失聯時記錄警告，發佈請求可繼續。排查差異時先看狀態轉換、設定及日誌，再核對 Central 已接收的事件。重新發佈現有內容可能不會再次產生同一事件，不能用來補帳。
+
+## 驗證矩陣
+
+1. 不配置 Central，驗證本機啟動、編輯及發佈流程可用。
+2. 在測試實例配置有效身分，交叉檢查 `whoami` 與授權中的實例，檢查回應內容。
+3. 建立示範草稿並按審批流程發佈，核對一次狀態轉換和對應用量。
+4. 在隔離測試服務模擬逾時，確認日誌有降級提示，CMS 的發佈結果及前台可用性可獨立判斷。
+
+## 原始碼索引
+
+- `apps/central/src/app.ts`
+- `apps/central/src/db.ts`
+- `packages/central-api/src/index.ts`
+- `apps/cms/src/instrumentation.ts`
+- `apps/cms/src/central/index.ts`
+- `apps/cms/src/collections/Pages/hooks/reportPublish.ts`

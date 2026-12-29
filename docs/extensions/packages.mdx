@@ -1,0 +1,77 @@
+---
+title: "頁面套件、網站 ZIP 與還原點"
+sidebar_label: "內容套件"
+description: "分清單頁 JSON、網站內容 ZIP、已儲存套件、相依映射和回復能力。"
+---
+
+移動內容時先選套件種類。單頁 JSON 適合建立一份新草稿，網站 ZIP 可搬運多種相依資料。可執行程式另走[程式套件](/docs/extensions/code)。三者的預覽、可覆寫範圍及回復方式不同。
+
+## 單頁套件流程
+
+```mermaid
+sequenceDiagram
+  accTitle: 單頁套件預覽及安裝
+  accDescr: 來源匯出最新標準區塊頁，再由目的端檢查地址和相依。使用者確認後，服務重新計算計劃並建立新草稿。
+  participant A as 操作者
+  participant S as 套件服務
+  participant P as Payload
+  A->>S: 選來源頁和目的語言根
+  S->>P: 讀最新草稿並轉可攜引用
+  S-->>A: 格式版本 1 的頁面套件
+  A->>S: 預覽套件、root、可選 slug
+  S->>P: 查權限、目的地與相依
+  S-->>A: ready、問題及可用 previewToken
+  A->>S: 確認相同計劃
+  S->>S: 核對預覽時效與最新摘要
+  S->>P: 建立新頁面草稿
+  S-->>A: id、path 及 draft
+```
+
+`leadstech-page-package` 的 `schemaVersion` 為 1，上限 2 MiB，`requires` 最多 20 項，layout 最多 300 項。匯出使用標準區塊頁，不能將 Studio 視覺頁當作同一格式。列表每頁 30 項，列得出來仍需驗證是否可匯出。
+
+| REST 操作，相對 `/api/package-manager` | MCP 對應 |
+|---|---|
+| `GET /` | `listSitePackages` |
+| `POST /pages` | `findPackagePages` |
+| `POST /export` | `exportPagePackage` |
+| `POST /preview` | `previewPagePackage` |
+| `POST /install` | `installPagePackageDraft` |
+
+REST 預覽使用 `package` 物件。MCP 使用 `packageJson` 字串，最後安裝另要求 `confirmed=true`。就緒時計劃有效 10 分鐘，綁定操作者、輸入及當時摘要。目標已變、相依改變或預覽過期時要重新請求預覽。這套工具不提供整站安裝或直接發佈。
+
+## 整站 ZIP 的相依解析
+
+```mermaid
+flowchart TD
+  accTitle: 網站 ZIP 的預覽、映射與發佈
+  accDescr: 先驗證封包與程式相容性，按相依次序比對原有記錄，重建識別與引用，審閱草稿後才切換公開內容。
+  Archive["網站內容 ZIP"] --> Check["驗證檔案、來源<br/>及程式版本"]
+  Check --> Keys["比對來源識別與自然鍵"]
+  Keys --> Mapping["建立來源至目的 ID 對照"]
+  Mapping --> Plan["建立、覆寫、略過或相同"]
+  Plan --> Journal["核對修改紀錄及安裝計劃"]
+  Journal --> Drafts["安裝及檢查草稿"]
+  Drafts --> Live["核准後發佈及檢查網站"]
+```
+
+網站 ZIP 上限為 100,000,000 bytes。`websiteRecords.ts` 以指定順序處理標籤、模型資料夾與定義、活動和新聞、共用內容、表單、範本、內容條目及商品相關資料。自動對照會考慮相同網站下的 ID 與建立時間、預設範本和自然鍵。跨實例不能直接沿用數字 ID。
+
+`/api/package-manager/website-archives/:site` 下包含 build-plan、build、contents、edits、install、publish、uninstall、check-website 及 refresh-cdn 等操作。碰撞政策可選 skip 或 overwrite，先檢查新增、覆寫、跳過與相同的筆數。若依賴特定網站程式版本，安裝及公開時分別檢查相容性。
+
+## 回復與對帳
+
+- `websiteArchiveService.ts` 維護變更日誌，卸載或回復前比對安裝後的新編輯，按可用選項決定保留或復原。先檢查目前版與上一版關係。
+- `package-restore-points` 的摘要包含網站、時間及頁面和標籤識別資料。它沒有完整資料庫、媒體原檔和所有歷史版本。跨站大量覆寫前仍要有[可驗證的備份](/docs/operations/database)。
+- CDN 更新在主要狀態保存後處理。若公開內容正確但邊緣仍舊，先核對清除和網站檢查結果，避免重覆安裝。
+- `/saved` 系列端點處理儲存、建置及下載套件記錄。不要單靠相同副檔名判斷格式。
+
+## 原始碼索引
+
+- `apps/cms/src/packageManager/format.ts`
+- `apps/cms/src/packageManager/service.ts`
+- `apps/cms/src/packageManager/limits.ts`
+- `apps/cms/src/packageManager/websiteRecords.ts`
+- `apps/cms/src/packageManager/websiteInstall.ts`
+- `apps/cms/src/packageManager/websiteArchiveService.ts`
+- `apps/cms/src/packageManager/restorePoints.ts`
+- `apps/cms/src/packageManager/endpoints.ts`

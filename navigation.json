@@ -1,0 +1,98 @@
+[
+  {
+    "name": "系統架構",
+    "docs": [
+      "architecture/overview",
+      "architecture/atlas",
+      "architecture/workspace",
+      "architecture/decisions",
+      "architecture/runtime",
+      "architecture/routing",
+      "architecture/paths"
+    ]
+  },
+  {
+    "name": "內容與資料",
+    "docs": [
+      "content/model",
+      "content/sites",
+      "content/pages",
+      "content/entries",
+      "content/shared",
+      "content/locales",
+      "content/media",
+      "content/forms",
+      "content/dictionary",
+      "content/design"
+    ]
+  },
+  {
+    "name": "編輯與審批",
+    "docs": [
+      "editing/editor",
+      "editing/templates",
+      "editing/preview",
+      "editing/versions",
+      "editing/approval",
+      "editing/admin"
+    ]
+  },
+  {
+    "name": "API 與交付",
+    "docs": [
+      "api/overview",
+      "api/explorer",
+      "api/rest",
+      "api/graphql",
+      "api/delivery",
+      "api/publisher",
+      "api/discovery"
+    ]
+  },
+  {
+    "name": "AI 與 MCP",
+    "docs": [
+      "ai/mcp",
+      "ai/tools",
+      "ai/validation",
+      "ai/proposals",
+      "ai/gateway",
+      "ai/assistant",
+      "ai/search",
+      "ai/translation",
+      "ai/tool-design"
+    ]
+  },
+  {
+    "name": "平台擴充",
+    "docs": [
+      "extensions/blocks",
+      "extensions/packages",
+      "extensions/code",
+      "extensions/migration",
+      "extensions/central"
+    ]
+  },
+  {
+    "name": "商務系統",
+    "docs": [
+      "commerce/storefront",
+      "commerce/checkout",
+      "commerce/orders"
+    ]
+  },
+  {
+    "name": "開發與維運",
+    "docs": [
+      "operations/local",
+      "operations/identity",
+      "operations/permissions",
+      "operations/jobs",
+      "operations/database",
+      "operations/testing",
+      "operations/release",
+      "operations/diagnostics",
+      "operations/reference"
+    ]
+  }
+]

@@ -1,0 +1,57 @@
+---
+title: "關鍵字與語意搜尋"
+sidebar_label: "搜尋與索引"
+description: "比較精確查詢、網誌關鍵字、條目搜尋與語意索引，列出排名算法和已知前綴限制。"
+---
+
+要找已知網址或 ID，優先使用結構化條件。要找與一句描述相近的內容，才使用語意搜尋。搜尋為空可能只是該文件未被索引。
+
+## 四個搜尋入口
+
+| 路徑 | 資料範圍 | 限制 |
+|---|---|---|
+| REST 或 `findPages` | 按 ID、前綴、路徑、條件或版本查頁面 | 按使用者權限。多站要指定目標根。 |
+| `search` 外掛集合 | 網誌 posts 的關鍵字索引 | 讀取規則另考慮網站成員模式。 |
+| `/api/delivery/v1/entries?q=…` | 指定網站的已發佈動態條目 | 不會回傳草稿搜尋結果。 |
+| `GET /api/ai-models/search`、`searchContent` | 已建立向量索引的 Pages 與 Posts | 需要可用 searchModel，兩入口的參數上限不同。 |
+
+## 建立與查詢向量
+
+```mermaid
+flowchart TB
+  accTitle: 語意索引與查詢兩條路
+  accDescr: 發佈資料經篩選及文字切片後存入向量。查詢按模型、語言及網站權限篩選，再逐文件取最高分片段。
+  Save["發佈、撤下或刪除"] --> Read["讀取公開版本及語言"]
+  Read --> Check{"符合收錄條件？"}
+  Check -->|否| Remove["清除對應舊片段"]
+  Check -->|是| Chunk["分段及內容識別"]
+  Chunk --> Embed["必要時建立向量"]
+  Embed --> Table[("ai-embeddings")]
+  Query["輸入查詢"] --> QV["查詢向量與可見範圍"]
+  QV --> Rank["限定模型、語言<br/>及授權範圍再排名"]
+  Table --> Rank
+  Rank --> Best["各文件最佳片段<br/>與完整網址"]
+```
+
+`indexDocument` 按內容語言讀取已發佈文件並關閉欄位回退。缺標題、排除 sitemap、版本或語言樹不符合時清除相應片段。有適用模型時，以約 1,200 字為切片目標，最多 40 片，片段附上標題。模型記錄 ID 及文字共同參與變化判斷。
+
+`semanticSearch` 讀取同語言及模型的候選向量，用餘弦相似度排名。標題完全包含查詢加 0.05，片段包含加 0.02。按來源與文件 ID 只保留最高分，摘要最多 220 字。使用網站成員模式的請求先列出可見已發佈頁面，搜尋限制到該批頁面。
+
+目前在應用層讀取候選向量後逐筆計分。隨資料量增加，量度候選筆數、記憶體和查詢延遲，再評估是否需要改索引方式。
+
+## 已驗證的邊界
+
+- MCP `searchContent` 接收 `query`、可選 `locale` 和 `limit`，支援 en、zh-Hant，預設 8，最多 20。REST 用 `q`，可傳三種網站語言，預設 10，最多 30。介面接受語言不代表模型已驗證該語言的排名。
+- **自訂前綴可能漏查。** 本版 `ai/search.ts` 將頁面的實際前綴與固定 `LOCALE_PREFIX[locale]` 比較。示範對照中 `/en` 有片段，自訂英文前綴沒有。先用 root 及 path 精確查詢，修正前單純重建索引仍會遇到同一條件。
+- 管理員透過 `GET /api/ai-models/search-index` 檢查，POST 會進行重建並可能產生模型成本。先確認模型、用量、資料範圍及測試問題。
+- 缺搜尋模型可回 503，模型無回應可回 502，REST 查詢限流或付費預算用盡可回 429。錯誤與「已查詢但無匹配」要分開顯示。
+
+## 原始碼索引
+
+- `apps/cms/src/ai/search.ts`
+- `apps/cms/src/ai/gateway.ts`
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/search/beforeSync.ts`
+- `apps/cms/src/contentModels/searchEntries.ts`
+- `apps/cms/src/delivery/index.ts`
+- `apps/cms/tests/int/ai-search.int.spec.ts`

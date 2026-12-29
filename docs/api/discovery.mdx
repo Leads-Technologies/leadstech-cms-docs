@@ -1,0 +1,58 @@
+---
+title: "網站索引、追蹤與健康檢查"
+sidebar_label: "SEO 與健康檢查"
+description: "了解 SEO、網站地圖、llms.txt、追蹤配置和網站健康掃描的資料邊界。"
+---
+
+公開網址、搜尋引擎索引、語意索引是三套不同機制。公開頁面可以被刻意排出 sitemap，出現在 sitemap 的頁面也未必符合向量索引的條件。
+
+## 公開資訊由哪裏生成
+
+```mermaid
+flowchart TB
+  accTitle: 網站資訊輸出的來源
+  accDescr: 網頁中繼資料、網站地圖及文字索引各自使用已發佈內容，健康檢查再整合連結、素材與找不到的網址。
+  Content["頁面與內容"] --> Meta["標題、描述及結構化資料"]
+  Content --> Map["按網站產生 sitemap"]
+  Content --> Text["公開內容 · llms.txt"]
+  Map --> Robots["robots.txt 與索引設定"]
+  Content --> Scan["網站健康掃描"]
+  Assets["媒體及授權資料"] --> Scan
+  Miss["404 記錄與轉址"] --> Scan
+  Scan --> Report["問題、嚴重性及分數"]
+```
+
+| 輸出 | 如何驗證 |
+|---|---|
+| 網頁中繼資料 | 比較 title、description、Open Graph、canonical 與語言連結。核對獨立網域和前綴是否拼接正確。 |
+| 獨立網站 `/sitemap.xml` | `siteHostSitemap` 讀取該站已發佈頁面，再加入獨立條目的 URL，已有頁面優先。 |
+| `/pages-sitemap.xml`、`/posts-sitemap.xml` | 預設網站由獨立路由產生，檢查排除設定與快取標籤。 |
+| `/llms.txt` | 預設文字索引按語言讀取已發佈 Pages 和 Posts，略過排除項目。獨立網站網域能否供應該檔案需另核對路由。 |
+| `/robots.txt` | 一般獨立網站按 allowIndexing 生成，專用商店有不同條件。不可用 robots 充當內容授權。 |
+
+`websiteTracking` 會核對允許網域及設定。代理層為符合條件的網頁產生 nonce 和內容安全政策，避開草稿預覽和 RSC 請求。啟用後要重新比較快取標頭及實際載入的腳本。
+
+## 健康分數與限制
+
+`siteHealth/scan.ts` 從 100 分起計，high 扣 5、medium 扣 2、low 扣 1，最低 0 分。檢查以 pages、posts、媒體、轉址及 404 記錄等為主。分數不能代表所有動態文章、外部連結或商店流程都已通過。
+
+| 嚴重性 | 項目 |
+|---|---|
+| 高 | 失效連結、已到期或接近 30 日內到期的素材授權 |
+| 中 | 找不到的路徑、欠缺圖片替代文字、欠缺 SEO 標題 |
+| 低 | 欠缺 SEO 描述、圖片超過 1,000,000 bytes 或寬超過 3,000 px |
+
+掃描涵蓋近期 30 日的熱門 404，最多 50 筆。`GET /api/site-health` 讀報告，`POST /api/site-health/scan` 觸發掃描，`/suggest` 與 `/apply` 處理建議及修正。這四個自訂操作限系統管理員。
+
+**修正的副作用不同。** SEO 標題及描述寫入草稿。替代文字直接更新媒體欄位，404 修正可建立轉址。套用前應先核對語言、文字和目的地，完成後重新掃描及實際瀏覽。
+
+## 原始碼索引
+
+- `apps/cms/src/website/seo/pageSeo.ts`
+- `apps/cms/src/website/seo/sitemap.ts`
+- `apps/cms/src/website/seo/llmsTxt.ts`
+- `apps/cms/src/sites/sitemap.ts`
+- `apps/cms/src/sites/tracking.ts`
+- `apps/cms/src/siteHealth/index.ts`
+- `apps/cms/src/siteHealth/scan.ts`
+- `apps/cms/src/siteHealth/fixes.ts`

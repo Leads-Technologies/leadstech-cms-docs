@@ -1,0 +1,70 @@
+---
+title: "多語內容、Live Copy 與繼承"
+sidebar_label: "語言副本"
+description: "區分 Payload 欄位本地化、樹狀語言副本及同步工作，說明中斷與恢復繼承的語義。"
+---
+
+網站語言有三層表示。Payload 的 locale 對應內容欄位，語言根決定頁面是哪一份文件，對外網址則可以採用網站自己的前綴。這三者需要分別核對。
+
+| 內容代碼 | 預設網址前綴 | HTML lang | hreflang |
+|---|---|---|---|
+| `en` | `/en` | `en` | `en` |
+| `zh-Hant` | `/zh-hk` | `zh-Hant-HK` | `zh-HK` |
+| `zh-Hans` | `/zh-cn` | `zh-Hans` | `zh-Hans` |
+
+對本地化欄位，缺少翻譯時可能讀到英文回退值。需要找出未翻譯欄位時，明確停用回退後比較。對 Pages，改變 locale 不會自動換到另一份文件。要以對應的語言根和副本關係定位。
+
+## 兩種副本
+
+```mermaid
+flowchart TD
+  accTitle: Live Copy 與獨立副本
+  accDescr: 建立時可以只複製或一併翻譯。自動跟隨的副本會在來源發佈後入列，更新仍先形成草稿。
+  Source["來源頁面"] --> Create["建立目標語言草稿"]
+  Create --> Kind{"模式"}
+  Kind -->|independent| Independent["獨立維護"]
+  Kind -->|liveCopy| Follow["記錄來源與繼承狀態"]
+  Follow --> Sync{"自動且未暫停？"}
+  Sync -->|是| Job["來源發佈後排入 liveCopyRollout"]
+  Sync -->|否| Manual["由編輯者決定何時同步"]
+  Job --> Merge["合併仍繼承的部分"]
+  Manual --> Merge
+  Merge --> Draft["更新目標草稿，等待審閱"]
+```
+
+`POST /api/pages/:id/language-copy` 可指定 `root` 或 `language`，`mode` 可為 `independent` 或 `liveCopy`。目前 handler 未指定模式時採 Live Copy，未明確設為 `false` 時會要求翻譯。單純驗證複製、避免模型費用時，明確帶 `translate: false`。
+
+自動同步由來源的 `afterChange` 判斷。來源必須是已發佈狀態，且本身沒有上游來源。`sync=manual`、`paused=true`、獨立模式會排除在跟隨者之外。工作會記錄目標及可用的操作人身分。已有多層副本時，不應推斷會逐層自動發佈。
+
+## 區塊級繼承
+
+```mermaid
+stateDiagram-v2
+  accTitle: 元件繼承狀態
+  accDescr: 已繼承區塊在本地被修改後中斷繼承，恢復時回到跟隨狀態。來源刪除只移除仍繼承的項目。
+  [*] --> Inherited: 建立 Live Copy
+  Inherited --> Inherited: 來源更新後同步
+  Inherited --> Broken: 本地修改內容
+  Broken --> Broken: 同步保留本地修改
+  Broken --> Inherited: 確認恢復繼承
+  Inherited --> Removed: 來源刪除後同步
+```
+
+`lcSource` 對應來源區塊 ID，`lcHash` 記錄來源內容，`lcStatus` 表示繼承狀態。比較時忽略識別及繼承旗標，已展開的關聯按 ID 比較。新增在目標的本地區塊會盡量留在原來的相鄰位置。
+
+標題、Hero、SEO 及視覺設計等頁面部分另有 `languageCopy.broken` 與雜湊。恢復繼承可能取代本地文字。先比較差異，再針對 `block` 或 `part` 操作。
+
+## 驗收同步
+
+- `GET /api/pages/live-copy/overview` 檢查來源、目標、同步及中斷狀態。
+- 在示範來源修改兩個區塊，針對目標只改其中一個。對目標使用 `POST /api/pages/:id/rollout`，驗證本地修改保留，另一個區塊更新。
+- 確認目標公開版本沒有跟着改變。經人手確認後才用 `POST /api/pages/:id/restore-inheritance` 測試恢復。
+- 動態條目的 `/api/content-entries/:id/language-copy` 由內容模型服務處理，不能直接套用頁面區塊的繼承規則。
+
+## 原始碼索引
+
+- `apps/cms/src/i18n/locales.ts`
+- `apps/cms/src/liveCopy/fields.ts`
+- `apps/cms/src/liveCopy/index.ts`
+- `apps/cms/src/liveCopy/siteMatrix.ts`
+- `apps/cms/src/contentModels/languageCopy.ts`

@@ -1,0 +1,81 @@
+---
+title: "自訂區塊、載入資料與版本"
+sidebar_label: "區塊合約"
+description: "在不改核心資料結構的情況下擴充區塊，說明 View 選取、Loader、FieldV1、CSS 與版本合約。"
+---
+
+如果只是顯示方式有別，先對現有區塊加 View 覆寫。如果資料結構也不同，再評估新增網站區塊。兩種路徑都要讓編輯畫布、預覽和公開網站從相同資料得到一致結果。
+
+## View 選取
+
+```mermaid
+flowchart TD
+  accTitle: 畫布與網站共用的 View 選擇
+  accDescr: 兩條輸入正規化後進入同一選擇器。有啟用的程式套件時用其宣告，否則驗證編譯模組版本和 when 條件，未選中即使用核心顯示。
+  Page["儲存的區塊"] --> View["正規化的檢視資料"]
+  Canvas["畫布 props"] --> View
+  View --> Select["selectCustomerView"]
+  Select --> Remote{"啟用遠端套件？"}
+  Remote -->|是| Declared["檢查套件是否提供該元件"]
+  Remote -->|否| Local["核對模組及版本<br/>評估 when"]
+  Declared --> Render{"選中覆寫？"}
+  Local --> Render
+  Render -->|是| Custom["對應版本 View"]
+  Render -->|否| Core["核心元件"]
+```
+
+`@leadstech/block-contract` 是網站模組可直接引用的核心套件。網站程式碼不應匯入 CMS 的 `@/…` 路徑。`CONTRACT_VERSION` 是整體合約主版，`BLOCK_VERSIONS` 則逐個區塊列可用版本。兩者不能互換。
+
+- `schema.ts` 用 `defineCustomerSchema` 宣告純資料。區塊 slug 以模組名開始、使用 camelCase，不能與核心或其他區塊重名。
+- `index.ts` 用 `defineCustomerModule` 登記 `blocks` 或 `customBlocks`。顯示元件必須能在瀏覽器執行。行內可編輯文字使用 `plainText`。
+- `server.ts` 用 `defineCustomerServer` 登記 loaders。只有此層讀取核心提供的內容能力。回傳可交給顯示元件的資料，沒有資料時提供可理解的空狀態。
+
+## 條件覆寫範例
+
+以下是**示範網站模組片段**，只針對置中的二級標題選擇自訂 View。元件保留原有文字及語義。其餘標題交由核心處理。可把含 JSX 的範例放在模組內的 `views.tsx`，再由 `index.ts` 具名匯出 `customer`。
+
+```tsx
+import { defineCustomerModule, plainText } from '@leadstech/block-contract'
+
+export const customer = defineCustomerModule({
+  name: 'demo',
+  blocks: {
+    sectionTitle: {
+      version: 1,
+      when: view => view.level === 'h2' && view.alignment === 'center',
+      render: ({ text }) => <h2 className="demo-title">{plainText(text)}</h2>,
+    },
+  },
+})
+```
+
+核心提供 16 個可覆寫的識別，涵蓋 `entryHeader`、`entryContents`、`relatedEntries`、`contentList`、`sectionTitle`、`contentCards`、`teaser`、`pageButton`、`columns`、`hero`、`cta`、`logoGrid`、`featureGrid`、`faqBlock`、`siteHeader`、`siteFooter`。這份清單與[所有儲存區塊](/docs/content/pages)不同。
+
+例如 `teaser` 版本 1 讀 links 陣列。版本 2 透過 `viewFor` 取首兩項為 primary、secondary。模組指定不受支援的版本會警告並回退到核心 View。升級應以新舊資料各驗證一次。
+
+## Loader 可取得什麼
+
+| `LoadContext.content` 方法 | 選取範圍 |
+|---|---|
+| `entries({ model, limit })` | 指定模型、目前根與網站的已發佈條目。預設 10，最高 50。 |
+| `news({ limit })` | 該網站已發佈的新聞，依發稿日期排序。預設 4，最高 24。 |
+| `media(ids)` | 指定 ID，屬目前網站或未分配網站的素材。回傳 id、url、alt，實際下載仍看素材權限。 |
+
+根目錄缺失時應處理空清單。畫布由核心的 `/api/customer-block-data` 取得所需結果，隔離套件的畫布 HTML 另有 `/api/customer-block-html`。網站程式碼不能直接連資料庫或取得整合密鑰。
+
+## 新增欄位時的驗收
+
+`FieldV1` 支援 text、textarea、media、link 及巢狀 array。`use.translate`、`use.search`、`use.ai` 預設對文字類型啟用。存放代碼、SKU 和網址的文字欄位應明確關閉不適合的用途。`structuredData` 保留作語義標記，不能推斷會自動輸出完整結構化資料。
+
+樣式限定在網站自己的類別及 `[data-lt-page]`、`[data-lt-block="<blockType>"]`、`[data-lt-part="content-grid"]`。多區塊佈局放進容器，避免依賴相鄰選擇器。驗收包括空欄位、長文、不同語言、無圖片、畫布拖放、伺服器輸出與公開頁無 Puck。
+
+## 原始碼索引
+
+- `packages/block-contract/src/index.ts`
+- `apps/cms/src/customer/index.ts`
+- `apps/cms/src/customer/versions.ts`
+- `apps/cms/src/customer/loadContext.ts`
+- `apps/cms/src/customer/fieldPaths.ts`
+- `apps/cms/src/customer/module/schema.ts`
+- `apps/cms/src/customer/module/server.ts`
+- `apps/cms/src/customer/module/index.ts`

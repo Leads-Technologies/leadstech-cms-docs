@@ -1,0 +1,81 @@
+---
+title: "頁面的儲存結構與區塊"
+sidebar_label: "頁面與區塊"
+description: "解讀頁面欄位、區塊類型、資料轉換、生命週期與草稿欄位。"
+---
+
+`pages` 結合樹狀位置、版本與畫面資料。同一個編輯器可以顯示多種文件，儲存前必須先辨認 `builder` 以及畫布資料應轉回的欄位。
+
+## 由儲存到畫面
+
+```mermaid
+flowchart TB
+  accTitle: 頁面與編輯投影
+  accDescr: 標準頁以 hero 和 layout 儲存。編輯器轉成畫布資料，網站轉成 React 檢視資料，兩端共用顯示選擇。
+  Page["Pages 文件"] --> Meta["title / slug / meta / root"]
+  Page --> Blocks["hero + layout"]
+  Page --> Visual["視覺版面 studio"]
+  Blocks --> Adapter["編輯器轉換層"]
+  Adapter --> Canvas["Puck 畫布"]
+  Canvas -->|儲存時反向轉換| Blocks
+  Blocks --> Registry["網站區塊註冊表"]
+  Registry --> View["核心或網站 View"]
+  Visual --> Studio["Studio 專用編輯路徑"]
+```
+
+| 資料 | 用途與邊界 |
+|---|---|
+| `title`、`slug`、`meta` | 顯示、網址片段及 SEO 資料。`path` 由樹狀位置計算。 |
+| `hero` | 頁面主視覺。畫布可把它視作 Hero 元件，儲存時有獨立欄位。 |
+| `layout` | 有序區塊陣列，`blockType` 選擇對應結構。關聯值隨查詢深度改變。 |
+| `builder`、`studio` | 指示特定編輯入口及其資料。切換前檢查轉換能力與原始版本。 |
+| `template`、`templatePolicy` | 指明範本和受保護的結構。不可只靠隱藏畫布按鈕實施限制。 |
+| `redirectUrl`、`redirectStatus`、`hideSiteChrome` | 控制導向和是否使用網站外框。公開輸出仍經路由檢查。 |
+| `_status`、`publishedAt`、`updatedBy`、`publishedBy` | 記錄版本狀態及最後操作者。工作流程狀態另行判斷。 |
+
+使用 visual 的頁面另見[Studio 元件與主題](/docs/content/design)。
+
+## 核心區塊字典
+
+以下按使用情境分類，保留 `blocks/registry/metadata.ts` 的儲存識別。實際面板還會套用範本、容器和編輯器種類的限制。
+
+| 情境 | 儲存識別 |
+|---|---|
+| 版面與容器 | `columns`、`sectionContainer` |
+| 文字、按鈕與行動提示 | `content`、`sectionTitle`、`pageButton`、`teaser`、`cta` |
+| 圖片與展示 | `mediaBlock`、`logoGrid`、`featureGrid`、`stats`、`quote`、`faqBlock` |
+| 多媒體與自由內容 | `video`、`banner`、`code`、`freeFormEditor` |
+| 動態及共用 | `contentList`、`contentCards`、`formBlock`、`sharedBlock` |
+| 網站外框 | `siteHeader`、`siteFooter` |
+| 舊版兼容 | `archive` |
+
+例如面板的 `EntryList` 對應 `contentList`，`Title` 對應 `sectionTitle`。新增區塊先查 metadata、Payload 欄位配置、編輯轉換、網站 renderer 四處。不可假設畫布名稱與儲存 slug 相同。
+
+## 儲存時的檢查次序
+
+```mermaid
+flowchart TD
+  accTitle: Pages 寫入生命週期
+  accDescr: 寫入前套用草稿、存取、範本、繼承與審批限制，成功後才觸發轉址、快取、索引和用量處理。
+  Op["beforeOperation · MCP 草稿與版本還原"] --> Access["權限、擁有者及根"]
+  Access --> Policy["發佈權、程式套件<br/>及範本政策"]
+  Policy --> Flow["語言繼承及審批規則"]
+  Flow --> Path["時間、地址<br/>及共用區塊引用"]
+  Path --> Save[("文件與版本")]
+  Save --> After["afterChange"]
+  After --> Route["轉址與重新驗證"]
+  After --> Copy["同步、索引及用量"]
+```
+
+`beforeChange` 是多條規則的交點。只要事前檢查拒絕，就應保留使用者輸入並展示原因。寫入後查不到搜尋結果，須分開驗證文件版本、索引資格和背景工作。
+
+集合設定顯示儲存草稿按鈕，開啟排程發佈，`maxPerDoc` 為 50。Payload 表單的 `autosave.interval` 設定為 100 毫秒。自訂視覺編輯器有自己的儲存流程，不能以這個值推算實際送出頻率。
+
+## 原始碼索引
+
+- `apps/cms/src/collections/Pages/index.ts`
+- `apps/cms/src/blocks/registry/metadata.ts`
+- `apps/cms/src/blocks/registry/payload.ts`
+- `apps/cms/src/blocks/registry/adapters.ts`
+- `apps/cms/src/blocks/registry/website.tsx`
+- `apps/cms/src/editor/address.ts`

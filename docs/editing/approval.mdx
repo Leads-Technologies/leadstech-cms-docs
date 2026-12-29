@@ -1,0 +1,84 @@
+---
+title: "從草稿到人工審批及發佈"
+sidebar_label: "審批與發佈"
+description: "區分文件審核欄位、指定版本的審批申請、排程發佈及失效條件。"
+---
+
+`_status` 回答「此版本是草稿還是已發佈」。`reviewStatus` 回答「文件審核到哪一關」。`approval-requests.status` 回答「這一宗指定操作的申請是否仍有效」。排查不能發佈時要分開檢查三者。
+
+## 文件層的審核
+
+```mermaid
+stateDiagram-v2
+  accTitle: 一級及兩級審核的常見路徑
+  accDescr: 編輯者送審，審核者可要求修改。一級流程可直接核准，兩級流程需要第二級核准。完成發佈後回到下一輪初始狀態。
+  [*] --> none
+  none --> in_review: 編輯者送審
+  in_review --> none: 撤回
+  in_review --> changes_requested: 要求修改
+  changes_requested --> in_review: 重新送審
+  in_review --> approved: 一級核准
+  in_review --> approved_1: 兩級初審
+  approved_1 --> approved: 管理員終審
+  approved --> none: 發佈後重設
+```
+
+`POST /api/:collection/:id/review` 接受 `to` 和可選 `note`。可用集合為 pages、posts、events、news、content-entries。角色與級數由 `workflow/rules.ts` 判定。圖中是一般使用路徑，管理員更正狀態與部分退回動作另有規則。
+
+若 Editor 在送審或批准後實際修改內容，`enforceWorkflow` 會重設審核。發佈完成也會重設以便開始下一輪，保留最近 100 個歷史項目。啟用審批時，具有終審能力的人可按規則在發佈時完成核准。仍須另外通過發佈權和指定申請的保護。
+
+## 指定版本的審批申請
+
+```mermaid
+sequenceDiagram
+  accTitle: 固定版本送審與發佈
+  accDescr: 送審時記錄版本和受理人，每次決定及執行排程前重新檢查來源。版本已變更便不能把舊核准套到新內容。
+  participant U as 申請人
+  participant S as 審批服務
+  participant P as 文件與版本
+  participant R as 審批人
+  U->>S: 建立申請
+  S->>P: 鎖定目標並讀取來源版本
+  S-->>R: pending，分派第一級
+  R->>S: 核准、駁回、委派或標註
+  S->>P: 再次比對來源與權限
+  alt 來源已被取代
+    S-->>U: superseded
+  else 尚需下一級
+    S-->>R: 轉交下一級
+  else 已核准且有未來時間
+    S-->>U: scheduled
+  else 可以立即執行
+    S->>P: 執行核准的操作
+    S-->>U: published 或 completed
+  end
+```
+
+| 端點 | 用途 |
+|---|---|
+| `GET /api/editorial-approvals/inbox` | 查詢待辦摘要 |
+| `POST /api/editorial-approvals` | `target`、`documentId`、可選 `locale`、`note`、`requestedAction` 和 `publishAt` |
+| `GET /api/editorial-approvals/:id` | 查看申請、目前版本關係與可用審批資料。ID 是申請識別。 |
+| `POST /api/editorial-approvals/:id` | `action` 可為 approve、reject、delegate、annotation，駁回須有原因，委派須有 recipient |
+
+目標集合為 pages、media、page-templates、content-entries、studio-sections。公告、活動等其他集合不要直接送到這個入口。`publish`、`unpublish`、`delete` 可用範圍按目標和狀態而定，移動另有專用上下文。公開媒體指允許公開下載。
+
+## 為何核准後仍未上線
+
+- `pending` 或 `scheduled` 屬有效申請。`guardApprovalPublication` 會拒絕不屬於該申請的平行發佈，常見為 409。
+- 同一版本已有申請、缺少合適審批人或兩級人選無法分開時，不應建立重複申請。
+- `superseded` 表示版本或執行條件已變，應重新比較。`rejected` 先讀原因。最後核准前時間已過可能成為 `expired`。
+- `scheduled` 需要背景工作到期執行，`completed` 可代表移動等操作完成。驗收發佈要比對公開內容及版本，不能單看郵件。
+
+AI 產生內容預設只進入草稿。若擴充送審工具，最多代為提出清楚列明版本的申請，核准及上線仍交由有權人士決定。
+
+## 原始碼索引
+
+- `apps/cms/src/workflow/index.ts`
+- `apps/cms/src/workflow/rules.ts`
+- `apps/cms/src/workflow/requests/model.ts`
+- `apps/cms/src/workflow/requests/service.ts`
+- `apps/cms/src/workflow/requests/status.ts`
+- `apps/cms/src/workflow/requests/guard.ts`
+- `apps/cms/src/workflow/requests/tasks.ts`
+- `apps/cms/tests/e2e/editorial-approval.e2e.spec.ts`

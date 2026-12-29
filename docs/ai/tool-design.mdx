@@ -1,0 +1,78 @@
+---
+title: "如何新增一個受限的 MCP 工具"
+sidebar_label: "擴充 MCP"
+description: "以 getPageContext 的建議設計說明重用 Payload、輸入驗證、欄位用途、工具授權、遷移及測試。"
+---
+
+**設計提案，未在本版註冊。** 若需求只是讀取一個指定網頁，先用 [findPages](/docs/ai/tools?q=findPages)。當 AI 需要取得可處理的文字、保留區塊識別、排除禁止 AI 使用的欄位，才值得增加 `getPageContext`。
+
+## 共用業務服務的做法
+
+```mermaid
+flowchart TB
+  accTitle: 建議的唯讀工具與現有內容服務
+  accDescr: 同一個內容服務可以由 MCP 或選用的 HTTP 入口呼叫。每個入口核對身分和輸入後，服務才讀取指定版本和允許 AI 使用的欄位。
+  Client["已有的 MCP Client"] --> Entry["現有 MCP Server"]
+  Entry --> Tool["建議工具 getPageContext"]
+  Tool --> Check["核對身分、授權與輸入"]
+  HTTP["可選的 HTTP 入口"] -.-> Check
+  Check --> Read["按使用者與版本讀取一頁"]
+  Read --> Shape["依欄位用途擷取文字"]
+  Shape --> Result["回傳穩定識別及修訂資訊"]
+  Read -.->|無權、版本不存在| Deny["回傳受控錯誤"]
+```
+
+當 MCP 和管理介面都有相同需要，可抽出接受 `PayloadRequest` 的核心服務，交給不同入口重用。只有 MCP 需要時，直接從自訂工具調用服務便可。讀取與轉換文字本身不必調用模型。
+
+## 第一步　界定合約
+
+| 位置 | 建議內容 |
+|---|---|
+| 輸入 | 正整數 `id`，明確指定 `version` 為 draft 或 published。首版只讀一頁。 |
+| 授權 | 專用 MCP 開關預設關閉，保留金鑰使用者、網站、文件及草稿閱讀檢查。 |
+| 成功 | 網站、根、語言、頁面 ID、讀到的狀態、實際修訂時間及可用文字片段。 |
+| 片段 | 穩定的區塊 ID、區塊版本、欄位路徑及純文字。無穩定識別時標示只供參考。 |
+| 失敗 | 輸入不符、文件不可見、版本不存在或版面不支援。避免透露其他網站的標題或內容。 |
+| 限額 | 限制單頁回傳字量及片段數，清楚標記截斷。不得將截斷結果當成完整文件寫回。 |
+
+以下是**建議輸入驗證片段**，只描述驗證規則，尚未連接任何 CMS 寫入。
+
+```ts
+import { z } from 'zod'
+
+export const pageContextInput = z.object({
+  id: z.number().int().positive(),
+  version: z.enum(['draft', 'published']),
+}).strict()
+```
+
+## 第二步　從哪裏重用現有能力
+
+1. 在 `ai/mcp.ts` 參考既有的 `mcp.tools` 註冊方式，使用清楚的英文名稱、用途和參數。現有 `packageResult` 示範如何回傳文字型 JSON。授權開關要以真正生成的欄位及新舊金鑰實測。
+2. 服務接收已驗證的請求。使用 [Local API](/docs/api/rest) 時明確保留 `req`、`user` 和 `overrideAccess: false`。檢查網站與文件可見性。published 需確認正式狀態，draft 需核實草稿權限及實際讀到的版本。
+3. `ai/assist.ts` 的 `extractText` 適合了解哪些文字可以進入 AI 流程。它回傳字串陣列。若要讓結果可用於精確修改，另在遍歷時保留欄位位置。網站欄位重用 `collectCustomerFieldStrings` 及 `use.ai`。
+4. 針對 blocks、visual 和引用內容各自定義覆蓋範圍。共用區塊必須識別來源及影響範圍。無法歸屬到本頁的文字，不能標成可直接更新本頁。
+5. 只回傳明確允許的欄位。金鑰、非必要關聯、其他使用者資訊和完整後台記錄均留在服務端。
+
+## 第三步　驗收及發行
+
+| 驗證 | 應有結果 |
+|---|---|
+| 未開啟工具、開啟工具、撤銷金鑰 | 重新建立連線後，`tools/list` 和 `tools/call` 均符合授權 |
+| 已發佈頁另有新草稿 | 兩個版本可被准許的身分分開讀取，公開讀取不包含草稿 |
+| 其他網站或無權的草稿 | 拒絕或回傳不可見，沒有文字或關聯資料洩露 |
+| 禁止 AI 的欄位、巢狀陣列及共用文字 | 遵守用途設定，保留穩定識別，不改動原文件 |
+| 舊金鑰、缺欄位及長內容 | 預設限制仍有效，截斷及不支援的狀態可辨認 |
+
+增加工具可能改變 `payload-mcp-api-keys` 的欄位。應重建型別、比較結構、按需要提交遷移並驗證舊金鑰。若未來另加寫入，採用[單筆草稿及衝突檢查](/docs/ai/proposals)，不要假定自訂服務中的所有寫入都會自動套用原生工具的草稿 hook。
+
+評估新外掛版本時可對照 [Payload MCP 外掛文件](https://payloadcms.com/docs/plugins/mcp)，再以當前版本的配置、生成型別和本機測試為準。
+
+## 原始碼索引
+
+- `apps/cms/src/ai/mcp.ts`
+- `apps/cms/src/ai/assist.ts`
+- `apps/cms/src/customer/fieldPaths.ts`
+- `apps/cms/src/access/sites.ts`
+- `apps/cms/src/payload-types.ts`
+- `apps/cms/tests/e2e/mcp.e2e.spec.ts`

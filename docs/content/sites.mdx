@@ -1,0 +1,78 @@
+---
+title: "網站、語言根與頁面樹"
+sidebar_label: "網站與語言樹"
+description: "解析 root、prefix、path 與排序的分工，以及移動頁面前後的一致性檢查。"
+---
+
+一棵樹由 `site-roots` 設定網站、地區、語言、前綴與主根標記。頁面用 `parent` 表示階層。`site-tree` 全域設定另存同層排序。改變顯示次序與改變網址屬於兩種操作。
+
+## 網址的組成
+
+```mermaid
+flowchart TB
+  accTitle: 語言樹及相對路徑
+  accDescr: 示範網站下有英文及繁中根目錄。首頁 slug 為 home，子頁路徑省略 home，兩邊各有獨立文件。
+  Site["示範網站"] --> En["英文根 /demo/en"]
+  Site --> Zh["繁中根 /demo/zh-hk"]
+  En --> Home["home → /"]
+  Zh --> HomeZh["home → /"]
+  Home --> About["about → /about"]
+  About --> Team["team → /about/team"]
+  HomeZh --> AboutZh["about → /about"]
+  AboutZh --> TeamZh["team → /about/team"]
+```
+
+`pathFromSlugs` 按父至子順序組合 slug，略過 `home`。示範英文頁的內部地址為 `/demo/en/about/team`。已設定獨立網域時，瀏覽器看到的可以只是 `/about/team`。
+
+| 欄位 | 責任 | 常見誤用 |
+|---|---|---|
+| `site`、`root` | 指向網站與語言根 | 僅傳 `language`，跨站同名頁混在一起 |
+| `prefix`、`path` | 分別指根前綴與相對地址 | 在 path 再拼一次語言 |
+| `parent`、`slug` | 父子關係及單一網址片段 | 直接寫入完整 URL 作 slug |
+| `order` | 按父節點或 `root:r<id>` 分組的子項次序 | 只改次序卻預期 URL 一同更改 |
+
+## 移動頁面的交易
+
+```mermaid
+sequenceDiagram
+  accTitle: 移動前預覽與提交
+  accDescr: 先產生受影響項目及 reviewKey，使用者確認後重新檢查。若版本或審批條件改變便須重新預覽。
+  participant U as 網站樹
+  participant M as movePage
+  participant D as Payload
+  U->>M: id、parent、preview=true
+  M->>D: 讀取版本、子頁及引用
+  M-->>U: reviewKey、受影響連結、審批條件
+  U->>M: 確認目的地與調整清單
+  M->>D: 重查權限、路徑及影響範圍
+  alt 條件已改變
+    M-->>U: 衝突，重新預覽
+  else 需要審批
+    M->>D: 提交移動申請
+  else 可直接套用
+    M->>D: 交易內更新階層、連結及次序
+    M-->>U: 新路徑及影響項目
+  end
+```
+
+移動使用 `POST /api/pages/site-tree/move`。涉及地址變更時，以預覽回傳的 `reviewKey`、`expectedRequiresApproval` 和使用者確認的 `adjustIds`、`republishIds` 提交。不要替使用者選取全部重新發佈。純排序和修改地址走不同條件。
+
+**一致性規則**
+
+- `setPagePath` 連草稿也檢查語言樹。`validateParent` 拒絕把頁面放到自己或子頁之下，祖先遍歷設有 12 層上限。
+- 首頁不能按一般移動方式更改位置。跨語言根限於同一網站，還須逐一檢查子頁權限、路徑及待處理草稿。
+- 文件可同時佔用現有已發佈地址和新草稿地址。檢查重複時要同時看兩者，亦要避免與獨立文章頁撞址。
+- 普通頁面地址變動的 `redirectOnPathChange` 有狀態條件。驗收時用舊址和新址各讀一次，檢查轉址鏈和語言前綴。
+
+## 常用操作
+
+`GET /api/pages/site-tree` 讀取可見樹。新增子頁用 `POST /api/pages/site-tree/add-child`，子頁跟從父頁語言，頂層則要選對根。`POST /api/pages/site-tree/paste` 會處理複製限制。若目標是持續同步翻譯，請採用[語言副本](/docs/content/locales)。
+
+## 原始碼索引
+
+- `apps/cms/src/sites/index.ts`
+- `apps/cms/src/siteTree/path.ts`
+- `apps/cms/src/siteTree/tree.ts`
+- `apps/cms/src/siteTree/hooks.ts`
+- `apps/cms/src/siteTree/moveLinks.ts`
+- `apps/cms/src/contentModels/address.ts`

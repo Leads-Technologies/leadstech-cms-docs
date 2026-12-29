@@ -1,0 +1,32 @@
+---
+title: "欄位字典與型別關係"
+sidebar_label: "欄位字典"
+description: "按集合及全域設定查閱 935 個頂層欄位、型別、可省略標記、直接關係與來源行號。"
+hide_table_of_contents: true
+---
+
+import Dictionary from '@site/src/components/Dictionary';
+
+選擇一個集合或全域設定，查看**誰會引用它**及**它會引用誰**。點選相連的資源可繼續追查。欄位篩選支援欄位名、型別、下一層鍵名和關聯資源。
+
+<Dictionary/>
+
+## 如何閱讀型別
+
+- `Page.root` 的型別為 `(number | null) | SiteRoot`，表示可能是 ID、空值或已展開的語言根物件。欄位可省略與欄位值可以是 null 是兩個不同條件。
+- 頁面可以用 `parent` 指向另一頁。同一型別也能出現在 `languageCopy.source` 和麵包屑。返回相同集合的關係在欄位中列出。
+- `object` 代表內嵌物件。頁面列出下一層直接鍵名，合併顯示相同摘要的分支。完整巢狀結構以相應行號的 TypeScript 宣告為準。
+- 關係來自欄位及行內物件對其他資源型別的直接引用。獨立命名的區塊介面、JSON 內容、字串 URL 和執行期查詢需要另看[區塊](/docs/content/pages)及[引用分析](/docs/editing/versions)。
+
+## 為何與 API 的數目不同
+
+`Config` 包含 66 個集合及 9 個全域設定，共 935 個頂層欄位。其中 7 個集合是框架內部資源。它們涉及工作、資料夾、文件鎖、偏好、遷移、鍵值和 MCP 授權。[API 權限索引](/docs/api/explorer?kind=resources)列的是 REST 文件有明確資源段落的 59 個集合和 9 個全域設定。
+
+**這裏描述產生的文件型別。** 欄位出現在型別中並不授予讀寫權限。伺服器仍會套用查詢、使用者身分、欄位隱藏、版本和網站範圍。要構造請求，應再看對應 HTTP 操作或 GraphQL 輸入型別。
+
+## 原始碼索引
+
+- `apps/cms/src/payload-types.ts`
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/scripts/generate-api-docs.ts`
+- `docs/api/REST.md`

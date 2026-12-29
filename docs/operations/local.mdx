@@ -1,0 +1,90 @@
+---
+title: "本機開發與示範資料"
+sidebar_label: "本機環境"
+description: "用獨立的本機 PostgreSQL、正確的 Node 和 pnpm 版本啟動預設 CMS，建立示範資料及驗證各入口。"
+---
+
+先確定你正在操作核心原始碼的獨立開發副本。Docker Compose 提供 PostgreSQL，Next.js 和 Payload 由主機上的工作區執行。預設 OOTB 模組可以獨立運行。先跑通這條路徑，才加入網站模組、郵件、AI 或 MCP。
+
+## 本機程序
+
+```mermaid
+flowchart LR
+  accTitle: 預設開發環境的程序和資料
+  accDescr: 開發者用 pnpmw 啟動本機 Node 程序。瀏覽器只連該程序，Payload 透過本機介面讀取獨立 PostgreSQL 和示範媒體。自動測試另用專用資料庫。
+  Dev["工作區 · pnpmw"] --> CMS["Next.js 與 Payload"]
+  User["本機瀏覽器"] --> CMS
+  CMS --> DevDB[("開發資料庫")]
+  CMS --> Media["示範媒體"]
+  Tests["Vitest / Playwright"] --> TestDB[("獨立測試資料庫")]
+```
+
+核心根目錄的 `package.json` 鎖定 Node.js 26.14.0 與 pnpm 11.29.0。`./pnpmw` 由 npx 啟動指定 pnpm，工作區再按 `devEngines.runtime` 選擇 Node。首次安裝需要可用的 npm、網絡及 Docker。
+
+## 1. 確認目標
+
+```bash
+git status --short --branch
+docker compose version
+docker compose ls
+test -f .env || (umask 077 && cp .env.example .env)
+```
+
+只在尚未配置的獨立開發環境建立 `.env`。Compose 定義固定的容器及資料卷名稱，多份 clone 可能指向同一個服務。如已有共用環境，先辨認資料庫及其擁有者。不要重建不屬於本次工作的資源。
+
+| 變數 | 啟動前要核對的項目 |
+|---|---|
+| `PORT`、`NEXT_PUBLIC_SERVER_URL` | 選未佔用的本機連接埠。協定、主機與埠須與瀏覽器一致。 |
+| `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_HOST_PORT` | 對應本機 PostgreSQL 17。容器只綁定 loopback。首次初始化和既有資料卷要分開看。 |
+| `DATABASE_URL` | 明確指向本機開發庫。檢查資料庫名及連接埠，避免把連線字串寫入報告。 |
+| `DATABASE_URL_TEST` | 獨立測試庫。測試會寫入及刪除資料，不可沿用開發或正式庫。 |
+| `PAYLOAD_SECRET`、`PREVIEW_SECRET`、`CRON_SECRET` | 使用每個環境各自產生的值，分開管理。 |
+| `PAYLOAD_DB_PUSH` | 一般開發保留關閉，使用版本化遷移。 |
+
+## 2. 安裝和啟動
+
+下面使用示範連接埠 4380。先把 `NEXT_PUBLIC_SERVER_URL` 和 `PORT` 設為同一組本機設定，確認沒有其他程序使用。命令由核心根目錄執行。
+
+```bash
+./pnpmw install --frozen-lockfile
+docker compose up -d postgres
+docker compose ps
+./pnpmw payload migrate:status
+```
+
+檢查 PostgreSQL 已健康及目標是專用的開發資料庫。對全新空庫或已備份且經審閱的開發庫，套用待執行的遷移再啟動服務。
+
+```bash
+./pnpmw payload migrate
+./pnpmw dev -p 4380 -H 127.0.0.1
+```
+
+`scripts/link-env.mjs` 在安裝後嘗試將 `apps/cms/.env` 連到根目錄的 `.env`。應用目錄已存在自己的檔案時不會覆寫。若 CLI 與網頁連到不同資料庫，先對照兩者使用的設定來源。
+
+## 3. 建立示範站
+
+全新安裝在 `/admin` 完成首次管理員設定。空白示範資料庫也可用工作區腳本建立 OOTB 網站、英文語言根及首頁。以下 `DEMO_DATABASE_NAME` 是要由操作者**獨立核實**的資料庫名。腳本可能更新同一示範首頁及發佈資料，只可用於隔離示範庫。
+
+```bash
+./pnpmw --filter @leadstech/cms exec tsx scripts/seed-ootb.ts \
+  --confirm-database="${DEMO_DATABASE_NAME}" \
+  --site-name="Demo Site" --domain=demo.localhost --prefix=/demo/en
+```
+
+## 4. 如何知道啟動成功
+
+1. `/admin/login` 能載入，登入後可見預期的網站及語言根。
+2. 以示範頁建立草稿，前台仍見已發佈版本。預覽能顯示草稿。
+3. 用[REST 讀取範例](/docs/api/rest)確認 API，再按[MCP 驗證](/docs/ai/validation)測試唯讀工具。兩者要分別驗證。
+4. 結束時在啟動應用的終端按 Ctrl+C。只在此資料庫沒有其他使用者時才執行 `docker compose stop postgres`，保留資料卷。
+
+## 原始碼索引
+
+- `package.json`
+- `pnpmw`
+- `pnpm-workspace.yaml`
+- `docker-compose.yml`
+- `.env.example`
+- `scripts/link-env.mjs`
+- `apps/cms/scripts/seed-ootb.ts`
+- `apps/cms/package.json`

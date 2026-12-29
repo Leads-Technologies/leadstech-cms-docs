@@ -1,0 +1,71 @@
+---
+title: "管理介面、導覽與自訂檢視"
+sidebar_label: "後台工作區"
+description: "追蹤 Payload RootPage、後台元件登記、角色導覽、工作區、語言切換及修改管理畫面的驗證方式。"
+---
+
+後台的網站樹、素材庫和審批畫面都由 Payload 管理入口承載。定位問題時沿着**網址 → 檢視註冊 → 伺服器取數 → 互動元件**查找。標準編輯器與 Studio 則有獨立的 Next.js 路由。
+
+## 管理畫面如何組裝
+
+```mermaid
+flowchart TB
+  accTitle: 管理入口、元件表與工作區
+  accDescr: Payload 以設定及 import map 組裝後台。左側導覽考慮可見資源、網站身分及審批數。管理畫面透過伺服器服務或 API 讀取資料。
+  Admin["管理路由 RootPage"] --> Config["admin.components"]
+  Map["產生的 importMap"] --> Config
+  Config --> Header["頂欄 TopBar"]
+  Config --> Rail["導覽 Rail"]
+  Config --> Views["儀表板及具名檢視"]
+  Role["可見資源、角色<br/>網站與審批數"] --> Rail
+  Rail --> Links["buildSections"]
+  Links --> UI["RailClient"]
+  UI -.->|切換工作區| Views
+  Views --> Data["伺服器服務及 API"]
+```
+
+`(payload)/admin/[[...segments]]/page.tsx` 把配置、路徑和 import map 傳給 `RootPage`。`payload.config.ts` 的 `admin.components` 註冊登入前元件、頂欄、左側導覽及 views。`admin.importMap.baseDir` 指向應用的來源目錄。
+
+`Rail` 先取得角色、可見集合和全域設定、待審批數及所選商務網站，然後交給 `buildSections` 分組。`HIDDEN` 處理已有專屬入口或內部使用的資源，`ADVANCED` 用於進階項目。最後才由 `RailClient` 處理瀏覽器互動。正式權限仍要看伺服器的[網站與文件規則](/docs/operations/permissions)。
+
+## 從工作區定位程式
+
+| 後台 | 入口及主要元件 | 驗證對象 |
+|---|---|---|
+| 首頁及日程 | `/admin`、`/admin/scheduled-content`，BeforeDashboard | 角色說明、最近編輯、審批計數及排程 |
+| 網站 | `/admin/sites`，SitesConsole | 網站、語言根、選取物件及可執行操作 |
+| 內容 | `/admin/content-models`、`/admin/content-model-definitions`，ContentModelsLibrary | 資料條目與模型定義分開 |
+| 素材 | `/admin/assets`，AssetLibrary | 資料夾、選取範圍、版本及分享 |
+| 版面 | `/admin/page-templates`、`/admin/shared-blocks` | 先核對範本、網站與語言，再選擇編輯器 |
+| 審批 | `/admin/approvals`，Approvals | 文件層審核及指定版本請求 |
+| 工具 | `/admin/package-manager`、`/admin/site-health` | 套件與健康報告各有權限 |
+| AI | `/admin/ai-usage-report`，AiUsageReport | 以任務、模型及時間核對用量 |
+
+完整 22 個具名入口可在[管理檢視索引](/docs/architecture/paths?tag=檢視)查到。`/admin/site-tree` 是保留舊書籤的網站管理入口。
+
+## 後台語言及預覽
+
+`POST /api/admin-language` 接收表單欄位 `language`，可為 `en` 或 `zh-TW`。通過來源檢查後寫入語言 Cookie，再以 303 返回同源管理頁或管理首頁。自訂元件可從 `adminT` 取用介面文字。集合標籤另有 `adminLabels`。這個選擇與內容語言及頁面 URL 分開。
+
+Payload Live Preview 的預置視窗有 375 × 667、768 × 1024、1440 × 900。編輯器自身的畫布寬度、實際裝置、瀏覽器縮放和網站斷點仍須個別驗證。
+
+## 開發一項後台能力
+
+1. 先找同一工作區的既有表格、資料夾導覽、欄位和操作元件。若只改集合標籤或管理欄位，優先使用原有配置。
+2. 確定屬於伺服器查詢還是需要瀏覽器狀態。將授權及資料範圍放在服務端，避免把完整文件序列化到互動元件。
+3. 在合適的原生註冊點引用元件，使用 `./pnpmw generate:importmap` 更新對應表。核對輸出差異，避免手動改動生成檔。
+4. 逐角色測試導覽與直接網址。切換網站、兩種後台語言、空資料、過期版本和無權限情境。保留實際瀏覽器驗收結果。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/app/(payload)/admin/[[...segments]]/page.tsx`
+- `apps/cms/src/app/(payload)/admin/importMap.js`
+- `apps/cms/src/admin/layout/AdminShell/Rail.tsx`
+- `apps/cms/src/admin/layout/AdminShell/RailClient.tsx`
+- `apps/cms/src/admin/layout/AdminShell/sections.ts`
+- `apps/cms/src/admin/dashboard/BeforeDashboard/index.tsx`
+- `apps/cms/src/components/SitesConsole/index.tsx`
+- `apps/cms/src/app/(payload)/api/admin-language/route.ts`
+- `apps/cms/src/i18n/adminT.ts`
+- `apps/cms/src/i18n/adminLabels.ts`

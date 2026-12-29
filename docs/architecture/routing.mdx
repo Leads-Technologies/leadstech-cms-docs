@@ -1,0 +1,87 @@
+---
+title: "從網域到網站路由"
+sidebar_label: "網域與請求"
+description: "逐步解讀 Host 解析、網站前綴、商店路由、後台路由及重新導向。"
+---
+
+收到一個網址，先記下 **Host、pathname、是否正在預覽**。`proxy.ts` 在頁面元件之前處理不同入口。同一個 `/api/mcp` 放在後台和一般網站的獨立網域，結果可以不同。
+
+已知一段網址或元件名時，可直接查[應用路由索引](/docs/architecture/paths)。
+
+## 請求分流
+
+```mermaid
+flowchart TD
+  accTitle: 請求由入口到渲染器
+  accDescr: 專用媒體、商店、網站與後台各有分支。網站主機只接受自己的語言根，後台入口才會交給管理路由。
+  Start["Host + 路徑"] --> File{"專用路徑？"}
+  File -->|符合| Media["對應處理器及讀取檢查"]
+  File -->|其餘| Shop{"商店主機？"}
+  Shop -->|是| Store["商店頁及指定 API"]
+  Shop -->|否| Domain{"網站主機？"}
+  Domain -->|是| Allowed{"路徑與語言<br/>獲准？"}
+  Allowed -->|否| Fail["404"]
+  Allowed -->|是| Root["補齊前綴或解析別名"]
+  Domain -->|否| Author["管理路由或預設語言分流"]
+  Author --> CMS["Admin / Editor / API"]
+  Author --> Web["網站頁面"]
+  Root --> Web
+```
+
+這是主要分支的概念圖。`/_next/image`、`/media`、商店及分享等專用途徑要看各自的 handler。代理層會重建內部的商店、追蹤及預覽標記。權限要在資料讀寫階段再次檢查。
+
+| 情境 | 可觀察結果 |
+|---|---|
+| 後台來源的 `/admin/collections/pages/<id>` | 一般情況以 307 轉到編輯入口。指定表單模式、剛建立文件或表單內導覽可保留表單。 |
+| 符合獨立網站的 Host | 匹配網站自己的語言根。一般後台、編輯器、Studio 及管理 API 會被拒絕。媒體與 Delivery 有特定分支。 |
+| 網站別名 | 在一般網站路徑 301 到主要網域，保留路徑與查詢。 |
+| 專用商店 Host | 只接受核准的商店頁、素材、購物車、訂單及付款路徑。參閱[商店路由](/docs/commerce/storefront)。 |
+| 預設入口沒有匹配其他分支 | 根路徑 307 至 `/en`。舊 `/zh-Hant` 路徑 301 至 `/zh-hk`。未帶語言且非保留路徑會嘗試舊址兼容處理。 |
+
+## 如何找出正確的頁面
+
+```mermaid
+sequenceDiagram
+  accTitle: 從公開網址找出已發佈頁面
+  accDescr: 網站域名解析後，代理層找出該網站的語言根，內部改寫為前綴及相對路徑，再查公開版本。
+  participant B as 訪客
+  participant P as Proxy
+  participant R as 網站路由
+  participant D as Payload
+  B->>P: GET /about
+  P->>R: 以主機名稱找網站及語言根
+  R-->>P: site 與 roots
+  P->>P: 選 master 或語言匹配的 root
+  P->>D: 檢查已發佈的頁面轉址
+  alt 有有效轉址
+    P-->>B: 301 或 302
+  else 正常頁面
+    P->>R: 內部改寫至 prefix + /about
+    R->>D: 讀取頁面及內容
+    D-->>R: 已發佈版本
+    R-->>B: 網站 HTML
+  end
+```
+
+`normalizeSiteHostname` 先統一大小寫、埠號及尾點。`findSiteHost` 精確比對主要網域和別名，預設網站的主要網域另走預設分支。網站主機對照以 `site-hosts` 標籤快取，設定的再驗證時間為 60 秒。
+
+**示範**　若同一網站有英文主根 `/demo/en` 及繁中根 `/demo/zh-hk`，`/about` 會映射到主根下的 `/about`，`/zh-hk/about` 會映射到繁中根。瀏覽器可保留對外路徑。`prefixCandidates` 最深取三段，由最長前綴開始比對。指定語言而網站缺少該語言根時，應檢查 404，不能假設一定回退。
+
+## 四種容易混淆的跳轉
+
+1. `NextResponse.rewrite` 改變內部目的地，訪客網址可以保持原狀。
+2. 網域別名和舊語言前綴引發 HTTP 轉址，要核對 `Location`。
+3. 頁面設定的 `redirectUrl` 在串流回應之前決定 301 或 302，使用已發佈內容並標示 `no-store`。文章、特定搜尋路徑及商店頁有獨立處理。
+4. 預覽在後台來源維持草稿模式。一般瀏覽與開啟預覽的分頁要分開驗證，避免把預覽結果當成公開輸出。
+
+若剛更改網域，依次比對網站記錄、根目錄、`site-hosts` 快取與頁面的 `prefix + path`。若只有 API 失敗，再看[介面選擇](/docs/api/overview)。
+
+## 原始碼索引
+
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/sites/host.ts`
+- `apps/cms/src/sites/route.ts`
+- `apps/cms/src/sites/prefix.ts`
+- `apps/cms/src/sites/pageRedirect.ts`
+- `apps/cms/src/modules/sites/routing/websitePath.ts`
+- `apps/cms/src/editor/address.ts`

@@ -1,0 +1,67 @@
+---
+title: "商店網域、商品與顧客身分"
+sidebar_label: "商店與目錄"
+description: "辨認商店主機、語系、頁面範本及商品，釐清公開目錄、顧客帳戶與 CMS 後台的身分邊界。"
+---
+
+商店以網站為邊界。一個商品頁要同時找到商店設定、可用語言、已發佈的範本與商品。顧客的購物車和訂單則多一層已驗證的身分。
+
+## 商店請求路徑
+
+```mermaid
+flowchart TB
+  accTitle: 商店入口、目錄與顧客資料
+  accDescr: Proxy 確認商店網域及語言。商品由公開目錄取得，個人操作另核對登入身分。管理人員經 CMS 網站權限處理訂單。
+  Host["商店網域"] --> Proxy["proxy.ts · Host 與語言"]
+  Proxy --> Page["首頁 / 列表 / 商品範本"]
+  Page --> Catalog["同站已發佈商品與規格"]
+  Catalog --> Media["商店圖片路徑"]
+  Proxy --> Account["帳戶 / 購物車 / 訂單"]
+  Account --> Identity["驗證 Access 身分"]
+  Identity --> Customer["網站及登入主體定位顧客"]
+  Customer --> Own["該顧客在此站的資料"]
+  Staff["後台職員"] --> Permission["網站 commerce 權限"]
+  Permission --> Manage["商品與訂單管理"]
+```
+
+`commerceEnabled` 開啟後以 `commerceHost` 配對。相容配置允許指定的預設商店以網站網域配對。沒有匹配設定、路徑或語言時會回 404。商店主機上的管理入口導回作者端。此版本商店的 `robots.txt` 要求爬蟲不收錄。
+
+| 公開路徑 | 作者端與資料來源 |
+|---|---|
+| `/` | 商店語言根的首頁。`StorefrontCatalog` 可按設定挑選商品。 |
+| `/shop` | 對應 `/product-listing` 列表頁。 |
+| `/products/:slug` | `/product-detail-template` 的 `StorefrontProduct` 套用目前商品。 |
+| `/cart`、`/checkout`、`/account` | 使用本網站的顧客身分和交易資料。 |
+| `/orders`、`/orders/:id` | 依網站及目前顧客限制訂單。 |
+
+支援 `/en`、`/zh-hk` 和無前綴的預設語言。舊 `/zh-Hant` 以 308 導向 `/zh-hk`。資料層仍用 `zh-Hant`。作者端從商店專用語言根中選 master 或首個匹配根。編輯範本時，`storefrontLayout` 會保留匹配的交易元件一個，刪除多餘元件，缺少時補回。
+
+## 商品、規格與圖片
+
+`GET /api/storefront/catalog` 按網站、語言和可選的商品 slug 查詢，回傳商店名稱與 products。對應到以下資料時要逐層排查。
+
+- **商品**以 `site + storefrontSlug` 識別公開地址，檢查發佈狀態、語言、庫存及是否啟用 USD 價格。
+- **規格**由 variants 關聯商品，選項再關聯規格類型。結帳時必須傳回屬於該商品的規格 ID。
+- **圖片**會對照同網站媒體檔名，允許 AVIF、GIF、JPEG、PNG 及 WebP。前台經 `GET /api/storefront/media/:id` 讀取。
+- **組合商品**的資料驗證至少需要兩件不同商品。有效期由開始與結束時刻限定。可用量計算取各組件「現有量減預留量」的最小非負值。組合規則和一般購物車的輸入格式要各自驗收。
+
+## 顧客帳戶何時建立
+
+服務核對 Host、請求帶來的 Origin 及 Cloudflare Access JWT。驗證包含簽發者、該主機的 audience、有效期、主體及電子郵件。成功後以網站及主體尋找 `storefront-customers`，首次使用才建立。遇上同時首次登入，唯一索引配合重新查詢處理。
+
+`POST /api/storefront/account` 回傳電郵及名稱。地址簿用 `GET` 與 `POST /api/storefront/addresses`，個人訂單用 `GET /api/storefront/orders`。這些流程與[職員登入](/docs/operations/identity)分開。診斷資料只保留狀態碼、匿名化請求識別和站點範圍。
+
+接下來可讀[結帳與付款](/docs/commerce/checkout)或在 [HTTP 索引](/docs/api/explorer?q=storefront)過濾商店路徑。
+
+## 原始碼索引
+
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/commerce/plugin.ts`
+- `apps/cms/src/commerce/storefrontSettings.ts`
+- `apps/cms/src/commerce/storefrontPages.ts`
+- `apps/cms/src/commerce/storefrontIdentity.ts`
+- `apps/cms/src/commerce/storefrontCustomer.ts`
+- `apps/cms/src/commerce/catalog.ts`
+- `apps/cms/src/commerce/storefrontMedia.ts`
+- `apps/cms/src/commerce/bundledProducts.ts`
+- `apps/cms/src/app/(payload)/api/storefront/catalog/route.ts`

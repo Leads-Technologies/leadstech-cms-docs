@@ -1,0 +1,62 @@
+---
+title: "DAM 素材存取、版本與衍生檔"
+sidebar_label: "媒體與素材庫"
+description: "涵蓋 DAM 資料夾權限、公開下載、分享、圖片衍生檔、版本與引用定位。"
+---
+
+媒體有三個不同的可見性問題。使用者能否在素材庫看見記錄、瀏覽器能否下載檔案，以及背景程序能否讀到原檔。排錯時要各做一次檢查。
+
+## 素材存取路徑
+
+```mermaid
+flowchart TD
+  accTitle: 素材記錄、檔案與衍生圖
+  accDescr: 資料夾規則控制管理操作，公開下載及分享檢查控制檔案讀取。衍生圖另需可讀取的原始影像。
+  Asset["media 記錄"] --> Admin["後台素材管理"]
+  Asset --> File["檔案或圖片請求"]
+  Admin --> ACL["資料夾角色與網站範圍"]
+  File --> Read["公開、已授權<br/>或有效分享"]
+  Read --> Original["原檔或預先產生的尺寸"]
+  Read --> Crop["動態 rendition"]
+  Crop --> Source["讀來源檔、選裁剪及格式"]
+  ACL --> Actions["編輯、版本<br/>註解及使用情況"]
+```
+
+**資料夾權限。** `resolveEffectiveFolderRole` 檢查後台身分、系統管理員、建立者規則及祖先資料夾。明確指派通常以最近一層為準。網站管理員建立的資料夾及後代有建立者管理權。無資料夾的舊上傳會走獨立分支。資料夾角色包含 admin、reviewer、editor 和 viewer。
+
+**下載。** 匿名讀檔以 `publicDownload` 判定。登入後仍需符合有效範圍。`/media/<filename>` 經代理改寫至 `/api/media/file/<filename>`。Next 圖片最佳化處理本地媒體檔時會另查公開下載狀態。受限檔案的驗收必須包括原檔和縮圖。
+
+**分享。** `asset-collections` 可用 `/:id/items` 更新成員、`/:id/share` 管理分享。分享路由會按集合、狀態、檔名和下載規則判斷。測試時另用沒有管理員 Cookie 的瀏覽器確認。分享連結應按存取憑證處理。
+
+## 圖片交付
+
+`GET /api/media/:id/rendition` 可使用預設規格或傳入尺寸。示範查詢為 `?w=960&h=540&fit=focal&fmt=webp&q=82`。
+
+| 參數 | 語義 |
+|---|---|
+| `w`、`h` | 亦接受 `width`、`height`，解析範圍 32–2400 |
+| `fit` | `smart`、`focal`、`cover`、`contain`、`inside`。有完整寬高預設 smart，否則 inside |
+| `fmt` | WebP、AVIF、JPEG、PNG。jpg 會正規化為 jpeg |
+| `q` | 品質 30–95，預設 82 |
+| `preset` | 以既有預設補足參數，實際清單見 `RENDITION_PRESETS` |
+
+`GET` 及 `PUT /api/media/:id/rendition-crop` 分別讀取和寫入裁剪設定。確認不同長寬比時主體位置、焦點與實際輸出格式。若原圖 URL 正常、動態圖回傳 404，核對來源檔案是否在衍生圖服務可以讀取的位置。
+
+## 版本、描述與引用
+
+- `media-versions` 記錄替換前的檔案、原始檔名、尺寸、裁剪設定及操作資料。`GET /api/media/:id/versions` 讀取版本，透過 `/:versionId/file` 下載封存檔。還原使用 `POST /api/media/:id/versions/:versionId/restore`，還原前核對目前檔案及引用。
+- `asset-metadata-schemas` 定義額外資料。`GET /api/media/:id/metadata-schema` 取得適用設定。`asset-comments` 與素材時間線供協作查閱。
+- `GET /api/media/:id/usage` 用於追查使用位置。與一般[引用服務](/docs/editing/versions)配合，核對區塊、條目欄位及已發佈版本。
+- 儲存可接 S3 相容後端。版本封存及部分衍生圖處理使用檔案路徑。切換儲存時要實際測試原檔、裁剪、版本下載與還原，備份亦須涵蓋相關檔案。
+
+## 原始碼索引
+
+- `apps/cms/src/collections/Media.ts`
+- `apps/cms/src/dam/folderAcl.ts`
+- `apps/cms/src/dam/downloadAccess.ts`
+- `apps/cms/src/dam/renditionParams.ts`
+- `apps/cms/src/dam/renditions.ts`
+- `apps/cms/src/dam/versions.ts`
+- `apps/cms/src/dam/metadataSchemas.ts`
+- `apps/cms/src/dam/collections.ts`
+- `apps/cms/src/dam/usage.ts`

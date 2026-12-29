@@ -1,0 +1,79 @@
+---
+title: "結構遷移、備份與還原演練"
+sidebar_label: "資料庫與備份"
+description: "規劃 PostgreSQL 結構遷移、JSON 區塊、檔案備份、版本回復與可驗證的還原演練。"
+---
+
+一個實例需要獨立資料庫及媒體儲存。資料庫保存關聯、版本和檔案中繼資料，復原時仍須取得相同時間點的媒體及套件檔案。Central 有獨立的儲存和生命週期。
+
+## 資料和備份的關係
+
+```mermaid
+flowchart TB
+  accTitle: 一致的復原集合
+  accDescr: 同一備份窗口取得 PostgreSQL、媒體及套件檔案，另記錄核心和網站模組版本。在隔離環境用相容版本讀回資料，抽查內容、檔案及版本。
+  Window["確認實例與備份窗口"] --> DB[("PostgreSQL<br/>資料及版本")]
+  Window --> Media["本機媒體或物件儲存"]
+  Window --> Files["套件檔案與版本清單"]
+  DB --> Match["時間、檔案數<br/>摘要及結構版本"]
+  Media --> Match
+  Files --> Match
+  Revision["核心與網站模組版本"] --> Restore["隔離環境還原"]
+  Match --> Restore
+  Restore --> Test["驗收內容與關聯<br/>圖片、版本及權限"]
+```
+
+## 結構變更的順序
+
+核心啟用 `blocksAsJSON`，讓區塊陣列使用 JSONB。網站模組以合約描述欄位，不增加核心集合或資料表。核心自身的結構變更仍須連同 Payload migration 交付。此版本登記 136 項遷移，實際順序由 `migrations/index.ts` 決定。
+
+1. 設計先增加欄位、兼容讀取、回填資料、最後收斂的順序。記錄空值、預設值、唯一性及舊版本能否讀取。
+2. 修改核心定義後，在專用開發環境產生遷移。審查產生的 SQL、快照、向上和向下遷移、可能的資料重寫及鎖定時間。
+3. 先完成備份及還原演練，再分別測試空庫和含示範舊資料的升級。核對版本和草稿。
+4. 重建型別、合約與受影響的管理介面 import map。在同一個變更內交付。
+
+```bash
+./pnpmw payload migrate:status
+./pnpmw payload migrate:create add_optional_field
+# 確認目標為可寫的獨立開發庫並已審查後執行
+./pnpmw payload migrate
+./pnpmw generate:types
+./pnpmw generate:api-docs
+./pnpmw --filter @leadstech/cms exec tsx scripts/check-migration-drift.ts
+```
+
+`check-migration-drift.ts` 把最後的 JSON 快照複製到臨時目錄，從配置計算有沒有新的結構差異。它不會逐筆驗證現存業務資料。正式服務啟動可使用 `prodMigrations`。`next build` 階段停用該設定，避免建置程序同時套用遷移。`PAYLOAD_DB_PUSH=true` 只適合可拋棄的本機資料庫。
+
+## 備份應包含甚麼
+
+| 對象 | 保存內容 | 驗證 |
+|---|---|---|
+| PostgreSQL | `pg_dump` 自訂格式、版本及遷移清單 | 清單可讀，在隔離庫實際還原並核對資料量 |
+| 本機媒體 | 來源檔、衍生檔、實際連結目標 | 檔案數、抽樣摘要、素材與前台圖片可用 |
+| 物件儲存 | 同時間的受保護版本或獨立副本 | 用測試配置讀回抽樣物件 |
+| 套件 | `PACKAGES_DIR` 或應用的私有套件目錄 | 套件紀錄與 ZIP 可逐項對照 |
+| 發行版本 | 核心、模組、鎖檔、遷移版本及配置名稱 | 可重新建置相容版本，憑證由受控機制另行提供 |
+
+核心中的 `scripts/backup.sh` 是舊有實例的具體腳本，內含指定的資料庫目標及清理策略。可參考其暫存檔、檔案計數及保留日數設計。新實例應使用已核對目標的備份流程。特別留意遠端物件不在本機媒體壓縮檔內。
+
+## 最小還原演練
+
+以下為對**示範備份**的唯讀清單檢查。輸入由已核實的檔案路徑提供。
+
+```bash
+pg_restore --list "${DEMO_DB_DUMP}" | head -n 20
+tar -tzf "${DEMO_MEDIA_ARCHIVE}" | wc -l
+tar -tzf "${DEMO_PACKAGES_ARCHIVE}" | wc -l
+```
+
+真正的驗收還要在獨立空庫和空檔案目錄讀回，先停用外寄、付款與背景動作。檢查一份有草稿的已發佈頁、一個跨語言關聯、一張受限圖片、一份套件及非管理員存取結果。記錄還原耗時、可回到的最後時間及缺漏，與可接受的停機時間和資料損失比較。
+
+**版本回退不會自動回退資料庫。** 若新結構仍兼容，先驗證舊應用可讀寫。若需復原資料，先決定如何保存備份後的新寫入，再由獲授權人員執行和驗收。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/migrations/index.ts`
+- `apps/cms/scripts/check-migration-drift.ts`
+- `scripts/backup.sh`
+- `docs/ARCHITECTURE-APPROACH-2.md`

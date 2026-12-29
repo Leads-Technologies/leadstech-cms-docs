@@ -1,4 +1,5 @@
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import type {Code, Root} from 'mdast';
 
@@ -20,9 +21,23 @@ mermaid.initialize({
     lineColor:'#416661', secondaryColor:'#e2efff', tertiaryColor:'#f1f6f5', actorBkg:'#dcf6ee',
     actorBorder:'#4d9d90', actorTextColor:'#193832', signalColor:'#284846', signalTextColor:'#1e3836',
   },
-  flowchart:{htmlLabels:false, useMaxWidth:true, nodeSpacing:26, rankSpacing:34},
+  flowchart:{useMaxWidth:true, nodeSpacing:26, rankSpacing:36, wrappingWidth:179, minNodeWidth:94, padding:11},
   sequence:{useMaxWidth:true, wrap:true, width:140, actorMargin:18},
 });
+
+const renders = new Map<string,Promise<string>>();
+export function renderDiagram(source:string):Promise<string> {
+  const id = 'cms-' + createHash('sha256').update(source).digest('hex').slice(0,14);
+  const prior = renders.get(id);
+  if (prior) return prior;
+  const task = mermaid.render(id,source).then(({svg})=>{
+    if (!svg.startsWith('<svg') || !svg.includes('<title') || !svg.includes('<desc'))
+      throw new Error('缺少圖表或無障礙說明');
+    return svg;
+  });
+  renders.set(id,task);
+  return task;
+}
 
 // Let the standard Docusaurus mermaid transform forward these pre-rendered
 // SVGs to @theme/Mermaid. An invalid code fence fails the MDX build.
@@ -31,11 +46,9 @@ export default function diagrams() {
     const {visit} = await import('unist-util-visit');
     const blocks: Code[] = [];
     visit(tree, 'code', node => {if (node.lang === 'mermaid') blocks.push(node);});
-    for (const [index, node] of blocks.entries()) {
+    for (const node of blocks) {
       try {
-        const {svg} = await mermaid.render('course-diagram-' + index, node.value);
-        if (!svg.startsWith('<svg')) throw new Error('未取得 SVG');
-        node.value = svg;
+        node.value = await renderDiagram(node.value);
       } catch (cause) {
         throw new Error(`Mermaid ${file.path} 第 ${node.position?.start.line} 行無法繪製`,{cause});
       }

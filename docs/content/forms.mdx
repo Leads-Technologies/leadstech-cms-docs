@@ -1,0 +1,66 @@
+---
+title: "表單、分類與標籤樹"
+sidebar_label: "表單與分類"
+description: "說明表單定義及提交資料如何分離，並比較分類、內容標籤與媒體標籤。"
+---
+
+表單區塊只引用表單定義。訪客填寫的資料另存 `form-submissions`。同一表單在多個頁面重用時，請按表單 ID 找提交記錄，不能單靠頁面 ID。
+
+## 從表單到提交記錄
+
+```mermaid
+sequenceDiagram
+  accTitle: 表單提交與結果顯示
+  accDescr: 前端以欄位名稱及值組成提交內容，成功後顯示確認訊息或轉址，失敗時保留可供修正的狀態。
+  participant V as 訪客
+  participant F as Form 區塊
+  participant P as Payload
+  V->>F: 填寫表單
+  F->>P: POST /api/form-submissions
+  P->>P: 檢查資料並建立提交
+  alt HTTP 錯誤
+    P-->>F: 錯誤回應
+    F-->>V: 顯示失敗
+  else 成功
+    P-->>F: 提交記錄
+    F-->>V: 確認訊息或指定轉址
+  end
+```
+
+`blocks/Form/Component.tsx` 將每個欄位映射為 `{ field, value }`，並傳遞 `form` 和 `submissionData`。以下是**示範資料**，欄位名及表單識別須來自當前示範實例。
+
+```json
+{
+  "form": 1,
+  "submissionData": [
+    { "field": "topic", "value": "demo" }
+  ]
+}
+```
+
+`formBuilderPlugin` 關閉付款欄位。表單定義可讀，建立及更改受網站和資料夾規則約束。提交集合允許建立，讀取交給具發佈權的規則，修改及刪除只限系統管理員。讀表單與讀表單回覆的權限不同。
+
+**部署驗收**　先從瀏覽器核對 `getClientSideURL()` 的目的來源。獨立網站的管理 API 有路由限制，跨來源請求也要符合允許來源。確認網絡請求、資料記錄、確認訊息及通知各自成功，不要只看按鈕狀態。
+
+## 分類與標籤
+
+| 概念 | 儲存識別 | 結構與用途 |
+|---|---|---|
+| 網誌分類 | `categories` | Nested Docs 階層，關聯傳統網誌。MCP 有 `findCategories`。 |
+| 內容標籤 | `tags` | 命名空間、父節點及穩定路徑。可限制模型可選分支。 |
+| 媒體標籤 | `media-tags` | 素材庫篩選。MCP 有 `findMediaTags`。 |
+| 商務分類 | `commerce-categories` | 由商店目錄和分類樹使用。 |
+
+標籤樹以第一層作命名空間。**示範**　`topics:engineering/platform` 的 `topics` 是命名空間，後方依序是父與子節點。`name` 參與路徑，`title` 是可本地化名稱。改顯示名稱前先確認是否也更改節點名。服務會檢查祖先、深度及重複路徑，並處理子節點。
+
+若模型限定 `tagBranch`，要驗證可選標籤、儲存及列表篩選都在該分支。跨站重用分類時，亦應檢查實際資源的[權限摘要](/docs/api/explorer?kind=resources)。
+
+## 原始碼索引
+
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/blocks/Form/Component.tsx`
+- `apps/cms/src/collections/Categories.ts`
+- `apps/cms/src/tags/collection.ts`
+- `apps/cms/src/tags/lastChange.ts`
+- `apps/cms/src/collections/MediaTags.ts`
+- `apps/cms/src/commerce/categoryTree.ts`

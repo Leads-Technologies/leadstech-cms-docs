@@ -1,0 +1,74 @@
+---
+title: "版本、盤點方法與來源"
+sidebar_label: "版本與依據"
+description: "標明本文件所用的核心版本、API 索引口徑、MCP 證據、外部規格與維護方式。"
+---
+
+本版以 **2026-12-29** 讀取的 `leadstech-cms-core` 為依據。這是具體版本的技術參考。正式實例可能採用不同的核心、網站模組、外掛和權限設定。
+
+## 版本基線
+
+| 對象 | 盤點值 |
+|---|---|
+| Core Git commit | `2f7c632a7a3aa1281e7134007a8ef1d9fd54886e` |
+| 根套件及 CMS 套件 | `1.0.2`、`@leadstech/cms 0.1.0`。版本欄位與實際部署的 commit 要交叉核對 |
+| 開發工作區 | Node.js 26.14.0，pnpm 11.29.0 |
+| CMS 及框架 | Payload 3.94.2，Next.js 16.4.6，React 19.2.9 |
+| 編輯及儲存 | Puck 0.24.2，PostgreSQL 17，136 項已登記遷移 |
+| MCP | `@payloadcms/plugin-mcp` 3.94.2，測試連線協商 `2025-11-25` |
+
+## 索引如何建立
+
+```mermaid
+flowchart TB
+  accTitle: 介面索引的證據來源
+  accDescr: 靜態 HTTP 來自 REST 文件及 Next.js 具名路由。GraphQL 來自已提交的 schema。MCP 清單來自測試伺服器的工具探索，配合原始碼和逐項操作。建議清單獨立列出。
+  Rest["REST.md · 976 組"] --> HTTP["方法與路徑去重<br/>992 組"]
+  Next["具名路由 · 19 組"] --> HTTP
+  Schema["schema.graphql"] --> GQL["547 個根欄位"]
+  Rest --> Roles["68 個文件化資源"]
+  HTTP --> Ref["API 索引"]
+  GQL --> Ref
+  Roles --> Ref
+  List["tools/list 與逐項驗證"] --> MCP["23 個現有工具"]
+  Gap["需求與介面缺口"] --> Proposed["17 項設計建議"]
+```
+
+| 項目 | 統計規則與限制 |
+|---|---|
+| [應用路由](/docs/architecture/paths) | 69 個 Next.js 頁面、處理器、版面及 404 檔案，另有 22 個具名後台檢視。與 API 有交集。 |
+| [HTTP](/docs/api/explorer) | 按方法及標準化路徑計算。976 + 19 − 3 個重疊 = 992 組，合計 603 個路徑樣式。未逐一對正式站發送請求。 |
+| [GraphQL](/docs/api/explorer?kind=graphql) | Query 283、Mutation 264。只數根欄位，含參數和輸出型別，不重複計算巢狀欄位。 |
+| [資源與權限](/docs/api/explorer?kind=resources) | 59 個集合及 9 個全域設定。未包含所有內部集合，帶條件或無法靜態判定的權限要另驗。 |
+| [欄位字典](/docs/content/dictionary) | 66 個集合與 9 個全域設定，935 個頂層欄位。包括沒有獨立 REST 資源表的 7 個框架集合。 |
+| [現有 MCP](/docs/ai/tools) | 23 個工具，365 項頂層輸入欄位。相同欄位出現在不同工具會分開計算。工具可見性依金鑰和主機而異。 |
+| [建議 MCP](/docs/ai/proposals) | 16 個新增構想，1 個既有搜尋工具擴充，均為待評估設計。 |
+
+Central、Code Host、其他實例及外部模型服務有各自的入口。它們不計入 CMS 的 HTTP 數量。程式碼有定義、生成文件有列出、測試身分可呼叫和正式環境可使用，是四種不同證據。
+
+## 追溯及更新
+
+每篇的「原始碼索引」以核心程式庫根目錄為起點。API 行號對應上方快照的檔案。查閱新分支時可按路徑、工具名或函式名重新定位。
+
+1. 確認 Git 版本、套件鎖檔及遷移清單。讀取對應 ADR 和實際註冊點。
+2. 在隔離的核心副本執行 `./pnpmw generate:api-docs`，比較 REST 和 GraphQL 差異，再核對 `route.ts` 的具名方法。
+3. 以限定工具的金鑰及完整示範金鑰各自取得清單，核對輸入、預設值、錯誤和讀回結果。詳見[本機驗證紀錄](/docs/ai/validation)。
+4. 文件庫的 `npm run check:core -- ../leadstech-cms-core` 可核對版本、來源路徑及索引。原始回應、憑證及執行環境細節留在受控測試環境。
+5. 更新內容、圖、索引和總數，通過靜態驗證及瀏覽器測試後才發佈文件。
+
+## 原廠參考
+
+- Payload 的 [REST](https://payloadcms.com/docs/rest-api/overview)、[Local API](https://payloadcms.com/docs/local-api/overview)、[GraphQL](https://payloadcms.com/docs/graphql/overview) 用作查閱通用介面。實際欄位和版本由此快照決定。
+- MCP 的[架構說明](https://modelcontextprotocol.io/docs/learn/architecture)、[生命週期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)及[傳輸規格](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)用於辨識協議層次。
+- [Codex MCP 設定](https://developers.openai.com/codex/mcp/)用於設定已內建 Client 的開發主機。其他主機的配置格式可能不同。
+
+## 原始碼索引
+
+- `package.json`
+- `apps/cms/package.json`
+- `apps/cms/scripts/generate-api-docs.ts`
+- `docs/api/REST.md`
+- `docs/api/schema.graphql`
+- `docs/ARCHITECTURE-APPROACH-2.md`
+- `apps/cms/src/migrations/index.ts`
+- `apps/cms/src/payload.config.ts`

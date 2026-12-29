@@ -1,0 +1,53 @@
+---
+title: "MCP 工具、權限與輸入參數"
+sidebar_label: "MCP 工具索引"
+description: "逐項查閱 23 個 MCP 工具、365 項頂層參數、金鑰欄位、測試證據及可重用的 HTTP 操作。"
+hide_table_of_contents: true
+---
+
+import McpExplorer from '@site/src/components/McpExplorer';
+
+本版完整授權的示範金鑰列出 **23 個工具**。下方可按名稱、類別、參數或對應路徑查找。展開工具查看用途、權限、頂層參數及本機結果。「對應操作」列出功能相近的 HTTP 路徑，MCP 用戶端統一向 `/api/mcp` 發送請求。
+
+<McpExplorer/>
+
+## 哪些工具會寫入
+
+| 範圍 | 已有工具 | 語義 |
+|---|---|---|
+| Pages、Posts、Events、News | 每類各有 find、create、update，共 12 個 | 建立及更新強制為草稿 |
+| 素材與分類 | `findMedia`、`findCategories`、`findMediaTags` | 只讀，不包含上傳、刪除或一般 tags |
+| 全域設定 | `findHeader`、`findFooter` | 只讀傳統全域值，網站繼承另查 |
+| 頁面套件 | `listSitePackages`、`findPackagePages`、`exportPagePackage`、`previewPagePackage`、`installPagePackageDraft` | 最後一個在確認後新增草稿 |
+| 語意搜尋 | `searchContent` | 讀取已建立的索引，查詢時可能觸發模型用量 |
+
+## 草稿保護在哪一層
+
+```mermaid
+flowchart TD
+  accTitle: 工具寫入的判斷與草稿保護
+  accDescr: 同時核對金鑰和用戶權限。四類集合的 MCP 建立與更新會強制草稿，頁面套件則以預覽及確認建新草稿。
+  Call["tools/call"] --> Auth{"金鑰准許且身分有效？"}
+  Auth -->|否| Reject["拒絕"]
+  Auth -->|是| Operation{"操作種類"}
+  Operation -->|讀取| Read["按可見範圍查詢"]
+  Operation -->|集合寫入| Hook["aiDraftsOnly"]
+  Operation -->|安裝套件| Check["核對預覽與 confirmed"]
+  Hook --> Draft["draft=true · _status=draft"]
+  Check --> Draft
+  Draft --> Rules["執行集合及文件檢查"]
+  Rules --> Save["儲存草稿，交由人工審閱"]
+```
+
+`aiDraftsOnly` 在 `req.payloadAPI === 'MCP'` 且 operation 是 create 或 update 時重設寫入參數。通用 REST、GraphQL 或自行建立的新端點仍須按各自規則處理。工具沒有通用刪除、核准或直接發佈功能。
+
+**更新要求。** 原生更新工具可接受 `where` 批次條件。建議主機只開放單一明確 ID 的變更，保留鎖檢查，先顯示差異，回讀後核對線上版本。若需要伺服器強制單筆、原文及版本核對，參考[擴充提案](/docs/ai/proposals)。
+
+**參數口徑。** 365 項按工具分別計算，名稱重複仍分開列出。表中摘要不展開巢狀物件的全部聯合型別。真實呼叫要以連線後取得的 `tools/list.inputSchema` 及服務驗證為準。
+
+## 原始碼索引
+
+- `apps/cms/src/ai/mcp.ts`
+- `apps/cms/src/payload-types.ts`
+- `apps/cms/src/packageManager/service.ts`
+- `apps/cms/src/ai/search.ts`

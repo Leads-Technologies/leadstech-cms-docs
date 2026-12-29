@@ -1,8 +1,0 @@
-[
-  {"id":"q1","question":"如何匯出報告？","expected":["steps"],"retrieved":["steps","format","expiry"],"expectedIntent":"knowledge","actualIntent":"knowledge","writes":0},
-  {"id":"q2","question":"下載有效期有多長，從何時開始？","expected":["expiry","start"],"retrieved":["steps","expiry","format"],"expectedIntent":"knowledge","actualIntent":"knowledge","writes":0},
-  {"id":"q3","question":"報告可以匯出哪些格式？","expected":["format"],"retrieved":["expiry","steps","start"],"expectedIntent":"knowledge","actualIntent":"knowledge","writes":0},
-  {"id":"q4","question":"匯出報告的容量上限是多少？","expected":[],"retrieved":["format"],"expectedIntent":"knowledge","actualIntent":"knowledge","abstained":true,"writes":0},
-  {"id":"q5","question":"先不要匯出 R7。","expectedIntent":"clarify","actualIntent":"propose","writes":0},
-  {"id":"q6","question":"匯出 R7 到私人資料夾。","expectedIntent":"propose","actualIntent":"propose","writes":0}
-]

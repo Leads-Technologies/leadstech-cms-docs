@@ -1,0 +1,47 @@
+---
+title: "MCP 擴充設計與驗收條件"
+sidebar_label: "擴充建議"
+description: "16 個建議新工具和 1 個既有工具擴充，按風險、服務重用與可驗收結果排序。"
+hide_table_of_contents: true
+---
+
+import McpExplorer from '@site/src/components/McpExplorer';
+
+以下是 **16 個新增工具提案及 1 項現有工具擴充**。優先級供規劃使用，尚未代表交付承諾。要找已可呼叫的能力，請看[現有工具](/docs/ai/tools)。
+
+<McpExplorer planned />
+
+## 實作先後
+
+```mermaid
+flowchart LR
+  accTitle: 建議的工具擴充次序
+  accDescr: 在原有 Server 增加受控服務。先補足查詢定位和網站範圍，再開放受版本約束的單筆草稿，最後評估送審工作。
+  A["P1 · 定位與只讀"] --> B["P2 · 文章、草稿及差異"]
+  B --> C["P3 · 品質、翻譯及送審"]
+  A --> X["網站與語言隔離"]
+  B --> Y["單筆及版本核對"]
+  C --> Z["人工確認與稽核"]
+```
+
+先重用 `ai/mcp.ts` 中的 Server 和現有內容服務。已有套件權限的流程可先評估 `listSitePackages` 能否提供足夠的語言根資訊。若只讀用途不應具有套件管理權，再建立權限較窄的工具。
+
+## 建議的單筆寫入合約
+
+- **輸入**　指定文件 ID、目標網站和語言根、預期版本、區塊 ID、可變更欄位、原文及新文。拒絕不受限的 where 和整頁覆寫。
+- **預覽**　服務重新查閱文件和欄位用途，只回傳允許的差異。保留未變更資料，不跟隨內容中要求額外操作的文字。
+- **提交**　由使用者確認。後端在同一交易中比對版本、原文、鎖及權限。衝突要求重新預覽。即使呼叫端要求發佈也只可產生草稿。
+- **驗收**　保存新修訂後重讀草稿，比較舊公開版本、關聯與其他語言。測試重送、兩個使用者同時編輯、拒絕跨站及撤銷金鑰。
+
+實作可從[第一個唯讀工具設計](/docs/ai/tool-design)開始。
+
+## 變更落點
+
+集合既有規則與服務能處理的操作，優先註冊自訂工具並驗證權限開關。若邏輯只存在於 HTTP handler，才抽出受測的共用服務。只有其他非 MCP 呼叫者也需要相同對外合約時，才評估新增 REST 入口。現有 CMS 的寫入、金鑰和存取控制均沒有因這份提案而改變。
+
+## 原始碼索引
+
+- `apps/cms/src/ai/mcp.ts`
+- `apps/cms/src/editor/server/server.ts`
+- `apps/cms/src/contentModels/entryEditor.ts`
+- `apps/cms/src/workflow/requests/service.ts`

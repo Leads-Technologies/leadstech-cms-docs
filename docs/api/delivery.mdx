@@ -1,0 +1,67 @@
+---
+title: "網站內容交付 API v1"
+sidebar_label: "Delivery v1"
+description: "交付介面的四個資源、網站金鑰、草稿預覽、搜尋限制及按路徑失效的 webhook。"
+---
+
+Delivery v1 適合讓獨立前端在伺服器端讀取指定網站。先取 `site` 找可用前綴，再查 `pages`、`entries` 或允許的集合。交付介面只傳回選定資料。前端要自行實作相應的顯示與錯誤處理。
+
+## 讀取網站與內容
+
+```mermaid
+sequenceDiagram
+  accTitle: 獨立前端讀網站資料
+  accDescr: 前端伺服器以網站金鑰查語言根，再用完整路徑請求頁面。交付服務在網站範圍內選擇版本及欄位。
+  participant B as 訪客
+  participant F as 前端伺服器
+  participant A as Delivery v1
+  participant P as Payload
+  B->>F: 請求網頁
+  F->>A: GET site
+  A-->>F: site、roots、layouts
+  F->>A: GET pages，附完整 path
+  A->>A: 網站金鑰與預覽條件
+  A->>P: site + prefix + 相對 path
+  P-->>A: 符合版本與允許欄位
+  A-->>F: preview 及 page
+  F-->>B: 渲染好的頁面
+```
+
+| GET 路徑，相對 `/api/delivery/v1` | 輸入 | 結果與限制 |
+|---|---|---|
+| `/site` | 網站金鑰 | `site`、`roots`、`layouts`。roots 包含 region、language、prefix 及 master。版面資料可帶繼承資訊。 |
+| `/pages` | `path`，或 `root`、`page`、`limit` | 提供完整 path 時回單一 `page`，否則回 `docs`。root 為前綴，如 `/demo/en`。 |
+| `/entries` | `model`、`slug`、`q`、`page`、`limit` | 模型名稱有歧義時用數字 ID。搜尋字串截至 200 字，q 只搜尋已發佈資料。 |
+| `/collections/:collection` | 可選 `slug`、`page`、`limit` | 同時檢查允許名單與集合是否有 site 欄位。events、news 和 media 受各自條件約束。 |
+
+列表預設 50 筆，最多 100 筆，回應包含 `docs`、`totalDocs`、`page` 和 `totalPages`。傳統 posts 雖在名單，因缺少所需的網站欄位會收到 404。media 只讀可公開下載項目，不提供草稿。單頁結果的 `path` 已包括前綴，`relativePath` 才是相對路徑。
+
+## 唯讀連線範例
+
+在受信任的伺服器環境執行。示範變數由環境提供，不要將金鑰加入前端程式、查詢字串或版本庫。
+
+```bash
+curl --silent --show-error --fail-with-body \
+  -H "Authorization: Bearer ${SITE_DELIVERY_KEY}" \
+  "${CMS_ORIGIN}/api/delivery/v1/site"
+
+curl --silent --show-error --fail-with-body --get \
+  -H "X-Site-Delivery-Key: ${SITE_DELIVERY_KEY}" \
+  --data-urlencode "path=${CMS_ROOT_PREFIX}/about" \
+  "${CMS_ORIGIN}/api/delivery/v1/pages"
+```
+
+**預覽要看回應。** 使用有效網站金鑰，再帶 `draft=true` 或 `draft=1` 與 `X-Preview-Secret`。預覽條件不成立時會走一般版本，不能只用 200 判斷已讀到草稿。檢查 `preview` 及已知草稿差異。`q` 查詢即使附預覽條件也讀公開版。交付回應設定 `no-store`，CORS 依網站允許來源判斷。
+
+## 變更通知
+
+`dispatchSiteRevalidateWebhook` 支援 `page.published`、`page.unpublished`、`page.deleted` 和 `layout.published`。事件包含 `siteId`、`domain`、`path`、`paths` 及 `timestamp`。例如移動頁面要失效的新舊路徑可能同在 `paths`。
+
+接收端先以未重新序列化的 body 驗證 `X-LeadsTech-Signature`，再處理 `X-LeadsTech-Event`。現有協定使用 HMAC-SHA256，核心有 `verifyDeliveryWebhook`。派送逾時為 5 秒。建議接收端記錄結果、容許同一路徑重複通知，並安排重新對帳。交付金鑰、預覽秘密和通知簽署秘密各有用途。
+
+## 原始碼索引
+
+- `apps/cms/src/delivery/index.ts`
+- `apps/cms/src/sites/index.ts`
+- `apps/cms/src/collections/Pages/hooks/revalidatePage.ts`
+- `apps/cms/src/contentModels/searchEntries.ts`

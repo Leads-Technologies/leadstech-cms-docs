@@ -1,0 +1,69 @@
+---
+title: "平台角色、網站成員與稽核"
+sidebar_label: "權限與稽核"
+description: "把系統角色、網站權限、文件鎖、協作者、欄位與稽核記錄放在同一條判定路徑上。"
+---
+
+看到管理介面中的「編輯」只代表有一個可用入口。實際請求還會核對網站、文件、欄位及狀態轉換。排查權限問題時先記錄**有效身分、目標網站、資源、版本和操作**。
+
+## 權限如何收窄
+
+```mermaid
+flowchart TB
+  accTitle: 權限檢查從帳戶收窄到文件
+  accDescr: 使用者經系統角色或網站成員資格得到網站範圍，再通過集合、文件及工作流程的檢查。訪客只走允許公開讀取的介面。
+  Req["請求與有效身分"] --> User{"使用者類型"}
+  User -->|公開訪客| Public["只查明確公開的資源"]
+  User -->|平台角色| Scope["全站或指定網站"]
+  User -->|成員模式| Groups["逐站群組及商務權限"]
+  Scope --> Filter["集合存取及查詢條件"]
+  Groups --> Filter
+  Filter --> Doc["文件鎖、擁有人、協作者"]
+  Doc --> Field["欄位權限和發佈規則"]
+  Field --> Save["允許的寫入與適用稽核"]
+```
+
+## 平台與網站角色
+
+平台角色有 `admin`、`reviewer`、`editor`、`viewer`。停用帳戶不取得有效角色。平台管理員可管理所有網站。舊模式的非管理員按角色及選定的網站範圍判斷。啟用 `useSiteMemberships` 後，非平台管理員在一般角色檢查中視為 viewer，操作能力按每個網站成員設定重新取得。
+
+下表表示成員模式的**網站能力**。集合、文件、欄位及工作流程可再限制結果。
+
+| 成員設定 | 瀏覽網站 | 讀內容 | 改草稿 | 發佈 | 管理網站 | 商務 |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| viewer | ✓ | ✓ | — | — | — | — |
+| editor | ✓ | ✓ | ✓ | — | — | — |
+| reviewer | ✓ | ✓ | ✓ | ✓ | — | — |
+| site-admin | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| 只勾選 commerceManager | ✓ | — | — | — | — | ✓ |
+
+商務可另加到任何內容群組。多個內容群組按 site-admin、reviewer、editor、viewer 優先順序判定。舊紀錄可回讀 `contentRole`。`allowedSiteIDs` 回傳 `null` 代表全部網站，空陣列代表沒有符合網站，`siteFilter` 可產生限定網站 ID 的查詢。
+
+### 成員管理
+
+`GET /api/site-members/:site` 讀取名單，`POST` 更新既有帳戶的該站成員設定。服務以 `updatedAt` 檢查並行更新。只有平台管理員可指派或修改站點管理員，以及讀取 `/api/site-members/:site/access/:member` 的跨站範圍。
+
+## 頁面與文章的額外條件
+
+- 鎖定的文件受平台管理員保護，刪除也要讀最新草稿的鎖定狀態。
+- `content-access.editorsOwnContentOnly` 啟用時，沒有發佈權限的編輯者需要是建立者或協作者。要檢查目前版本，主表可能仍保存舊資料。
+- 網址、發佈日期及網站索引設定另有欄位規則。改草稿與改正式網址應分開驗收。
+- 媒體再看[資料夾 ACL](/docs/content/media)，工作流程再看[審批及發佈](/docs/editing/approval)。[資源權限表](/docs/api/explorer?kind=resources)提供靜態起點。
+
+## 稽核能回答甚麼
+
+套用 `withAudit` 或 `withGlobalAudit` 的資源可記錄新增、修改、發佈、取消發佈、刪除或登入等適用事件。`audit-logs` 包括資源、文件 ID、摘要、使用者、來源線索、變更欄位及適用的代理人。
+
+`changedFields` 比較頂層欄位，關聯盡量以 ID 正規化，排除憑證、工作階段及時間戳等欄位。自動儲存會略過，寫入失敗會記錄錯誤。需要還原完整內容時應查看[文件版本](/docs/editing/versions)及[資料備份](/docs/operations/database)。稽核資料含個人資訊，對外分享前需遮蓋。
+
+**驗收例子。** 讓同一個示範帳戶在甲站為 editor、乙站為 viewer。分別測試列表、直接 ID、歷史版本、草稿更新和發佈，再加入一個無權網站測試資料隔離。介面與 API 要有一致結果。
+
+## 原始碼索引
+
+- `apps/cms/src/access/roles.ts`
+- `apps/cms/src/access/sites.ts`
+- `apps/cms/src/access/members.ts`
+- `apps/cms/src/access/content.ts`
+- `apps/cms/src/collections/Users/index.ts`
+- `apps/cms/src/audit/index.ts`
+- `apps/cms/src/auth/impersonationActor.ts`

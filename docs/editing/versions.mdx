@@ -1,0 +1,60 @@
+---
+title: "版本、快照與跨文件引用"
+sidebar_label: "版本與引用"
+description: "追蹤頁面時間線、標籤、版本比較、還原及發佈前的引用檢查。"
+---
+
+版本代表某一刻的文件資料，快照標籤方便人辨認某個版本，稽核記錄則記載操作。三者用途不同。若要找回一個誤改的區塊，先比較版本，再決定要還原整份文件還是手動保留其他修正。
+
+## 版本、快照和還原
+
+```mermaid
+flowchart LR
+  accTitle: 從歷史版本還原草稿
+  accDescr: 時間線合併版本、快照標籤與稽核資料。先比較選中的兩版，確認後以草稿還原並重新審批。
+  V["Payload 版本"] --> T["頁面時間線"]
+  L["快照標籤"] --> T
+  A["稽核摘要"] --> T
+  T --> Diff["欄位及區塊比較"]
+  Diff --> Restore["還原為草稿"]
+  Restore --> Review["預覽與審批"]
+```
+
+以下操作相對 `/api/pages/:id`。
+
+| 操作 | 輸入與結果 |
+|---|---|
+| `GET /timeline` | `filter` 可為 all、published 或 snapshots。時間線按版本整理狀態、動作及改動範圍。 |
+| `GET /compare` | `left` 與 `right` 都要傳版本 ID，而且必須屬於同一頁。比較包含文字及區塊差異。 |
+| `POST /snapshots` | `label` 必填，最長 120 字。`note` 最長 500 字。可指定 `versionId`。 |
+| `DELETE /snapshots/:snapshotId` | 移除標籤，對應的版本仍由版本保留機制管理。 |
+| `POST /versions/:versionId/restore` | 預設回復草稿。若明確要求 `publish: true`，需額外發佈權及通過工作流程。 |
+
+未指定版本時，服務會嘗試重用合適的非自動儲存版本。必要時先另存明確草稿，避免自動儲存繼續覆蓋待標記的內容。草稿還原另有 context 和 hooks，防止歷史的 published 狀態直接改變公開版本。這類頁面標籤不能替代資料庫及媒體備份。
+
+## 兩個方向的引用
+
+```mermaid
+flowchart LR
+  accTitle: 從內容向前與向後查引用
+  accDescr: 修改目標前查哪些文件連到它，發佈前查它依賴的未發佈文件。素材與共用區塊還有專門的使用情況服務。
+  A["其他頁面、文章或連結"] -->|referrers| Page["要檢查的文件"]
+  Page -->|unpublished| Child["未發佈的關聯或子頁"]
+  Page --> Media["素材及共用區塊"]
+  Media --> Detail["專用 usage 服務"]
+```
+
+使用 `GET /api/references?collection=pages&id=<id>`。可選目標為 pages、posts、media。`referrers` 是指向此文件的位置，`unpublished` 是該頁或網誌依賴的未發佈項目。media 的 unpublished 回傳空陣列。對頁面指定 `approval=true` 可附帶相關非公開圖片資訊。
+
+刪除或撤下前，先看反向引用及網站可見範圍。發佈前，查未公開的依賴、素材下載權和[共用區塊版本](/docs/content/shared)。若文件只有連結文字變化，要確認實際網址是否也改變。
+
+`POST /api/references/publish` 按 `items` 逐項處理，最多檢查輸入的前 50 項，只接受 pages 和 posts 的有效整數 ID。每個結果各有 `ok` 及可能的錯誤。這條路徑可能部分成功，必須逐一對帳。頁面連同共用區塊發佈另有明確交易。
+
+## 原始碼索引
+
+- `apps/cms/src/pageVersions/index.ts`
+- `apps/cms/src/pageVersions/summary.ts`
+- `apps/cms/src/pageVersions/diff.ts`
+- `apps/cms/src/references/index.ts`
+- `apps/cms/src/sharedBlocks/publishWithPages.ts`
+- `apps/cms/tests/e2e/page-versions.e2e.spec.ts`

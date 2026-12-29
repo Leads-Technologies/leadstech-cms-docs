@@ -1,142 +1,60 @@
 import React from 'react';
 import Layout from '@theme/Layout';
-import Heading from '@theme/Heading';
 import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {
-  ArrowRight, ArrowUpRight, BookOpen, Bot, BrainCircuit, CheckCircle2, ChevronRight,
-  Compass, Database, LibraryBig, MessagesSquare, Network, PanelsTopLeft, Play,
-  Scale, ShieldCheck, SquareTerminal, Workflow,
-} from 'lucide-react';
-import AgentDiagram from '../components/AgentDiagram';
-import Download from '../components/Download';
-import {lessonIds, useReadingProgress} from '../learning/progress';
-import course from '../../course.json';
+import {ArrowRight,ArrowUpRight,Blocks,BookOpen,Boxes,Braces,Database,GitBranch,Map,Network,PenLine,ServerCog,ShoppingBag,Waypoints} from 'lucide-react';
+import RequestMap from '../components/RequestMap';
+import groups from '../../navigation.json';
+import figures from '@generated/cms-search/default/figures.json';
 import styles from './index.module.css';
 
-const icons = [Compass, BrainCircuit, Bot, Database, Network, Workflow, ShieldCheck, PanelsTopLeft,
-  SquareTerminal, Scale, MessagesSquare, LibraryBig];
-const stages = [
-  {title: '入門原理', tone: 'mint'},
-  {title: '進階設計', tone: 'blue'},
-  {title: '動手實作', tone: 'purple'},
-  {title: '工程決策', tone: 'orange'},
-];
-const sequence = [...new Set(course.map(part => part.stage))];
-const [architectureGuide, ...caseIds] = course[8].docs;
-const studies = [
-  ['基本 LLM 應用', '把對話整理成結構化報告，處理拒答和 API 錯誤。'],
-  ['CMS 文件問答', '檢索編輯指南，為答案附上可查證的來源。'],
-  ['建立單一頁面', '驗證工具參數、建立草稿並核對回執。'],
-  ['MCP 與批量建頁', '預覽 Excel 的十筆資料，經批准後寫入並處理部分失敗。'],
-  ['統一 CMS AI Assistant', '在同一段對話中分流文件查詢、單頁與批量操作。'],
-];
-const number = (index: number) => String(index).padStart(2, '0');
-const roadmap = '/docs/overview/learning-roadmap';
-
+const sections=[
+  [Network,'了解元件邊界、請求流向與技術選擇。','程式庫','網域路由'],
+  [Database,'由網站與語言樹找到頁面、文章和素材。','內容模型','欄位字典'],
+  [PenLine,'追蹤畫布資料如何變成可審批的版本。','範本政策','審批流程'],
+  [Braces,'對照 REST、GraphQL 及網站交付合約。','API 索引','Delivery v1'],
+  [Waypoints,'接駁現有工具，核對權限、模型與限制。','工具參數','本機驗證'],
+  [Blocks,'開發可重用區塊，了解安裝及隔離機制。','內容套件','Code Host'],
+  [ShoppingBag,'從商店路由追蹤顧客、結帳與訂單。','結帳付款','訂單操作'],
+  [ServerCog,'建立本機環境，驗證變更及排查故障。','測試門檻','故障排查'],
+] as const;
+const links=[[2,5],[3,8],[1,4],[1,4],[1,2],[1,2],[1,2],[5,7]];
 export default function Home() {
-  const {siteConfig} = useDocusaurusContext();
-  const {done} = useReadingProgress();
-  const next = lessonIds.find(id => !done.includes(id));
-  return <Layout title={siteConfig.title} description={siteConfig.tagline}>
+  return <Layout title="架構與開發手冊" description="從 LeadsTech CMS 的多站架構、編輯與審批，到 API、MCP、商務與維運。">
     <main className={styles.home}>
-      <section className={styles.hero}>
-        <div className={styles.inner}>
-          <div className={styles.intro}>
-            <div className={styles.eyebrow}><BookOpen size={17}/> 軟件工程師學習指南</div>
-            <h1 lang="en">AI Agent Engineering<br/><span>Learning Center</span></h1>
-            <p>{siteConfig.tagline.split('。').filter(Boolean).map(line => <span key={line}>{line}。</span>)}</p>
-            <div className={styles.actions}>
-              <Link className="action primary" to={'/docs/' + lessonIds[0]}>開始學習 <ArrowRight size={18}/></Link>
-              <Link className="action secondary" to="#hands-on"><SquareTerminal size={18}/>實戰案例</Link>
-            </div>
+      <div className={styles.top}><div className={styles.hero}>
+        <div>
+          <Link className={styles.version} to="/docs/operations/reference"><GitBranch size={15}/> CMS CORE <span>2f7c632a</span></Link>
+          <h1>LeadsTech CMS<br/><em>技術文件</em></h1>
+          <p>從一次網站請求，理解整個內容平台。沿着資料流查看每個元件的責任、實作位置與驗證方法。</p>
+          <div className={styles.actions}>
+            <Link to="/docs/architecture/overview"><BookOpen size={18}/>系統全景<ArrowRight size={17}/></Link>
+            <Link to="/docs/architecture/atlas"><Map size={18}/>架構圖集<span>{figures.length}</span></Link>
           </div>
-          <div className={styles.graphic}><AgentDiagram/></div>
         </div>
-      </section>
-
-      <div className={styles.content}>
-        {done.length > 0 && <aside className={styles.progress} aria-label="閱讀進度">
-          <CheckCircle2 size={19}/>
-          此瀏覽器已讀 {done.length} / {lessonIds.length} 篇
-          {next && <Link className={styles.more} to={'/docs/' + next}>繼續閱讀 <ArrowRight size={16}/></Link>}
-        </aside>}
-        <section aria-labelledby="route">
-          <div className={styles.sectionHead}>
-            <h2 id="route">學習路線</h2>
-            <Link className={styles.more} to={roadmap}>完整學習路線 <ArrowRight size={16}/></Link>
-          </div>
-          <nav className={styles.stages} aria-label="由入門到進階">
-            {sequence.map((name, i) => {
-              const start = course.findIndex(part => part.stage === name);
-              const end = start + course.filter(part => part.stage === name).length - 1;
-              return <Link to={'#part-' + number(start)} key={name}>
-                <strong lang="en">{name}</strong>
-                <span>{stages[i].title}　{number(start)}{start !== end && '–' + number(end)}</span>
-                <ChevronRight size={18}/>
-              </Link>;
-            })}
-          </nav>
-          <div className={styles.phases}>
-            {course.map(({name, docs, goal, outcome, prereq, stage, en}, i) => {
-              const Icon = icons[i];
-              const tone = stages[sequence.indexOf(stage)].tone;
-              return <Link key={name} className={styles.phase} id={'part-' + number(i)} to={'/docs/' + docs[0]}>
-                <div className={styles.top}>
-                  <span className={styles[tone]}><Icon size={24} strokeWidth={1.8}/></span>
-                  <span className={styles.number}>PART {number(i)}</span>
-                  <span className={styles.count}>{docs.length} 篇</span>
-                  <ArrowUpRight size={19} className={styles.arrow}/>
-                </div>
-                <h3>{name}</h3>
-                <span className={styles.en} lang="en">{en}</span>
-                <p>{goal}</p>
-                <dl>
-                  <dt>先修</dt><dd>{prereq}</dd>
-                  <dt>成果</dt><dd>{outcome}</dd>
-                </dl>
-              </Link>;
-            })}
-          </div>
-        </section>
-
-        <section className={styles.tracks} aria-labelledby="tracks">
-          <div className={styles.sectionHead}>
-            <h2 id="tracks">專題路線</h2>
-            <span>兩條路線可獨立修讀</span>
-          </div>
-          <div className={styles.directory}>
-            <Link to={roadmap + '#knowledge-retrieval-track'}>
-              <Database size={23}/><div><strong lang="en">Knowledge Retrieval Track</strong>
-                <p>從 01 的 Context 進入 03，學會追溯來源、評估檢索及拒答。</p></div><ArrowRight size={18}/>
-            </Link>
-            <Link to={roadmap + '#tool-integration-track'}>
-              <Network size={23}/><div><strong lang="en">Tool Integration Track</strong>
-                <p>從 02 的 Tool Calling 進入 04，學會整合 REST 和 MCP，設計批准與復原流程。</p></div><ArrowRight size={18}/>
-            </Link>
-          </div>
-        </section>
-
-        <section className={styles.project} aria-labelledby="hands-on">
+        <div className={styles.map}><RequestMap/></div>
+      </div></div>
+      <div className={styles.container}>
+        <div className={styles.heading}><h2>按主題查閱</h2><span>{groups.length} 個主題　/　{groups.flatMap(g=>g.docs).length} 篇文件</span></div>
+        <div className={styles.grid}>
+          {groups.map(({name,docs},i)=>{
+            const [Icon,summary,a,b]=sections[i];
+            return <section key={name} className={styles.tile}>
+              <Link to={'/docs/'+docs[0]}><div><Icon size={23}/><ArrowUpRight size={17}/></div>
+                <h3>{name}</h3><p>{summary}</p></Link>
+              <div>{[a,b].map((label,k)=><Link key={label} to={'/docs/'+docs[links[i][k]]}>{label}<ArrowRight size={13}/></Link>)}</div>
+            </section>
+          })}
+        </div>
+        <section className={styles.deep}>
+          <div><Boxes size={24}/><h2>查閱介面合約</h2></div>
           <div>
-            <div className={styles.kicker}>PART 08　／　TypeScript</div>
-            <Heading as="h2" id="hands-on">五個實戰案例</Heading>
-            <Link className={styles.more} to={'/docs/' + architectureGuide}>混合型 CMS AI Agent 架構導讀 <ArrowRight size={16}/></Link>
-            <p>跟着一則訊息，從 CMS 前端追到意圖分流、文件檢索或批准後的後端寫入。下載<Download path="/samples/cms-ai-agent.zip">練習專案</Download>，安裝後可離線執行，毋須 API 金鑰。</p>
-            <div className={styles.actions}>
-              <Link to="/assistant" className="action primary"><Play size={16}/>試用助手</Link>
-              <Link to="/lab" className="action secondary">批量模擬器</Link>
-            </div>
+            {[
+              ['api/explorer?kind=http','HTTP','992 個方法與路徑組合'],
+              ['api/explorer?kind=graphql','GraphQL','547 個根欄位'],
+              ['api/explorer?kind=resources','資源權限','59 個集合及 9 個全域設定'],
+              ['ai/tools','MCP','23 個工具與 365 個參數項目'],
+            ].map(([url,label,n])=><Link key={url} to={'/docs/'+url}><b>{label}<ArrowUpRight size={16}/></b><span>{n}</span></Link>)}
           </div>
-          <ol start={0} className={styles.cases}>
-            {studies.map(([title, detail], i) => <li key={title}>
-              <Link to={'/docs/' + caseIds[i]}>
-                <span className={styles.number}>CASE {i}</span>
-                <div><strong>{title}</strong><p>{detail}</p></div>
-                <ArrowUpRight size={17}/>
-              </Link>
-            </li>)}
-          </ol>
         </section>
       </div>
     </main>

@@ -1,0 +1,76 @@
+---
+title: "程式套件與隔離執行環境"
+sidebar_label: "程式套件"
+description: "解釋開發端打包、Code Host 的程序隔離、視覺預覽、外部整合與版本切換。"
+---
+
+程式套件是網站專用的預先建置產物。它適用於需要獨立安裝網站元件的場景。受審查並隨核心建置的[網站模組](/docs/extensions/blocks)仍然有自己的路徑。
+
+## 信任邊界
+
+```mermaid
+flowchart TB
+  accTitle: 從開發者打包到隔離渲染
+  accDescr: CMS 檢查套件，Code Host 在獨立執行環境渲染。套件提出整合請求，主機按宣告代為處理。管理畫面不執行套件 JavaScript。
+  Dev["網站開發者"] --> ZIP["CLI 檢查及打包"]
+  ZIP --> CMS["CMS 驗證及安裝"]
+  CMS --> Host["Code Host"]
+  Host --> Run["依網站及版本<br/>隔離的容器"]
+  Run -->|HTML 及資料要求| Host
+  Host -.->|獲准的整合| API["外部服務"]
+  Host --> Safe["核心處理渲染結果"]
+  Safe --> Canvas["管理畫布 · 過濾後 HTML"]
+  Safe --> Preview["預覽 · 隔離 iframe"]
+  Safe --> Site["網站網域<br/>已發佈資產"]
+```
+
+管理功能受 `CODE_PACKAGES_ENABLED` 控制。未開啟時相關管理操作可回 404，已上線套件仍有持續運行的設計。網站需有獨立網域，將公開程式的瀏覽器執行環境與後台隔開。
+
+## 開發端的交付物
+
+```bash
+./pnpmw code-package check "${DEMO_PROJECT}"
+./pnpmw code-package pack "${DEMO_PROJECT}" --out "${DEMO_OUTPUT_ZIP}"
+```
+
+以上只在已審閱的示範專案執行。`check` 檢查及建置專案，`pack` 再產生 ZIP。CMS 只接收已建置的結果。
+
+| 檢查 | 本版要求 |
+|---|---|
+| 清單 | `manifest.json`，format 1、kind code、模組名、版本、核心範圍、合約版本 |
+| 能力 | components、customBlocks、loaders、integrations 均由清單宣告 |
+| 檔案 | `server.mjs`、`client.js`、`style.css` 及允許的 assets／public 資產，清單含大小及 SHA-256 |
+| 容量 | ZIP 50,000,000 bytes，展開 100,000,000 bytes，單檔 20,000,000 bytes，最多 500 項 |
+
+本版 ADR-013 已取消強制套件簽署。檔案摘要用作一致性檢查，不能證明作者身分。來源審查、安裝授權及隔離仍是不同防線。
+
+## 服務如何交談
+
+`apps/code-host` 有獨立服務路由，與 CMS 的 `/api/package-manager/code-packages/:site` 分開。以下用於辨認服務責任，並非供外部 AI 主機直接呼叫。
+
+| 內部操作 | 責任 |
+|---|---|
+| `GET /health` | 程序狀態和執行器數量 |
+| `PUT /code/:digest` | 檢查程式內容與識別，準備執行檔 |
+| `POST /sites/:site/code/:digest/start` | 初始化對應網站及版本的執行器 |
+| `POST /sites/:site/code/:digest/renders` | 提交渲染。需要資料時可按 render id 繼續交換結果 |
+| `DELETE /sites/:site/code/:digest` | 停止指定執行器 |
+
+容器禁用直接網絡、採唯讀檔案系統、非特權身分及資源限制。Loader 需要外部資料時由主機驗證已宣告的整合，主機代入所需金鑰。試跑期間阻止外部 POST。應測試整合逾時、空資料及降級顯示。
+
+## 安裝與發佈分離
+
+上傳先驗證檔案。安裝檢查版本與元件後供編輯預覽。發佈前再次檢查當前網站並預備執行器，才切換訪客使用的版本。卸載要核對可回復版本及內容依賴。更新後分開驗證前台資產、後台畫布、預覽沙箱和 CDN 結果。
+
+## 原始碼索引
+
+- `packages/code-package/src/cli.ts`
+- `packages/code-package/src/index.ts`
+- `apps/code-host/src/service.ts`
+- `apps/code-host/src/runner.ts`
+- `apps/code-host/src/integrations.ts`
+- `apps/cms/src/packageManager/codeEnabled.ts`
+- `apps/cms/src/packageManager/codePackageService.ts`
+- `apps/cms/src/customer/remote/sandbox.ts`
+- `apps/cms/src/customer/remote/render.ts`
+- `docs/adr/013-code-packages.md`

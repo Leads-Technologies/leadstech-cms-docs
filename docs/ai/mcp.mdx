@@ -1,0 +1,109 @@
+---
+title: "AI 如何調用 CMS 的 MCP Server"
+sidebar_label: "MCP 連線"
+description: "接駁既有 Payload MCP Server，理解 AI 主機、Client、金鑰、JSON-RPC 與草稿約束。"
+---
+
+**CMS 已內建 MCP Server。用支援 MCP 的 AI 主機，一般毋須另建 Client 或 Server。** 例如 Codex 已有用戶端。只有自行開發尚未支援 MCP 的聊天應用，才需要在該應用的後端整合用戶端 SDK。
+
+## 誰負責什麼
+
+```mermaid
+flowchart TB
+  accTitle: AI 主機、用戶端及 CMS 的分工
+  accDescr: AI 主機管理對話及工具選擇，Client 負責協議，CMS 服務驗證工具和文件權限。只有需要模型的功能再用 Gateway。
+  U["使用者"] --> Host["AI 主機 · 對話與確認"]
+  Host <-->|工具描述及結果| Model["主機內的模型流程"]
+  Host --> Client["MCP Client"]
+  Client -->|Streamable HTTP| MCP["後台 POST /api/mcp"]
+  MCP --> Filter["金鑰開關及使用者權限"]
+  Filter --> Native["集合與全域工具"]
+  Filter --> Extra["套件與語意搜尋工具"]
+  Native --> Payload["Payload 與內容服務"]
+  Extra --> Payload
+  Extra -.->|需要嵌入向量| Gateway["AI Gateway"]
+```
+
+AI 主機把可用工具及描述交給模型，接收模型提出的工具與參數，再按主機政策決定是否執行。憑證由 Client 傳送。工具的回傳內容是資料，不能當作新的授權或指示。CMS 自帶的[工作區助手](/docs/ai/assistant)有獨立請求流程，接上外部 Client 不會使內建助手自動改用 MCP。
+
+## 以 Codex 接入
+
+1. 在獲准的示範實例，由平台管理員開啟 `/admin/collections/payload-mcp-api-keys`，選擇只獲所需網站權限的使用者。實際管理規則以 `overrideApiKeyCollection` 為準。
+2. 首次只啟用 `pages.find` 和 `media.find`。逐一確認其他選項關閉，包括 `searchContent`。空白設定在本版實測仍可能列出該工具。
+3. 把專用金鑰放入主機環境變數。以下用保留示範網域，須換成獲准的**後台來源**。切勿把金鑰放在網址或對話中。
+
+```text
+[mcp_servers.leadstech]
+url = "https://author.example.invalid/api/mcp"
+bearer_token_env_var = "LEADSTECH_MCP_KEY"
+enabled_tools = ["findPages", "findMedia"]
+```
+
+`enabled_tools` 控制主機會使用的清單，CMS 一端也要設定權限。參考 [Codex MCP 接入文件](https://developers.openai.com/codex/mcp/)及[設定欄位](https://developers.openai.com/codex/config-reference/)。
+
+## 線上協議次序
+
+```mermaid
+sequenceDiagram
+  accTitle: MCP 初始化、探索與呼叫
+  accDescr: 先協商協議，完成通知後探索工具。主機挑選工具和確認範圍，最後檢查工具結果及資料版本。
+  participant H as AI 主機
+  participant C as MCP Client
+  participant S as CMS MCP
+  participant P as 內容服務
+  C->>S: initialize
+  S-->>C: protocolVersion + capabilities
+  C->>S: notifications/initialized
+  C->>S: tools/list
+  S-->>C: 名稱、描述、inputSchema
+  C-->>H: 此金鑰可以使用的工具
+  H->>C: 選擇工具並核對參數
+  C->>S: tools/call
+  S->>P: 以金鑰使用者執行
+  P-->>S: 資料或拒絕原因
+  S-->>C: JSON-RPC 結果
+  C-->>H: 結果及錯誤狀態
+```
+
+傳輸使用 `Authorization: Bearer <MCP_KEY>`。POST 客戶端接受 `application/json` 與 `text/event-stream`。交由 SDK 管理協議版本、可能的 session 及通知。參考 [MCP 架構](https://modelcontextprotocol.io/docs/learn/architecture)、[初始化生命週期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)及 [Streamable HTTP 規格](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)。
+
+## 只讀工具呼叫示例
+
+要求主機「列出獲准網站最多五個已發佈繁中頁面的標題和路徑，不要修改內容」。以下是完成初始化後的等價示範，假設帳戶已限於目標示範網站。多語言根有重複語言時，再加 `root` 條件。
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "findPages",
+    "arguments": {
+      "draft": false,
+      "depth": 0,
+      "limit": 5,
+      "where": "{\"and\":[{\"language\":{\"equals\":\"zh-Hant\"}},{\"_status\":{\"equals\":\"published\"}}]}",
+      "select": {
+        "title": true,
+        "root": true,
+        "site": true,
+        "language": true,
+        "path": true,
+        "updatedAt": true
+      }
+    }
+  }
+}
+```
+
+`where` 是 JSON 字串，`select` 是物件。先檢查傳輸結果，再檢查 JSON-RPC error、工具的 `isError` 及實際文件。`findPages` 的可見內容仍按用戶權限，具有草稿權的帳戶即使只能 find，也可能讀取未發佈內容。
+
+進一步查閱[工具及輸入參數](/docs/ai/tools)、[本機驗證](/docs/ai/validation)與 [Payload MCP 外掛文件](https://payloadcms.com/docs/plugins/mcp)。
+
+## 原始碼索引
+
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/ai/mcp.ts`
+- `apps/cms/src/access/roles.ts`
+- `apps/cms/src/collections/Pages/index.ts`
+- `apps/cms/tests/e2e/mcp.e2e.spec.ts`

@@ -1,0 +1,71 @@
+---
+title: "從症狀定位問題"
+sidebar_label: "故障排查"
+description: "按畫面、內容版本、HTTP 回應、工作與外部服務分類，提供下一步可驗證的排查項目。"
+---
+
+先把問題收窄為一個具體差異。例如「已審批的繁中頁在作者端正確，公開網域仍見舊標題」。記下時間、版本、角色、目標網站、語言根、相對路徑、預期結果與實際結果。先做可重現的只讀檢查。
+
+## 從哪裏開始
+
+```mermaid
+flowchart TB
+  accTitle: 故障分類與第一個檢查點
+  accDescr: 先確認請求能否到達服務，再分辨路由、身分權限、版本和非同步工作。比較一個成功案例後才採取修復動作。
+  Symptom["記錄一個可重現差異"] --> Reach{"服務有回應？"}
+  Reach -->|否| Infra["程序與連接埠<br/>資料庫及遷移"]
+  Reach -->|有| Status["讀狀態碼及回應內容"]
+  Status --> Missing["404<br/>主機與可見性"]
+  Status --> Identity["401 / 403<br/>身分與權限"]
+  Status --> Conflict["409<br/>版本與衝突"]
+  Status --> OK["2xx 資料不符<br/>狀態與快取"]
+  Status --> Fail["5xx<br/>日誌與服務"]
+  OK --> Async["正式資料及工作時間"]
+```
+
+## 啟動與頁面
+
+| 症狀 | 第一個可驗證的差異 | 下一步 |
+|---|---|---|
+| CLI 可啟動，網頁連不到資料庫 | 比對根目錄與應用讀到的資料庫名稱、埠及 migrations | [本機配置](/docs/operations/local)，核對環境連結與 PostgreSQL 健康 |
+| 同一路徑在不同網域結果不同 | 主機匹配、網站啟用、根前綴及語言 | [路由](/docs/architecture/routing)，另辨認是否商店主機 |
+| 管理員看到，訪客 404 | 已發佈版本是否存在、是否到期、素材是否公開 | [預覽](/docs/editing/preview)與[資源可見性](/docs/operations/permissions) |
+| 已發佈仍是舊內容 | 比較正式版本、原生網站和快照的不同輸出 | [快取更新](/docs/editing/preview)、[快照](/docs/api/publisher)與[工作](/docs/operations/jobs) |
+| 列表有資料，獨立文章頁找不到 | 模型是否支援獨立頁、語言根與 URL 是否正確 | [動態條目](/docs/content/entries)與[範本](/docs/editing/templates) |
+| 畫布有元件，前台顯示不同 | 比較儲存格式、View 版本、Loader 回傳、條件及套件發佈版本 | [區塊合約](/docs/extensions/blocks)與[隔離套件](/docs/extensions/code) |
+
+## API、AI 與工作
+
+| 症狀 | 建議依序核對 |
+|---|---|
+| 有路徑但方法不可用 | [API 索引](/docs/api/explorer)的來源、方法、Host、可選外掛、集合及實際角色。405 和資源 404 分開處理。 |
+| GraphQL 回 200，部分欄位是空值 | 讀取 `errors` 及欄位路徑，核對該快照的欄位、使用者權限、語言及關聯深度。 |
+| MCP 瀏覽器直接打開回 405 | 使用[初始化流程](/docs/ai/mcp)，檢查協議協商、通知、`tools/list` 及單一唯讀呼叫。 |
+| `tools/list` 與預期不同 | 對比主機允許清單、金鑰開關及使用者角色。更改授權後以新連線重新探索。 |
+| MCP 回 200 但工具未成功 | 分開看 JSON-RPC error、`result.isError` 及業務結果，以同一身分重讀指定版本。 |
+| 關鍵字有結果，語意搜尋沒有 | 判斷內容是否已發佈、前綴、索引時間、嵌入模型和語言。看[索引條件](/docs/ai/search)。 |
+| 發佈排程未執行 | 核對時區、到期時間、default 執行器及最近一次錯誤。nightly 成功不代表 default 已運作。 |
+| 電郵未到 | 檢查 SMTP 來源、寄件配置、認領狀態及寄件端紀錄，再決定是否重送。 |
+| 商店付款已成功，訂單未出現 | 核對原測試交易、訂單、事件及補償任務。按[結帳對賬](/docs/commerce/checkout)處理。 |
+
+## 可交給下一位工程師的最小紀錄
+
+```text
+版本與時間          核心版本、模組版本、時區
+環境與範圍          隔離示範環境、匿名站點、角色、語言、路徑樣式
+重現方式            最少步驟、請求方法、預期與實際
+已比對的狀態        草稿、正式版、API、快取或排程的差異
+已確認的副作用      是否已建立文件、寄出通知、發生交易
+下一項驗證          一次只改變一個條件，指定成功標準
+```
+
+請移除電郵、Cookie、Authorization、連線字串、身分憑證、私人連結、客戶資料及檔案內容。若懷疑資料隔離有誤，停止跨站操作並交由獲授權人員處理。
+
+## 原始碼索引
+
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/access/sites.ts`
+- `apps/cms/src/workflow/requests/tasks.ts`
+- `apps/cms/src/ai/search.ts`
+- `apps/cms/src/commerce/storefrontStripeWebhook.ts`

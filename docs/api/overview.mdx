@@ -1,0 +1,54 @@
+---
+title: "如何選擇 CMS 介面"
+sidebar_label: "介面選擇"
+description: "快速選擇 REST、GraphQL、Payload Local API、Delivery v1 或 MCP，並理解各入口的身份。"
+---
+
+選介面先確定呼叫位置、需要的資料和允許的副作用。讀同一份頁面，後台操作、網站前端與 AI 主機需要的憑證、欄位與可見版本都不同。
+
+## 介面選擇圖
+
+```mermaid
+flowchart TD
+  accTitle: 依呼叫者和用途選擇介面
+  accDescr: 同一應用內使用 Local API，獨立前端優先查網站交付介面，AI 主機用 MCP，後台系統按操作選 REST 或 GraphQL。
+  A["從哪裏發出要求？"] --> B["CMS 伺服器內"]
+  A --> C["獨立前端伺服器"]
+  A --> D["AI 主機"]
+  A --> E["管理工具或後台"]
+  B --> Local["Payload Local API"]
+  C --> Delivery["Delivery v1"]
+  D --> MCP["MCP Client"]
+  E --> Type{"需要專用動作？"}
+  Type -->|是| REST["REST / 自訂端點"]
+  Type -->|讀取指定欄位與關聯| Graph["GraphQL"]
+```
+
+| 介面 | 入口與身分 | 適合 | 要留意 |
+|---|---|---|---|
+| [REST](/docs/api/rest) | 後台來源 `/api/*`，Cookie 或 JWT | 集合、全域設定、匯出、專用業務操作 | 有些自訂 POST 只查資料，有些 GET 會執行工作 |
+| [GraphQL](/docs/api/graphql) | `POST /api/graphql`，Payload 使用者 | 指定欄位及多層關聯 | 自訂 REST 動作不會自然產生 Mutation |
+| [Local API](/docs/api/rest) | 伺服器內的 `payload` 實例 | 已有請求、hooks、背景作業 | 代表用戶執行應明確傳入身分與 `overrideAccess: false` |
+| [Delivery](/docs/api/delivery) | `/api/delivery/v1`，網站金鑰 | 給獨立前端讀取限定網站的資料 | 只有選定欄位。預覽另須驗證，沒有通用寫入操作 |
+| [MCP](/docs/ai/mcp) | 後台 `POST /api/mcp`，MCP 金鑰 | 讓 AI 探索和呼叫已登記工具 | 工具開關及使用者權限同時生效，能力少於管理 API |
+
+## 一個例子，五種讀法
+
+若目標是「列出示範網站英文頁面」，REST 可用 `where` 和 `select`，GraphQL 可指定 `Pages` 的欄位集合，伺服器內可呼叫 `payload.find`。Delivery 的 `root` 是前綴。MCP `findPages` 的 `where` 是 JSON 字串。這些輸入不能直接互換。
+
+查閱[API 索引](/docs/api/explorer)可由 HTTP 路徑找到對應的工具或設計提案。兩者對應表示可以完成近似操作，MCP handler 可能直接呼叫共用服務。
+
+## 整合前的檢查
+
+- 固定版本、網域、網站、語言、目標文件與讀取版本。用第二個示範網站驗證隔離。
+- 只要求實際需要的欄位。翻頁要看 `hasNextPage` 或 `totalPages`，不要假設第一頁涵蓋所有資料。
+- 權限、輸入或版本錯誤先修正條件。逾時後的寫入先重讀結果，避免重複建立或重複送審。
+- 需要新的外部操作時，先找現有服務、access functions 及交易。把同一規則放在服務層給端點與 MCP 共用。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/delivery/index.ts`
+- `apps/cms/src/ai/mcp.ts`
+- `docs/api/CONVENTIONS.md`

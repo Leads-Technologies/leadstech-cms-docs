@@ -1,0 +1,71 @@
+---
+title: "預覽、正式渲染與快取失效"
+sidebar_label: "預覽與渲染"
+description: "說明預覽身份、Draft Mode、共用渲染及快取重新驗證與外部通知。"
+---
+
+看到畫布、預覽和已發佈網站三個不同結果時，先確認版本，再比較使用的 View，最後才查快取。清除所有快取無法修正錯誤的語言根或缺少的預覽權限。
+
+## 預覽身分
+
+```mermaid
+sequenceDiagram
+  accTitle: 後台開啟預覽與再次授權
+  accDescr: 預覽入口先核對憑證、站內路徑及登入狀態。網站讀取時另按所屬網站驗證草稿可見性。
+  participant E as 編輯者
+  participant N as 預覽入口
+  participant P as Payload
+  participant W as 網站渲染
+  E->>N: 開啟後台產生的預覽網址
+  N->>N: 檢查預覽條件及相對路徑
+  N->>P: auth 驗證使用者
+  alt 已登入及路徑有效
+    N-->>E: 啟用 Draft Mode 並導向站內路徑
+    E->>W: 同一後台來源開啟頁面
+    W->>P: 重新核對網站身分及文件存取
+    W-->>E: 獲准版本
+  else 未獲授權
+    N-->>E: 拒絕預覽
+  end
+```
+
+`/next/preview` 使用 `path` 及 `previewSecret`，路徑要通過相對網址檢查。預覽網址由後台產生，不應存入操作紀錄或複製到公開文件。`sites/preview.ts` 的 `previewUser` 另核對 Draft Mode、當前登入與網站編輯權。結束時使用 `/next/exit-preview`。此流程與外部前端的[交付預覽](/docs/api/delivery)分開。
+
+## 同一份內容的三個畫面
+
+| 畫面 | 資料來源 | 顯示責任 |
+|---|---|---|
+| Editor Canvas | 尚未儲存的畫布狀態及已載入資料 | 編輯器專用包裝、選取、拖放、欄位控制 |
+| Preview | 允許讀取的草稿及網站版面 | 使用網站渲染路徑，程式套件預覽另有隔離框架 |
+| Website | 已發佈版本 | 核心 React 元件、網站 View 或已核准的套件輸出 |
+
+網站與畫布都應用相同的檢視資料選擇 `selectCustomerView`。若只有畫布出錯，先看 Puck 額外包裝、巢狀容器與 CSS 選擇器。若兩邊都出錯，檢查儲存欄位及正規化函式。公開頁面要通過不載入 Puck 的建置檢查。
+
+## 發佈後失效範圍
+
+```mermaid
+flowchart LR
+  accTitle: 頁面發佈與重新驗證
+  accDescr: 頁面變更後按新舊狀態失效路徑和 sitemap，按設定通知快照程序與外部前端。
+  Hook["revalidatePage"] --> State["比對新舊狀態與網址"]
+  State --> New["新發佈路徑"]
+  State --> Old["搬遷或撤下的舊路徑"]
+  New --> Index["pages-sitemap 標籤"]
+  Old --> Index
+  State -.-> Signal["快照通知"]
+  State -.-> Event["網站 revalidate webhook"]
+```
+
+`refreshPublishedPage` 對已發佈頁面呼叫 `revalidatePath`。若舊版已發佈且路徑不同或撤下，還要處理舊路徑。Sitemap 使用 `revalidateTag('pages-sitemap', 'max')`。刪除走 `revalidateDelete`，發送不同事件。草稿版還原及特定批次操作可另行控制重新驗證。
+
+**排查順序**　比較同一頁的已發佈記錄與匿名 HTML，然後查看頁面及共用版面的失效、網站通知、可選快照和外部前端。Webhook 由非同步分支派發，CMS 寫入成功不能證明每個接收端已完成更新。
+
+## 原始碼索引
+
+- `apps/cms/src/app/(frontend)/next/preview/route.ts`
+- `apps/cms/src/app/(frontend)/next/exit-preview/route.ts`
+- `apps/cms/src/sites/preview.ts`
+- `apps/cms/src/blocks/rendering/RenderBlocks.tsx`
+- `apps/cms/src/customer/index.ts`
+- `apps/cms/src/collections/Pages/hooks/revalidatePage.ts`
+- `apps/cms/src/utilities/notifyPublishDelivery.ts`

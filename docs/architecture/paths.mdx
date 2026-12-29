@@ -1,0 +1,64 @@
+---
+title: "從網頁地址找到處理程式"
+sidebar_label: "應用路由索引"
+description: "搜尋 69 個 Next.js 頁面、版面、處理器和 404 檔案，以及 22 個 Payload 管理檢視。"
+hide_table_of_contents: true
+---
+
+import RouteExplorer from '@site/src/components/RouteExplorer';
+
+按 `/admin/sites`、`preview-page`、`sitePath` 或元件名查詢。索引從 Next.js 檔案和 Payload 的具名管理檢視建立，共 **91 項**。要追查集合的實際操作，請接着查 [API 索引](/docs/api/explorer)。
+
+<RouteExplorer/>
+
+## 一個地址可能經過多層分派
+
+```mermaid
+flowchart TB
+  accTitle: 網域及網址到程式入口
+  accDescr: Proxy 先處理網域與路徑。Next.js 將前台、管理、編輯及 API 分派到各自路由。Payload 再選擇資源或檢視。
+  Url["網域與網址"] --> Proxy["proxy.ts · 分流及重新導向"]
+  Proxy --> App["App Router"]
+  App --> Front["網站前台"]
+  App --> Admin["管理路由"]
+  App --> Editor["編輯路由"]
+  App --> HTTP["HTTP 路由"]
+  Front --> Match["網站、頁面、動態條目"]
+  Admin --> View["Payload 檢視或集合表單"]
+  Editor --> Build["文件類型及 builder"]
+  HTTP --> Direct["具名 route 處理器"]
+  HTTP --> Rest["Payload 通用路由"]
+```
+
+括號包住的 `(frontend)`、`(payload)`、`(studio)` 是程式碼分組。它們不會出現在公開網址。`[id]` 表示一個動態片段，`[...slug]` 對應一個或多個片段，`[[...segments]]` 也容許沒有片段。`:id` 是管理檢視和 HTTP 索引的參數表示方式。
+
+| 來源 | 數目 | 代表甚麼 |
+|---|---:|---|
+| `page.tsx` | 34 | 畫面入口。一個動態入口可服務多個實際 URL。 |
+| `route.ts` 或 `route.tsx` | 24 | 請求處理檔。一個檔案可匯出多種方法。 |
+| `layout.tsx` | 8 | 對應分支的共用外框。 |
+| `not-found.tsx` | 3 | 找不到內容的回應畫面。 |
+| 管理檢視 `path` | 22 | 註冊到後台通用路由的具名檢視。預設儀表板另由 dashboard 配置。 |
+
+`app/(payload)/api/[...slug]/route.ts` 將 REST 方法交給 Payload，具名處理器另有自己的邏輯。不要把上述數目與 992 組 HTTP 操作相加，也不要把檔案存在解讀為所有主機都能存取。
+
+## 追查三種網址
+
+1. **管理站 `/admin/sites`。** 先找 `/admin/[[...segments]]`，再對 `payload.config.ts` 的 `views.sites`。實際檢視由 `SitesConsole` 提供。
+2. **網站分享圖片。** 當頁面和網站都沒有合適的公開分享圖時，可由 `/brand/share/[id]` 讀取已發佈標題產生 1200 × 630 的後備圖片，輸出設五分鐘快取。
+3. **商店商品。** 商店主機有自己的請求範圍和語言規則。先對照[網域分流](/docs/architecture/routing)及[商店目錄](/docs/commerce/storefront)，再查內部 storefront 入口。
+
+:::caution 路由可能產生副作用
+索引只讀取程式宣告。初始化示範資料的路由可能刪除既有內容。登出、退出預覽、工作執行和設定變更也會改變狀態。請勿將路由清單用作自動巡訪名單。
+:::
+
+## 原始碼索引
+
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/app/(payload)/api/[...slug]/route.ts`
+- `apps/cms/src/app/(payload)/admin/[[...segments]]/page.tsx`
+- `apps/cms/src/app/(frontend)/[...sitePath]/page.tsx`
+- `apps/cms/src/app/(frontend)/brand/share/[id]/route.tsx`
+- `apps/cms/src/app/(frontend)/storefront/[[...segments]]/page.tsx`
+- `apps/cms/src/app/(studio)/editor/edit/[...websitePath]/page.tsx`

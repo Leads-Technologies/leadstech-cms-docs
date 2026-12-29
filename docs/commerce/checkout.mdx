@@ -1,0 +1,83 @@
+---
+title: "購物車、庫存與 Stripe 付款"
+sidebar_label: "結帳與付款"
+description: "追蹤購物車、報價、預留庫存、Stripe 測試付款、訂單確認與逾時補償。"
+---
+
+本版商店整合定位為 **Stripe 測試環境**。`stripeProfile` 只接受測試模式的金鑰，商店 webhook 忽略 live 事件。下列流程按程式碼整理，沒有進行真實扣款或退款。
+
+## 一次付款如何完成
+
+```mermaid
+sequenceDiagram
+  accTitle: 商店結帳與確認時序
+  accDescr: 顧客送出購物車，CMS 重新驗證價格及庫存並交給付款適配器。測試付款成功後，可透過前台確認、已驗證的 webhook 或排程補建訂單。
+  participant B as 顧客
+  participant C as 商店 API
+  participant P as Payload
+  participant S as Stripe 測試
+  B->>C: PUT cart · 商品與數量
+  C->>P: 查同站已發佈的商品與規格
+  P-->>C: 價格、庫存、購物車
+  B->>C: initiate · 購物車及地址
+  C->>P: 查交易，驗證並預留適用商品
+  P->>S: 取得 PaymentIntent
+  S-->>B: 經商店回傳付款所需資料
+  B->>S: 進行測試付款
+  alt 前台完成
+    B->>C: confirm-order
+    C->>P: 以唯一匹配交易確認
+  else 背景處理
+    S-->>C: 已驗證的成功事件
+    C->>P: 以原交易資料確認
+  end
+  P-->>C: 核對訂單與交易結果
+```
+
+## 購物車與計價
+
+| 請求 | 伺服器做了甚麼 |
+|---|---|
+| `POST /api/storefront/cart` | 找目前網站及顧客尚未購買的購物車，組裝摘要。 |
+| `PUT /api/storefront/cart` | 提交 `items`，檢查商品與規格，按伺服器現有價格計算。 |
+| `PATCH /api/storefront/cart` | 更新示範商店折扣碼，重新取得報價，檢查 `discountError`。 |
+
+最多 12 行，每行數量為 1 至 20 的整數。相同商品及規格組合不能重複。一般商品不帶 variant，有規格的商品必須帶有效 variant。兩者都要求同網站、已發佈、庫存充足、啟用正整數美元分價格。示範單價 1,250 分乘 2 為 2,500 分，即 USD 25.00，小計未包括運費或折扣。
+
+## 發起及恢復
+
+`POST /api/payments/stripe/initiate` 接受 `cartID`、`billingAddress`、`shippingAddress` 及可選 `locale`。地址需要姓名、首行地址、城市及兩個大寫字母的國家代碼。服務以驗證過的顧客電郵組裝資料，重建結帳 context，交給原生付款適配器。
+
+- 有現存交易時，沿用該筆交易的 Stripe 設定。可恢復時回傳既有的付款識別與授權狀態。取消、非測試或欠缺必要資料時拒絕恢復。
+- 新交易重新檢查購物車及小計。示範商店另有資料列鎖、香港配送、運費及折扣邏輯，總額至少 50 美分。這些設定只描述示範分支。
+- `POST /api/payments/stripe/confirm-order` 需要 `cartID` 和 `paymentIntentID`。網站、顧客、購物車及付款識別須唯一匹配同一交易，再用交易保存的語言和設定確認。
+
+## 庫存預留的覆蓋範圍
+
+`inventory-reservations` 保存商品、購物車、數量、到期時間、狀態及可選的付款識別。計算其他結帳佔用量時，排除當前購物車、非 active 和已到期的紀錄。預留期限為 30 分鐘。
+
+本版發起結帳僅把**沒有 variant 的商品**送到商品級預留函式。規格有即時庫存檢查，仍要另驗並行結帳。確認或取消後也應檢查預留紀錄本身。建立預留和取得 PaymentIntent 的時間不同，僅憑訂單成功不能推斷預留一定已轉換。
+
+## Webhook 與補償工作
+
+`POST /api/payments/stripe/storefront-webhook` 依主機選取設定，以原始訊息核對簽章。取消事件嘗試釋放預留。成功事件要唯一匹配同站交易及設定後才結算。已有成功或已退款訂單的交易可跳過重複確認。
+
+`commercePaymentRecovery` 在 `nightly` 每五分鐘排程，掃描最近 48 小時仍 pending 的商店交易。工作按 Stripe 設定分類，對上已成功的測試付款後再次嘗試確認。
+
+| 觀察到的結果 | 下一項驗證 |
+|---|---|
+| webhook 回 204 | 有些事件被略過也會回 204。查交易狀態、訂單關聯與預留。 |
+| 發起時回 409 | 重新讀購物車，檢查現存交易、庫存或已購買狀態。 |
+| 付款成功但沒有訂單 | 對照設定、交易唯一性、事件處理和排程執行時間，避免另開一筆付款。 |
+| 訂單已建立 | 轉往[訂單操作](/docs/commerce/orders)，以操作清單判斷可否出貨。 |
+
+## 原始碼索引
+
+- `apps/cms/src/app/(payload)/api/storefront/cart/route.ts`
+- `apps/cms/src/commerce/storefrontCart.ts`
+- `apps/cms/src/commerce/storefrontPayments.ts`
+- `apps/cms/src/commerce/storefrontSettings.ts`
+- `apps/cms/src/commerce/inventoryReservation.ts`
+- `apps/cms/src/commerce/demoPricing.ts`
+- `apps/cms/src/commerce/plugin.ts`
+- `apps/cms/src/commerce/storefrontStripeWebhook.ts`

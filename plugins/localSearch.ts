@@ -2,89 +2,108 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import type {LoadContext, Plugin} from '@docusaurus/types';
 import {createSlugger} from '@docusaurus/utils';
-import course from '../course.json';
-import published from '../examples/public-files.json';
+import {renderDiagram} from './diagrams.ts';
+import groups from '../navigation.json';
+import http from '../data/http.json';
+import gql from '../data/graphql.json';
+import resources from '../data/resources.json';
+import tools from '../data/mcp.json';
+import routes from '../data/routes.json';
+import models from '../data/models.json';
+import ideas from '../data/proposals.json';
 
-const {readExample}: {readExample: (file: string) => string} = require('./example-source.cjs');
-
+export type Diagram = {title:string; summary:string};
+export type Figure = Diagram & {category:string; path:string; article:string};
 export type Entry = {
-  id: string;
-  path: string;
-  title: string;
-  label: string;
-  category: string;
-  sections: {
-    heading: string;
-    text: string;
-    anchor?: string;
-    diagram?: {title: string; number?: string};
-  }[];
+  id:string; path:string; title:string; label:string; category:string;
+  sections: {heading:string; text:string; anchor?:string; diagram?:Diagram}[];
 };
 
-function indexArticle(id: string, category: string, mdx: string): Entry {
+export function indexArticle(id:string, category:string, mdx:string): Entry {
   const title = mdx.match(/^title: "(.+)"$/m)?.[1];
   if (!title) throw new Error('文件欠缺標題 ' + id);
   const label = mdx.match(/^sidebar_label: "(.+)"$/m)?.[1] || title;
   const slugger = createSlugger();
-  const plain = mdx
-    .replace(/^---[\s\S]+?\n---\s*/, '')
-    .replace(/^import .*$/gm, '')
+  const plain = mdx.replace(/^---[\s\S]+?\n---\s*/, '').replace(/^import .*$/gm, '')
     .replace(/^```(\w*)[^\n]*\n([\s\S]*?)\n```\s*$/gm, (_,lang,code:string) => {
-      // Expose declaration names without copying entire programs into the search index.
-      if (lang === 'example') {
-        const file = code.trim();
-        const names = Array.from(readExample(file).matchAll(
-          /^(?:export )?(?:async )?(?:function|type|interface|class|const) +(\w+)/gm,
-        ), m => m[1]);
-        return [file, ...names].join(' ');
-      }
-      // Never treat code comments as headings, or index a graph's markup.
       if (lang !== 'mermaid') return code.replace(/\s+/g,' ');
-      return code.split('\n').filter(line => /^\s*acc(?:Title|Descr):/.test(line)).join('\n');
+      const description = code.split('\n').filter(line => /^\s*acc(?:Title|Descr):/.test(line));
+      if (description.length !== 2) throw new Error('圖表需要標題及說明 ' + id);
+      return description.join('\n');
     })
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/<\/?(?:div|details|summary|Download|[A-Z]\w+)\b[^>]*>|^:::.*$|^### /gm, '')
-    .replace(/[`*|]/g, '')
-    .replace(/^[- ]{3,}$/gm, '');
+    .replace(/<\/?(?:div|details|summary|[A-Z]\w+)\b[^>]*>|^:::.*$|^### /gm, '')
+    .replace(/[`*|]/g, '').replace(/^[- ]{3,}$/gm, '');
   const [intro, ...blocks] = plain.split(/^## /m);
   const sections: Entry['sections'] = [];
-  if (intro.trim()) sections.push({heading: title, text: intro.trim().replace(/\s+/g, ' ')});
+  if (intro.trim()) sections.push({heading:title, text:intro.trim().replace(/\s+/g, ' ')});
   for (const block of blocks) {
     const [heading, ...paragraphs] = block.split('\n');
     const anchor = slugger.slug(heading);
     const caption = block.match(/^\s*accTitle:\s*(.+)$/m)?.[1]?.trim();
+    const summary = block.match(/^\s*accDescr:\s*(.+)$/m)?.[1]?.trim();
     const text = paragraphs.join('\n').replace(/^\s*accTitle:\s*(.+)$/gm,'$1。')
       .replace(/^\s*accDescr:\s*/gm,'').replace(/\s+/g, ' ').trim();
-    const number = heading.match(/^圖\s*(\d+)\s/)?.[1];
-    sections.push({heading, text, anchor, diagram: caption ? {title:caption, number} : undefined});
+    sections.push({heading,text,anchor,diagram:caption && summary ? {title:caption,summary} : undefined});
   }
-  return {id, path: '/docs/' + id, title, label, category, sections};
+  if (sections.filter(s=>s.diagram).length !== (mdx.match(/^```mermaid/gm) || []).length)
+    throw new Error('每張圖需有獨立二級標題 ' + id);
+  return {id,path:'/docs/'+id,title,label,category,sections};
 }
 
-const pages: Entry[] = [
-  {id: 'home', path: '/', category: '課程導覽', title: 'AI Agent Engineering Learning Center', label: '首頁',
-    sections: [{heading: '學習路線', text: '由入門到進階，查看十二部分的目標、先修和成果，以及專題與實戰入口。'}]},
-  {id: 'assistant', path: '/assistant', category: '實戰練習', title: '統一入口練習', label: 'CMS 助手模擬器',
-    sections: [{heading: '統一入口', text: '在瀏覽器模擬意圖分流、文件問答、單頁建立及附件任務。'}]},
-  {id: 'lab', path: '/lab', category: '實戰練習', title: '批量建頁模擬器', label: 'Excel 練習',
-    sections: [{heading: '批量建頁', text: '在瀏覽器練習匯入 Excel、檢查十筆資料、批准和逐筆核對 CMS 草稿。'}]},
-];
+function reference(kind:string, key:string, category:string, detail:string, id='api/explorer'):Entry {
+  const query = new URLSearchParams({kind,q:key});
+  return {id:kind+'-'+key,path:'/docs/'+id+'?'+query.toString(),label:category,title:key,category:'技術索引',
+    sections:[{heading:key,text:detail}]};
+}
 
-// Queries and lesson text stay in the browser. Load the index on first open.
 export default function localSearch({siteDir}: LoadContext): Plugin {
   return {
-    name: 'course-search',
-    getPathsToWatch: () => [path.join(siteDir, 'docs/**/*.mdx'), path.join(siteDir, 'course.json'),
-      path.join(siteDir, 'examples/public-files.json'),
-      ...published['cms-ai-agent'].filter(file => file.endsWith('.ts'))
-        .map(file => path.join(siteDir, 'examples/cms-ai-agent', file))],
+    name:'cms-search',
+    getPathsToWatch: () => ['docs/**/*.mdx','navigation.json','data/*.json'].map(f=>path.join(siteDir,f)),
     async loadContent() {
-      const lessons = await Promise.all(course.flatMap(({docs, name}) =>
-        docs.map(async id => indexArticle(id, name, await readFile(path.join(siteDir, 'docs', id + '.mdx'), 'utf8')))));
-      return [...lessons, ...pages];
+      const previews:Record<string,string>={};
+      const articles=await Promise.all(groups.flatMap(({docs,name}) =>
+        docs.map(async id=>{
+          const mdx=await readFile(path.join(siteDir,'docs',id+'.mdx'),'utf8');
+          const article=indexArticle(id,name,mdx);
+          const blocks=[...mdx.matchAll(/^```mermaid\n([\s\S]*?)\n```/gm)];
+          for (const [i,s] of article.sections.filter(s=>s.diagram).entries()) {
+            const key=article.path+'#'+encodeURIComponent(s.anchor!);
+            try { previews[key]=await renderDiagram(blocks[i][1]); }
+            catch (error) {throw new Error('無法繪製 '+key+' '+String(error));}
+          }
+          return article;
+        })));
+      const figures=articles.flatMap(a=>a.sections.flatMap(s=>s.diagram?[{
+        ...s.diagram,article:a.label,category:a.category,path:a.path+'#'+encodeURIComponent(s.anchor!),
+      }]:[]));
+      const entries=[
+        ...articles,
+        ...tools.map(t=>reference('mcp',t.name,'MCP 工具',t.purpose+' '+t.permission+' '+t.note,'ai/tools')),
+        ...ideas.map(t=>reference('proposal',t.name,'建議功能',t.purpose,'ai/proposals')),
+        ...resources.map(r=>reference('resources',r.slug,r.kind,r.name+' '+r.group)),
+        ...models.map(m=>({
+          id:'model-'+m.slug,path:'/docs/content/dictionary?resource='+m.slug,
+          label:'欄位字典',title:m.type+' · '+m.slug,category:'技術索引',
+          sections:[{heading:m.name,text:m.name+' '+m.type+' '+m.fields.map(f=>m.type+'.'+f.field).join(' ')}],
+        })),
+        ...routes.map(r=>({
+          id:'route-'+r.label+'-'+r.pattern,
+          path:'/docs/architecture/paths?'+new URLSearchParams({tag:r.label,q:r.pattern}).toString(),
+          label:'應用路由',title:r.pattern+' · '+r.label,category:'技術索引',
+          sections:[{heading:r.purpose,text:r.area+' '+r.purpose+' '+r.file+' '+r.component}],
+        })),
+        ...gql.map(g=>reference('graphql',g.field,g.operation,g.purpose+' '+g.type)),
+        ...http.map(h=>reference('http',h.method+' '+h.path,'HTTP',h.purpose+' '+h.group)),
+      ];
+      return {entries,figures,previews};
     },
-    async contentLoaded({content, actions}) {
-      await actions.createData('articles.json', JSON.stringify(content));
+    async contentLoaded({content,actions}) {
+      const {entries,figures,previews}=content as {entries:Entry[]; figures:Figure[];previews:Record<string,string>};
+      await actions.createData('previews.json',JSON.stringify(previews));
+      await actions.createData('articles.json',JSON.stringify(entries));
+      await actions.createData('figures.json',JSON.stringify(figures));
     },
   };
 }

@@ -1,0 +1,69 @@
+---
+title: "網站、頁面與內容的資料關係"
+sidebar_label: "資料關係"
+description: "以業務資料關係圖理解網站、語言、文件、模型、版面及版本。"
+---
+
+找內容先判斷它屬於哪個集合。一篇有獨立網址的文章可能是 `content-entries`，舊網誌則是 `posts`。把它們一律當作 `pages`，搜尋、翻譯和審批都會選錯工具。
+
+## 實體關係
+
+```mermaid
+erDiagram
+  accTitle: 網站與內容的主要關係
+  accDescr: 一個網站擁有語言根、內容定義、共用區塊和版面。頁面以父頁建立樹，內容條目則由定義決定欄位。
+  SITE ||--o{ SITE_ROOT : groups
+  SITE_ROOT ||--o{ PAGE : locates
+  PAGE o|--o{ PAGE : parent
+  SITE ||--o{ DEFINITION : defines
+  DEFINITION ||--o{ ENTRY : validates
+  SITE_ROOT ||--o{ ENTRY : locates
+  TEMPLATE o|--o{ ENTRY : presents
+  SITE ||--o{ SHARED_BLOCK : owns
+  SITE ||--o{ SITE_LAYOUT : configures
+```
+
+這張圖表達正常建立資料時的業務關係。雙豎線代表一個，圓圈加叉腳代表零到多個。歷史資料、選填欄位與系統集合省略。實際 SQL 結構及可空性以當前遷移為準。
+
+| 要儲存的資料 | 集合 | 定位方式 | 影響閱讀結果的因素 |
+|---|---|---|---|
+| 有版面、父子階層的頁面 | `pages` | ID，或根目錄與相對 `path` | 語言樹、版本、範本、共用區塊 |
+| 傳統網誌 | `posts` | slug 及 locale | 本地化欄位、分類、作者、成員限制 |
+| 固定結構活動、新聞 | `events`、`news` | 集合、網站、slug 及語言 | 活動時間或發稿日期、可見狀態 |
+| 動態模型資料或文章 | `content-entries` | 模型、語言根、條目 ID | 模型修訂、範本、是否有獨立頁面 |
+| 共享版面及內容 | `site-layouts`、`studio-sections` | 網站、語言或區塊引用 | 繼承、覆寫及各自發佈狀態 |
+| 素材 | `media` | 素材 ID 和檔案版本 | 資料夾、下載權與衍生檔設定 |
+
+## 定義、內容、版面與版本
+
+```mermaid
+flowchart LR
+  accTitle: 文章內容如何變成畫面
+  accDescr: 模型規範值，文章攜帶修訂快照。公開輸出組合已發佈資料、範本和共用版面。
+  Definition["模型欄位"] -->|驗證| Item["條目 values"]
+  Snapshot["modelSnapshot"] -->|解讀舊值| Item
+  Item --> Render["組合檢視資料"]
+  Template["文章範本"] --> Render
+  Layout["網站版面"] --> Render
+  Render --> Page["文章頁"]
+```
+
+以一篇示範公告為例，標題與網址是條目屬性，摘要和日期可由模型定義。範本決定摘要放在哪裏，網站版面提供頁首。若只改摘要，應儲存條目草稿。若要調整所有同類文章的摘要位置，先預覽範本的影響範圍。
+
+## 選擇正確的資料來源
+
+1. 先看集合的 `slug` 和文件 `id`。不同集合可以有相同數字 ID。
+2. 確認網站、語言根和版本。`locale` 只會影響有本地化設定的欄位，不會自動找到另一棵樹的對應文件。
+3. 讀取 relationship 時，`depth` 可令同一欄位回傳 ID 或物件。做比較前先統一為 ID。
+4. 若讀的是全域設定，先檢查是否另有網站層配置。`header`、`footer` 不足以推導所有網站的最終頁首和頁尾。
+
+可以從[資料字典](/docs/content/dictionary?resource=pages)追查個別欄位和相關型別。[資源及權限索引](/docs/api/explorer?kind=resources)列出文件化集合及全域設定。動態模型的每個欄位不會額外產生一個獨立的 Payload 集合。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/payload-types.ts`
+- `apps/cms/src/sites/index.ts`
+- `apps/cms/src/contentModels/dynamic.ts`
+- `apps/cms/src/contentModels/collections.ts`
+- `apps/cms/src/collections/Pages/index.ts`

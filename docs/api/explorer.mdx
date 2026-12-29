@@ -1,0 +1,29 @@
+---
+title: "API 與權限索引"
+sidebar_label: "API 索引"
+description: "搜尋 HTTP 路徑與動作、GraphQL 根欄位及 68 組資源的角色權限，對照 MCP 及來源行號。"
+hide_table_of_contents: true
+---
+
+import ApiExplorer from '@site/src/components/ApiExplorer';
+
+這裏是 Core `2f7c632a` 的靜態參考。輸入 `editor-save`、`/api/pages` 或 `allNews`，展開結果即可查看來源。篩選條件保留在網址內，請勿輸入憑證或真實內容。
+
+<ApiExplorer/>
+
+## 如何解讀數字
+
+**992** 個 HTTP 方法及路徑組合涵蓋 **603** 個不同路徑樣式。`REST.md` 提供 976 組，具名 Next.js 路由再提供 19 組，當中有 3 組重複。HTTP 索引包括 OPTIONS、需配置的路徑和產生器列出的通用操作。實際是否可用取決於方法、集合配置、Host、使用者和文件。
+
+**547** 個 GraphQL 根欄位包括 283 個 Query 及 264 個 Mutation。它們共用 GraphQL HTTP 入口，亦包含框架內部類型。不可把兩個數字相加當作 API 網址總數。
+
+**59 個集合與 9 個全域設定**來自 REST 文件的資源段落。權限「讀、建、改、刪」由各操作的靜態規則推導。「無」表示該角色未獲列出的操作。「讀*」等標記表示有查詢條件。「改?」等標記表示缺少請求上下文，產生器無法判定。這張表不包括所有系統內部集合。
+
+要查工具實際輸入，可直接前往 [MCP 工具索引](/docs/ai/tools)。[盤點方法](/docs/operations/reference)說明如何重新核對合約。
+
+## 原始碼索引
+
+- `apps/cms/scripts/generate-api-docs.ts`
+- `docs/api/REST.md`
+- `docs/api/schema.graphql`
+- `apps/cms/src/app/(payload)/api/[...slug]/route.ts`

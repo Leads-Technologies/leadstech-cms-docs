@@ -1,0 +1,58 @@
+---
+title: "翻譯、欄位用途與工作狀態"
+sidebar_label: "翻譯工作"
+description: "翻譯欄位與整棵頁面分支時，理解文字分段、模型呼叫、目標副本及取消恢復。"
+---
+
+翻譯前要知道目的地是同一文件的本地化欄位，還是另一個語言根下的頁面。來源和目標語言相同、缺少對應根或用戶沒有編輯權時，不應開始分支翻譯。
+
+## 文字如何分段
+
+```mermaid
+flowchart TB
+  accTitle: 保留結構的翻譯流程
+  accDescr: 擷取允許翻譯的文字及寫回位置，分批送到 Gateway。核對回應數量與格式，再把翻譯放回對應欄位。
+  Field["本地化欄位"] --> Pick["collectSegments"]
+  Block["允許翻譯的區塊"] --> Pick
+  Pick --> Batch["batchSegments"]
+  Batch --> Gateway["translation 任務"]
+  Gateway --> Verify["核對陣列及格式"]
+  Verify -->|符合| Write["寫回目標草稿"]
+  Verify -->|不符| Reject["保留原資料及檢查錯誤"]
+```
+
+`collectSegments` 保留每段文字的寫回位置，跳過 ID、網址、slug 和結構欄位。網站自訂欄位還需按 `use` 用途處理。分批目標為 6,000 字及 40 個項目，回傳陣列必須與輸入對應。翻譯後逐項驗證內嵌標記、連結及不可翻譯的識別。
+
+`POST /api/ai-models/translate` 接受 `collection`、`id` 與可選 `locale`。單一文件翻譯使用現有可繼承欄位設定。頁面樹的翻譯則交由 `translatePage` 建立目標 Live Copy 或將翻譯套入既有副本。
+
+## 分支工作與進度
+
+```mermaid
+stateDiagram-v2
+  accTitle: 整批翻譯的狀態
+  accDescr: 建立後每頁逐項處理。讀進度可恢復未完成工作。部分頁面失敗會令整批標記失敗，已完成項目仍要個別核對。
+  [*] --> queued
+  queued --> running: 開始逐頁處理
+  running --> done: 全部完成
+  running --> failed: 有項目失敗
+  queued --> cancelled: 停止
+  running --> cancelled: 要求停止
+```
+
+| 操作 | 行為 |
+|---|---|
+| `POST /api/translation-jobs/start` | `pageId`、`withChildren`、`locale`。預設目標 zh-Hant，單批上限 200 頁，回傳工作 id 和頁數。 |
+| `GET /api/translation-jobs/:id/progress` | 讀每頁狀態、片段量、成本與可用審閱連結。若工作未完成而目前程序沒有執行，可重新啟動處理。 |
+| `POST /api/translation-jobs/:id/cancel` | 標記停止。迴圈在處理項目時核對取消狀態，已保存的頁面仍保留。 |
+
+工作記錄存在 `translation-jobs`。`processJob` 在應用程序內運行，以原發起人的身分逐頁處理，與 Payload 的 `liveCopyRollout` 佇列分開。重啟後會把處理中的項目放回待處理狀態。不要把進度查詢視作絕對沒有副作用的探測。
+
+**失敗恢復**　先查每一頁的狀態和目標草稿。保存成功項目，修正缺少語言根、權限或模型等問題後才重試必要範圍。審閱時對照[繼承狀態](/docs/content/locales)，防止蓋過本地修改。
+
+## 原始碼索引
+
+- `apps/cms/src/ai/translate.ts`
+- `apps/cms/src/ai/translationJobs.ts`
+- `apps/cms/src/localization/inheritance.ts`
+- `apps/cms/src/liveCopy/index.ts`
+- `apps/cms/src/customer/fieldPaths.ts`

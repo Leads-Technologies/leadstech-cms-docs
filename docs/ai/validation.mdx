@@ -1,0 +1,62 @@
+---
+title: "MCP 本機驗證與已知限制"
+sidebar_label: "本機驗證"
+description: "記錄 Docker 示範實測範圍、成功及拒絕條件、可重現測試命令和自訂語言前綴限制。"
+---
+
+**本機可以驗證 MCP。** 以下為 2026-12-29 在 Core `2f7c632a` 的隔離副本完成的示範測試。只使用測試資料，環境已關閉。文件網站本身不提供 MCP 服務，也不會把讀者的輸入送往 CMS。
+
+## 驗證環境與證據
+
+| 層次 | 當時的條件及結果 |
+|---|---|
+| 執行環境 | Node.js 26.14.0、Next.js 16.4.6、Payload 3.94.2、Docker PostgreSQL 17.12。獨立測試庫套用了 136 項遷移。 |
+| 既有測試 | 兩份單元測試共 36 項、搜尋整合 3 項、MCP 瀏覽器測試 4 項通過。這是選定範圍。 |
+| SDK 連線 | MCP SDK 1.32.0 完成 29 項操作與限制檢查，包含預期拒絕。完整金鑰的 23 個工具均曾成功呼叫。 |
+| 原生用戶端 | Codex CLI 0.180.0 列出兩個准許工具，直接呼叫 findPages 讀回一份指定已發佈繁中示範頁。沒有測試生成模型自主挑選工具。 |
+| 語意搜尋 | 本機英文向量模型通過兩次查詢排序，草稿未入索引。繁中內容查詢已驗證，繁中向量排序未驗證。 |
+
+## 驗證哪些邊界
+
+```mermaid
+flowchart TB
+  accTitle: 由握手至版本核對的測試範圍
+  accDescr: 同一個測試實例分別使用錯誤金鑰、唯讀金鑰、完整示範金鑰及空白工具設定，確認探索和呼叫結果。
+  T["隔離示範實例"] --> Wrong["無效金鑰 · 預期拒絕"]
+  T --> Read["明確只讀 · 列出 2 個工具"]
+  T --> Full["完整示範 · 23 個工具"]
+  T --> Default["空白設定 · 仍列出<br/>searchContent"]
+  Read --> Client["內建 Client 讀取繁中頁"]
+  Full --> Check["建立、更新、套件與查詢"]
+  Check --> Verify["重讀草稿及已發佈版本"]
+```
+
+協商的協議版本為 `2025-11-25`。初始化 POST 回 200，完成通知回 202，列出及呼叫工具回 200。單獨 GET 回 405，在此傳輸模式下可接受。測試連線應送出合法初始化，不能只在瀏覽器地址列打開端點。
+
+- 四類建立及更新均重新讀取草稿。已有公開文件的標題沒有被草稿修改覆蓋。
+- 頁面套件核對讀取權、根目錄、預覽、拒絕未確認的安裝及確認後只建立新草稿。
+- 明確只讀金鑰可見 `findPages`、`findMedia`。若角色有權瀏覽草稿，仍可取得其可見草稿。只供公眾讀取的應用宜評估 [Delivery v1](/docs/api/delivery)。
+- 同站英文示範頁在標準 `/en` 有 1 個索引片段，自訂語言根為 0 個，後者未命中。這是[語意搜尋的已知限制](/docs/ai/search)。
+
+## 如何重新驗證
+
+先依[本機環境](/docs/operations/local)建立獨立測試庫及專用測試資料。確認 `DATABASE_URL_TEST` 已指向可拋棄的測試庫，`E2E_PORT` 使用空閒的測試埠。測試會寫入示範資料，不可對正式環境執行。
+
+```bash
+./pnpmw --filter @leadstech/cms run test:unit \
+  tests/unit/page-package.unit.spec.ts \
+  tests/unit/restrict-publishing-draft-query.unit.spec.ts
+./pnpmw test:int tests/int/ai-search.int.spec.ts
+./pnpmw test:e2e tests/e2e/mcp.e2e.spec.ts \
+  --workers=1 --reporter=list --retries=0
+```
+
+這些命令只重跑專案現有的選定測試。要重現 23 工具覆蓋，另按[工具索引](/docs/ai/tools)逐項建立示範前置資料並記錄結果。以不同網站的同名頁測試授權，另做空白工具開關、過期預覽和語意索引對照。完成後撤銷測試金鑰並停止測試服務。
+
+## 原始碼索引
+
+- `apps/cms/tests/e2e/mcp.e2e.spec.ts`
+- `apps/cms/tests/int/ai-search.int.spec.ts`
+- `apps/cms/tests/unit/page-package.unit.spec.ts`
+- `apps/cms/tests/unit/restrict-publishing-draft-query.unit.spec.ts`
+- `apps/cms/src/ai/search.ts`

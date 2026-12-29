@@ -1,150 +1,92 @@
 import assert from 'node:assert/strict';
-import {existsSync, readFileSync} from 'node:fs';
+import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {load} from 'cheerio';
-import ts from 'typescript';
-import {unzipSync} from 'fflate';
 
+const text = name => readFileSync(name,'utf8');
+const json = name => JSON.parse(text(name));
 const base = process.env.BASE_URL || '/';
-const origin = new URL(process.env.SITE_URL || 'http://127.0.0.1:3280').origin;
-const read = name => readFileSync(name, 'utf8');
-const course = JSON.parse(read('course.json'));
-const ids = course.flatMap(s => s.docs);
-const entries = JSON.parse(read('.docusaurus/course-search/default/articles.json'));
-const redirects = JSON.parse(read('curriculum/migration.json')).filter(row => row.fromId !== row.to);
-const labels = course.map((part, i) => String(i).padStart(2, '0') + '. ' + part.name);
-const official = new Set(['official-documentation', 'research-papers'].flatMap(page => {
-  const $ = load(read('build/docs/references/' + page + '.html'));
-  return $('article a[href^="https://"]').map((_, a) => a.attribs.href).get();
-}));
-const pages = ['', 'lab', 'assistant', ...ids.map(id => 'docs/' + id)];
-const routes = new Set(pages.map(path => base + path));
-const assets = new Set();
-const anchorsByRoute = new Map();
+const origin = process.env.SITE_URL || 'http://127.0.0.1:3280';
+const site = new URL(base,origin);
+const generated = name => json('.docusaurus/cms-search/default/' + name + '.json');
+const docs = json('navigation.json').flatMap(group => group.docs);
+const pages = new Map([['','build/index.html'],...docs.map(id=>['docs/'+id,'build/docs/'+id+'.html'])]);
+const files = readdirSync('build',{recursive:true});
+assert.deepEqual(files.filter(f=>f.endsWith('.html')).sort(),
+  [...pages.values()].map(f=>f.slice(6)).concat('404.html').sort(), 'Unexpected built routes');
+assert.ok(existsSync('build/img/mark.svg'));
+for (const file of files) {
+  assert.doesNotMatch(file, /(?:^|\/)(?:\.env|\.git|backups?|samples?|labs?|exercises?)(?:\.|\/|$)|\.(?:zip|tgz|dump|bundle|xlsx|bak|map)$/i);
+}
+const ids = new Map();
 const links = [];
-const figures = [];
-let diagrams = 0, pagination = 0, highlighted = 0, embedded = 0, searchAnchors = 0;
-assert.deepEqual(entries.slice(0, ids.length).map(a => a.id), ids, '搜尋索引順序與側欄不符');
-assert.deepEqual(entries.map(e => base + e.path.slice(1)).sort(), [...routes].sort(), '搜尋索引缺頁或重複');
-assert(entries.every(a => a.label && a.title && a.sections.length > 0));
-assert(official.size, '參考頁欠缺外部連結');
-
-for (const route of pages) {
-  const $ = load(read(join('build', (route || 'index') + '.html')));
-  const canonical = new URL(base + route, origin).href;
-  assert.equal($('link[rel="canonical"]').attr('href'), canonical, route + ' 正式網址不符');
-  assert.equal($('meta[property="og:url"]').attr('content'), canonical, route + ' 分享網址不符');
-  assert.equal($('h1').length, 1, route + ' 主標題');
-  assert.equal($('html').attr('lang'), 'zh-Hant');
-  assert.equal($('script[src^="http"],link[rel="stylesheet"][href^="http"]').length, 0);
-  const localIds = new Set($('[id]').map((_, el) => el.attribs.id).get());
-  anchorsByRoute.set(base + route, localIds);
-  for (const a of $('a[href],script[src],img[src],link[rel="stylesheet"],link[rel="icon"]').toArray()) {
-    const href = a.attribs.href ?? a.attribs.src;
-    if (href.startsWith('https://')) {
-      assert(official.has(href), route + ' 的外部連結未列入參考頁 ' + href);
-      continue;
-    }
-    if (href.startsWith('data:')) continue;
-    assert(href.startsWith('#') || href.startsWith(base), route + ' 連結未使用部署前綴 ' + href);
-    const url = new URL(href, canonical);
-    assert.equal(url.origin, origin, href);
-    const path = decodeURIComponent(url.pathname);
-    if (routes.has(path)) {
-      if (url.hash) links.push({route, path, target: decodeURIComponent(url.hash.slice(1))});
-    } else {
-      assert(existsSync(join('build', path.slice(base.length))), route + ' 找不到 ' + href);
-      assert(!path.startsWith(base + 'docs/'), route + ' 仍連結到舊文章 ' + href);
-      assets.add(path);
-    }
-  }
-  if (!route.startsWith('docs/')) continue;
-  const id = route.slice(5);
-  const i = ids.indexOf(id);
-  const mdx = read('docs/' + id + '.mdx');
-  assert.equal($('h1').text(), entries[i].title, id + ' 標題不一致');
-  const nav = $('.theme-doc-sidebar-menu > li').map((_, li) => $(li).find('a').first().text()).get();
-  assert.deepEqual(nav, labels, id + ' 側欄次序');
-  for (const [name, adjacent] of [['prev', ids[i-1]], ['next', ids[i+1]]]) {
-    const expected = adjacent ? base + 'docs/' + adjacent : undefined;
-    assert.equal($('a.pagination-nav__link--' + name).attr('href'), expected, id + ' ' + name);
-    if (expected) pagination++;
-  }
-  const pictures = $('.diagram-body svg.mermaid');
-  assert.equal(pictures.length, (mdx.match(/^```mermaid$/gm) || []).length, id + ' 遺漏圖表');
-  const captions = entries[i].sections.filter(section => section.diagram);
-  assert.equal(captions.length, pictures.length, id + ' 搜尋索引缺少圖表');
-  for (const {diagram, text, anchor} of entries[i].sections) {
-    if (anchor) {
-      assert(localIds.has(anchor), id + ' 搜尋錨點無效 ' + anchor);
-      searchAnchors++;
-    }
-    if (!diagram) continue;
-    if (diagram.number) figures.push(Number(diagram.number));
-    assert(anchor && text.includes(diagram.title) && pictures.find('title').text().includes(diagram.title),
-      id + ' 圖表索引與實際標題不同');
-  }
-  for (const svg of pictures.toArray()) {
-    const dims = $(svg).attr('viewBox')?.split(' ').map(Number);
-    assert(dims?.length === 4 && dims[2] > 0 && dims[3] > 0 && $(svg).find('text').length, id + ' 空白圖表');
-    assert.equal($(svg).find('script').length, 0);
-    assert($(svg).find('title').text().trim() && $(svg).find('desc').text().trim(), id + ' 圖表缺少文字說明');
-    assert(localIds.has($(svg).attr('aria-labelledby')) && localIds.has($(svg).attr('aria-describedby')), id + ' 圖表描述未連結');
-    diagrams++;
-  }
-  if (id.startsWith('case-studies/')) {
-    assert.equal($('svg.mermaid-sequence').length, 1, id + ' 缺少端到端時序圖');
-  }
-  for (const el of $('.theme-code-block').toArray()) {
-    if ($(el).hasClass('language-text')) continue;
-    assert($(el).find('span.token').length, id + ' 程式碼未高亮');
-    highlighted++;
-  }
-  for (const [, file] of mdx.matchAll(/^```example\n([^\n]+)\n```$/gm)) {
-    const block = $('.theme-code-block.language-ts').filter((_, el) => $(el).children().first().text() === file);
-    assert.equal(block.length, 1, id + ' 缺少 ' + file);
-    const code = block.find('.token-line').toArray().map(line => $(line).text()).join('\n');
-    assert.equal(code.trimEnd(), read('examples/cms-ai-agent/' + file).trimEnd(), id + ' 範例已變更 ' + file);
-    embedded++;
-  }
+const figures = new Map();
+let assets = 0;
+for (const [route,file] of pages) {
+  const html = text(file);
+  const $ = load(html);
+  const url = new URL(route,site);
+  assert.equal($('link[rel="canonical"]').attr('href'),url.href,file);
+  assert.equal($('main h1').length,1,'One heading per page '+route);
+  assert.ok($('meta[name=description]').attr('content')?.trim(),route);
+  assert.doesNotMatch(html,/\/Users\/[a-z0-9_-]+\/(?:projects|Backups|\.codex)\/|\/private\/(?:tmp|var)\/|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:postgres(?:ql)?|mysql):\/\/[^\s]+:[^\s]+@|(?:sk|pk)_(?:live|test)_[a-zA-Z0-9]{12,}/i);
+  const found = $('[id]').toArray().map(node=>node.attribs.id);
+  assert.equal(new Set(found).size,found.length,'Duplicate element IDs on '+route);
+  ids.set(route,new Set(found));
+  $('a[href]').each((_,node)=>{links.push([url,node.attribs.href]);});
+  $('img[src],script[src],link[rel=stylesheet],link[rel=icon]').each((_,node)=>{
+    const src = node.attribs.src ?? node.attribs.href;
+    if (src.startsWith('data:')) return;
+    const ref = new URL(src,url);
+    assert.equal(ref.origin,site.origin,src);
+    assert.ok(ref.pathname.startsWith(base) && existsSync(join('build',decodeURIComponent(ref.pathname.slice(base.length)))),src);
+    assets++;
+  });
+  if (!route) continue;
+  const source = text(route+'.mdx');
+  const expected = (source.match(/^```mermaid$/gm) || []).length;
+  const diagrams = $('article figure.diagram');
+  assert.equal(diagrams.length,expected,route);
+  diagrams.each((_,figure)=>{
+    const svg = $(figure).find('svg.mermaid[role="img"]');
+    assert.equal(svg.length,1,'Missing diagram '+route);
+    const title = svg.find('title').first();
+    const desc = svg.find('desc').first();
+    assert.equal(title.attr('id'),svg.attr('aria-labelledby'));
+    assert.equal(desc.attr('id'),svg.attr('aria-describedby'));
+    assert.ok(title.text().trim() && desc.text().trim(),route);
+    assert.ok(!svg.find('script,foreignObject,[onload],[onclick]').length,'Unsafe SVG '+route);
+    const heading = $(figure).prevAll('h2').first().attr('id');
+    assert.ok(heading,route);
+    const href = '/' + route + '#' + encodeURIComponent(heading);
+    assert.ok(!figures.has(href),href);
+    figures.set(href,{title:title.text(),summary:desc.text()});
+  });
 }
-
-for (const {route, path, target} of links) {
-  assert(anchorsByRoute.get(path)?.has(target), route + ' 失效錨點 ' + path + '#' + target);
+const entries = generated('articles');
+const atlas = generated('figures');
+const previews = generated('previews');
+assert.equal(entries.length,docs.length + ['http','graphql','resources','mcp','proposals','models','routes'].reduce((n,f)=>n+json('data/'+f+'.json').length,0));
+assert.equal(new Set(entries.map(e=>e.id)).size,entries.length,'Duplicate search IDs');
+assert.equal(atlas.length,figures.size);
+assert.equal(Object.keys(previews).length,atlas.length);
+for (const {path,title,summary} of atlas) {
+  assert.deepEqual(figures.get(path),{title,summary},path);
+  const $ = load(previews[path],{xmlMode:true});
+  assert.equal($('svg title').text(),title,path);
+  assert.equal($('svg desc').text(),summary,path);
 }
-assert.deepEqual(figures, Array.from({length: 17}, (_, i) => i + 1), '圖號應唯一並依閱讀順序增加');
-for (const {fromId, to} of redirects) {
-  const $ = load(read('build/docs/' + fromId + '/index.html'));
-  const expected = base + 'docs/' + to;
-  assert(routes.has(expected), fromId + ' 的目標不存在');
-  assert.equal($('link[rel="canonical"]').attr('href'), expected, fromId);
-  assert.equal($('meta[http-equiv="refresh"]').attr('content'), '0; url=' + expected, fromId);
-  assert($('script').text().includes("'" + expected + "' + window.location.search + window.location.hash"), fromId);
+for (const e of entries) {
+  links.push([site,base+e.path.slice(1)]);
+  for (const {anchor} of e.sections) if (anchor) links.push([site,base+e.path.slice(1)+'#'+encodeURIComponent(anchor)]);
 }
-for (const path of ['samples/editor-guide.md', 'samples/pages.txt', 'samples/preview.schema.json',
-  'samples/engineering-review.md', 'samples/evaluation.json', 'samples/cms-ai-agent.zip',
-  'samples/openai-practice.zip', 'outputs/cms-agent-lab/products.xlsx']) {
-  assert(assets.has(base + path), '缺少下載入口 ' + path);
-  assert.deepEqual(readFileSync('build/' + path), readFileSync('static/' + path), path);
+for (const [from,href] of links) {
+  const to = new URL(href,from);
+  if (to.origin !== site.origin) {assert.equal(to.protocol,'https:',href);continue;}
+  assert.ok(to.pathname.startsWith(base),'Outside Pages base '+href+' from '+from);
+  const route = decodeURIComponent(to.pathname.slice(base.length));
+  assert.ok(ids.has(route),'Missing page '+href+' from '+from);
+  const anchor = decodeURIComponent(to.hash.slice(1));
+  if (anchor) assert.ok(ids.get(route).has(anchor),'Missing anchor '+href+' from '+from);
 }
-
-let archived = 0;
-for (const [project, manifest] of Object.entries(JSON.parse(read('examples/public-files.json')))) {
-  const files = unzipSync(readFileSync('build/samples/' + project + '.zip'));
-  assert.deepEqual(Object.keys(files).sort(), manifest.map(file => project + '/' + file).sort());
-  assert(manifest.includes('package-lock.json') && manifest.includes('.env.example'));
-  for (const [file, content] of Object.entries(files)) {
-    assert(!file.includes('..') && !file.includes('node_modules') && !file.endsWith('/.env'));
-    assert.deepEqual(Buffer.from(content), readFileSync('examples/' + file), file + ' 與原始檔不符');
-    archived++;
-    if (!file.endsWith('.ts')) continue;
-    const result = ts.transpileModule(Buffer.from(content).toString(), {reportDiagnostics: true,
-      compilerOptions: {target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext}});
-    assert.deepEqual(result.diagnostics?.map(d => d.messageText) ?? [], [], file);
-  }
-}
-console.log('靜態網站檢查通過');
-console.table({文章: ids.length, 搜尋頁面: entries.length, 搜尋段落: searchAnchors, 分頁連結: pagination,
-  頁內及跨頁錨點: links.length, 舊址轉向: redirects.length, 本機資源: assets.size, Mermaid圖表: diagrams,
-  語法高亮: highlighted, 外部參考: official.size, 嵌入原始檔: embedded, 下載包檔案: archived});
-console.log('外部網址與官方資料及論文清單比對。本檢查不發送網絡請求。');
+console.log(pages.size,'pages ·',atlas.length,'accessible diagrams ·',entries.length,'search entries ·',links.length,'links ·',assets,'asset references');

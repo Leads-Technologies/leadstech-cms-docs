@@ -1,0 +1,71 @@
+---
+title: "從工作區找到實作位置"
+sidebar_label: "程式庫與依賴"
+description: "從 pnpm 工作區、路由群組及套件依賴定位核心實作。"
+---
+
+由專案根目錄的 `pnpm-workspace.yaml` 開始。`apps/*` 放可執行應用，`packages/*` 放共用合約、函式庫與工具。根目錄的建置指令轉交 CMS，並不代表所有輔助服務都已啟動。
+
+## 程式庫依賴
+
+```mermaid
+flowchart TB
+  accTitle: 四個應用與五個共用套件
+  accDescr: CMS 依賴區塊合約、編輯器、配置及服務合約。發佈器以網站輸出為輸入，程式碼主機在另一個程序執行。
+  CMS["apps/cms"] --> Block["block-contract"]
+  CMS --> Studio["experience-studio"]
+  CMS --> Conf["core-config"]
+  CMS --> CA["central-api"]
+  CMS --> Pack["code-package"]
+  Central["apps/central"] --> CA
+  CMS -.->|套件執行請求| Host["apps/code-host"]
+  Pub["apps/publish"] -.->|讀網站輸出| CMS
+  classDef core fill:#143c53,color:#fff,stroke:#143c53
+  class CMS core
+```
+
+| 路徑 | 責任及邊界 |
+|---|---|
+| `apps/cms` | Next.js App Router、Payload 後台、網站、編輯器、外掛及服務。優先在此追查內容行為。 |
+| `apps/central` | 獨立服務。接收實例身分及用量請求，管理授權資料。 |
+| `apps/code-host` | 驗證及執行程式套件，代理已宣告的整合。 |
+| `apps/publish` | 條件式快照 worker 及交付 HTTP server。 |
+| `packages/block-contract` | 網站模組可依賴的公開型別、欄位與穩定 CSS 掛點。 |
+| `packages/experience-studio` | 視覺編輯、欄位潔淨化、版面及視窗控制元件。 |
+| `packages/core-config` | 版本方案與功能開關解析。 |
+| `packages/central-api` | 實例與 Central 間的共用合約及用戶端。 |
+| `packages/code-package` | 程式套件規格、打包、驗證及 CLI。 |
+
+## 從網址找到來源
+
+App Router 路徑中的圓括號是分組，網址不含這一段。從 `apps/cms/src/app` 往下看。
+
+| 分組 | 代表入口 | 下一步 |
+|---|---|---|
+| `(frontend)` | `en`、`zh-hk`、`[...sitePath]`、`storefront` | 查 `proxy.ts` 是否改寫路徑，再讀 `website/` 及 `contentModels/` |
+| `(payload)` | `admin`、`api/[...slug]`、`api/graphql` 及具名路由 | 明確路由先看 `route.ts`，其餘看集合、外掛與配置中的 endpoints |
+| `(studio)` | `editor`、`studio` | 查 `editor/address.ts` 選擇哪個畫布，再讀 `editor/server/` 的儲存邏輯 |
+
+例如 `POST /api/pages/:id/editor-save` 是在集合登記的自訂操作。只在 `app` 搜尋同名資料夾會漏掉。相反，`/api/storefront/cart` 有具名 Next.js 路由。這就是[HTTP 索引](/docs/api/explorer)要合併兩種來源的原因。
+
+## 一個功能通常牽涉哪些檔案
+
+以頁面新增一個通用欄位為例。先讀 `collections/Pages` 的欄位、條件與 hooks，再看 `editor` 來回轉換是否保留資料、`blocks` 或 `website` 如何顯示，以及 API 會否暴露欄位。最後檢查型別、遷移、現有草稿及舊版本。
+
+```bash
+# 在 Core 根目錄定位註冊、讀取與測試
+rg 'editor-save|aiDraftsOnly' apps/cms/src
+rg 'selectCustomerView' apps/cms/src
+rg 'editor-save|mcp' apps/cms/tests
+```
+
+`payload-types.ts`、Admin import map 與 `docs/api/` 的合約來自產生器。需要修改時先改配置，再[重新產生及檢查](/docs/operations/testing)。
+
+## 原始碼索引
+
+- `pnpm-workspace.yaml`
+- `package.json`
+- `apps/cms/package.json`
+- `apps/cms/src/editor/address.ts`
+- `apps/cms/src/blocks/rendering/RenderBlocks.tsx`
+- `apps/cms/scripts/generate-api-docs.ts`

@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import type {Props} from '@theme/Mermaid';
-import {Maximize2, Minus, Plus, X} from 'lucide-react';
+import {Download, Maximize2, Minus, Plus, X} from 'lucide-react';
 
 function centerEntry(panel: HTMLDivElement) {
   const first = panel.querySelector('svg.mermaid-flowchart .node')?.getBoundingClientRect();
@@ -41,6 +41,15 @@ export default function Mermaid({value:svg}: Props) {
     return ()=>observer.disconnect();
   },[expanded,inlineFit,readingWidth]);
 
+  const title=svg.match(/<title[^>]*>([^<]+)<\/title>/)?.[1] || '架構圖';
+  function download() {
+    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=title.replace(/[^a-zA-Z0-9一-鿿_-]/g,'-')+'.svg';
+    link.click();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   function open() {
     const body = frame.current?.firstElementChild;
     if (!body) return;
@@ -58,10 +67,12 @@ export default function Mermaid({value:svg}: Props) {
     dangerouslySetInnerHTML={{__html:svg}}/>,[svg,natural,expanded,zoom,inlineFit,readingWidth]);
   return <figure className="diagram">
     <div className="diagram-controls">
+      <strong>{title}</strong>
       {clipped && <span>可左右捲動</span>}
       {narrow && <button type="button" onClick={()=>setInlineFit(fit=>!fit)}>
         {inlineFit ? '分段閱讀' : '顯示全圖'}
       </button>}
+      <button type="button" onClick={download} aria-label="下載 SVG"><Download size={15}/>SVG</button>
       <button type="button" onClick={open}><Maximize2 size={15}/>放大圖表</button>
     </div>
     <div ref={frame} className="diagram-scroll" tabIndex={clipped?0:undefined}>

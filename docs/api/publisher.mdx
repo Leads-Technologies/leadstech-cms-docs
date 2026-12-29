@@ -1,0 +1,58 @@
+---
+title: "原生網站與靜態快照發佈器"
+sidebar_label: "靜態發佈器"
+description: "區別 Next.js 原生網站與獨立快照 worker，理解路由發現、資產與 manifest 切換。"
+---
+
+預設發佈路徑是 Payload 更新公開版本，Next.js 重新驗證受影響路徑。`apps/publish` 另提供獨立快照 worker 和讀取服務。它需要配置及運行程序，不會因為建立一個網站便自動啟用。
+
+## 快照架構
+
+```mermaid
+flowchart TB
+  accTitle: 靜態發佈與最後可用版本
+  accDescr: Worker 合併固定及動態發現的公開路由，排除互動頁面，收集 HTML、樣式和資產後才替換 manifest。讀取服務依清單供應檔案。
+  Publish["發佈或撤下"] --> Signal["原子寫入訊號檔"]
+  Signal --> Worker["快照 worker"]
+  Timer["定期核對"] --> Worker
+  Worker --> Route["固定路由 + 已發佈頁面"]
+  Route --> Skip["剔除動態路徑及子路徑"]
+  Skip --> Html["收集 HTML、CSS、媒體"]
+  Html --> Objects[("按內容識別的物件")]
+  Objects --> Manifest["切換 manifest.json"]
+  Manifest --> Static["唯讀交付服務"]
+  Manifest -.-> Edge["可選邊緣快取清除"]
+```
+
+`notifyPublishDelivery` 在設有 `PUBLISH_SIGNAL_FILE` 時才寫入訊號。worker 約每 5 秒檢查一次，訊號變動或距上次快照已達 300 秒便重新整理。這個時間不包括實際抓取和儲存耗時。
+
+| 設定 | 作用 |
+|---|---|
+| `PUBLISH_SOURCE` | 可讀取公開內容及發現清單的來源 |
+| `PUBLISH_DIRECTORY` | 物件及 manifest 所在目錄 |
+| `PUBLISH_ROUTES` | 明確指定的固定路徑 |
+| `PUBLISH_DISCOVERY_PREFIXES` | 經 `/api/pages` 按已發佈狀態及 prefix 分頁發現 |
+| `WEBSITE_DYNAMIC_PATHS` | 由原生前端供應的動態路徑及子路徑 |
+| `PUBLISH_SIGNAL_FILE` | 編輯應用與 worker 間的更新訊號 |
+
+## 更新為何可以獨立重試
+
+內容先寫入物件目錄，再將暫存清單重新命名為 `manifest.json`。若抓取 HTML 或資產在清單切換之前失敗，讀取服務仍可沿用先前成功清單。已有成功切換但邊緣清除失敗時，兩個位置可能短暫不一致，應分開核對。
+
+交付 server 只接受 GET 及 HEAD，支援指定資產的位元組範圍。一般頁面共享快取時間為 60 秒，資產為 300 秒。帶追蹤的回應另走 `private, no-store`。找不到清單項目會回 404，無法提供發佈內容時可回 503。
+
+## 上線前需另驗證
+
+- `snapshot.mjs` 遇到互動表單會拒絕。表單、登入、購物車與付款頁應交由動態路徑處理。
+- 原生網站可運行的互動元件未必能由快照保留。逐項驗證圖片、樣式、輪播、網站模組及語言鏈接。
+- 測試一個已發佈頁面改址及撤下，對照舊網址、新網址、manifest 與邊緣回應。
+- 這裏的快照是 CMS 網站交付機制。本手冊的 GitHub Pages 有[獨立工作流程](/docs/operations/release)。
+
+## 原始碼索引
+
+- `apps/cms/src/utilities/notifyPublishDelivery.ts`
+- `apps/publish/worker.mjs`
+- `apps/publish/routes.mjs`
+- `apps/publish/snapshot.mjs`
+- `apps/publish/server.mjs`
+- `apps/publish/snapshot.test.mjs`

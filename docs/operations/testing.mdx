@@ -1,0 +1,75 @@
+---
+title: "測試層次與品質門檻"
+sidebar_label: "測試與品質"
+description: "從改動選擇單元、整合、瀏覽器及正式建置驗證，分清本機檢查、核心 CI 與實例驗收。"
+---
+
+測試策略從預期結果倒推。改動純函式要覆蓋邊界輸入，寫入 Payload 要看權限、hooks 和實際資料，編輯流程要在真實瀏覽器驗證。網站模組和核心合併後仍有一次實例驗收。
+
+## 由改動選擇測試
+
+```mermaid
+flowchart TD
+  accTitle: 核心變更與測試證據
+  accDescr: 所有改動先經靜態檢查。依邏輯、資料與介面選擇不同測試，然後執行正式建置和公開頁依賴檢查。部署前另驗收具體實例。
+  Code["界定改動與預期結果"] --> Static["型別與 lint"]
+  Static --> Unit["純函式與合約 · Vitest"]
+  Static --> Int["資料庫與 API<br/>Vitest"]
+  Static --> Browser["操作與渲染 · Playwright"]
+  Unit --> Build["正式建置<br/>公開頁依賴檢查"]
+  Int --> Build
+  Browser --> Build
+  Build --> Instance["實例組裝<br/>視覺及編輯驗收"]
+```
+
+## 先分隔環境
+
+`vitest.setup.ts` 與 `playwright.config.ts` **只有在提供 `DATABASE_URL_TEST` 時**才把資料庫連線改到測試庫。開始前由獨立途徑核實測試目標，建立可拋棄的空庫並套用相同遷移。E2E 另選未佔用的 `E2E_PORT`，及預留該埠加 1000 給測試 Code Host。不要把 `E2E_BASE_URL` 指往真實服務。
+
+下面假設連線變數已由安全環境注入。驗證變數存在只是第一步，仍需核對測試資料庫身份。
+
+```bash
+: "${DATABASE_URL_TEST:?Set the isolated test database first}"
+DATABASE_URL="$DATABASE_URL_TEST" ./pnpmw payload migrate
+./pnpmw typecheck
+./pnpmw lint
+./pnpmw test:unit
+./pnpmw test:int tests/int/api.int.spec.ts
+E2E_PORT=4390 ./pnpmw test:e2e tests/e2e/mcp.e2e.spec.ts
+```
+
+上例的整合及瀏覽器檢查各選一份規格。只在已隔離的測試環境執行。Playwright 可能重用現有伺服器，需要確定沒有誤接其他執行中的實例。完成後只停止本次啟動的程序。
+
+## 按風險選驗收
+
+| 改動 | 至少驗證 | 證據 |
+|---|---|---|
+| 區塊與合約 | 舊版、空值、較長文字、巢狀欄位、序列化來回 | 函式輸出、儲存後重讀、畫布與網站截圖 |
+| 資料與權限 | 不同網站、角色、草稿與正式版本、直接 ID 讀寫 | 成功與拒絕、最終資料、稽核和遷移差異 |
+| 編輯及審批 | 過期版本、鎖、再次儲存、預覽、已發佈頁 | 真實瀏覽器及不同視窗寬度的證據 |
+| API／MCP | 探索、輸入結構、權限、預期錯誤、讀回 | 合約差異、去識別測試摘要、[MCP 本機紀錄](/docs/ai/validation) |
+| 外部服務 | 未配置、逾時、降級、重試、重複事件 | 隔離測試結果，另標示未涵蓋的真實服務 |
+
+## 正式建置
+
+```bash
+./pnpmw build
+node apps/cms/scripts/check-no-puck-on-public.mjs
+```
+
+檢查腳本讀取 App Router 的 client reference manifests 和其引用的瀏覽器 chunks。公開網站不得載入 `@puckeditor/core`。管理、編輯和 Studio 路由有特定例外。若不通過，從共享元件的 client import 和匯出入口追查。
+
+## CI 和發行門檻
+
+本版核心 `.github/workflows/ci.yml` 在同一倉庫 PR 和 main 更新時，使用暫時的 PostgreSQL 17，執行鎖檔安裝、遷移、型別、lint、單元測試、建置及無 Puck 檢查。該檔案沒有列入全部整合、E2E 或實例視覺回歸。應按改動補上相關證據，再依[發行流程](/docs/operations/release)驗收。
+
+## 原始碼索引
+
+- `TESTING.md`
+- `.github/workflows/ci.yml`
+- `apps/cms/vitest.unit.config.mts`
+- `apps/cms/vitest.config.mts`
+- `apps/cms/vitest.setup.ts`
+- `apps/cms/playwright.config.ts`
+- `apps/cms/scripts/check-no-puck-on-public.mjs`
+- `apps/cms/tests/int/api.int.spec.ts`

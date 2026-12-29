@@ -1,0 +1,72 @@
+---
+title: "GraphQL 查詢與變更"
+sidebar_label: "GraphQL"
+description: "使用已提交的 GraphQL schema 查詢頁面、分頁與關聯，核對型別和草稿限制。"
+---
+
+GraphQL 共用 `POST /api/graphql`。查詢名稱、引數、大小寫與回傳型別以專案的 `docs/api/schema.graphql` 為準。`/api/graphql-playground` 是互動介面，是否可用受環境配置限制。
+
+## 讀取指定頁面
+
+```graphql
+query ReadPage($id: Int!, $locale: LocaleInputType) {
+  Page(id: $id, locale: $locale, draft: false) {
+    id
+    title
+    prefix
+    path
+    language
+    _status
+    updatedAt
+    parent { id title }
+  }
+}
+```
+
+變數 `id` 要使用可見示範頁面的整數 ID。GraphQL 的內容語言列舉為 `en`、`zh_Hant`、`zh_Hans`，以底線連接。REST 的語言代碼則是 `zh-Hant`、`zh-Hans`。`locale` 只控制本地化欄位，選擇另一棵頁面樹要更換來源文件。
+
+## 分頁與篩選
+
+```graphql
+query PageList($filter: Page_where, $page: Int!) {
+  Pages(where: $filter, draft: false, limit: 10, sort: "path", page: $page) {
+    docs { id title path prefix _status }
+    totalDocs
+    hasNextPage
+    nextPage
+  }
+}
+```
+
+以下為示範變數。根前綴取自目標網站，已發佈條件與草稿開關各有用途。
+
+```json
+{
+  "filter": {
+    "prefix": { "equals": "/demo/en" },
+    "_status": { "equals": "published" }
+  },
+  "page": 1
+}
+```
+
+**使用回應。** 先檢查 HTTP 結果，再檢查 GraphQL 的 `errors`。若同時有 `data` 和錯誤，先辨認不完整的欄位。不要將無權讀取或關聯缺值誤判為刪除。
+
+## 命名與變更邊界
+
+| 用途 | 合約名稱 |
+|---|---|
+| 一頁、列表及計數 | `Page`、`Pages`、`countPages` |
+| 版本 | `versionPage`、`versionsPages` |
+| 新聞 | 單筆 `News`，列表 `allNews` |
+| 動態條目 | `ContentEntry`、`ContentEntries`，欄位值按模型解讀 |
+| 更新頁面 | `updatePage` 要求 `id: Int!`、`data: mutationPageUpdateInput!`，可帶 draft 等引數 |
+
+選取欄位要依用途，列表避免展開整棵父子階層。變更時先確認 mutation 是否有足夠的業務檢查。頁面搬遷預覽、固定版本審批及套件安裝都有專門操作，不能以單次欄位更新代替。查閱[根欄位索引](/docs/api/explorer?kind=graphql)及 [Payload GraphQL 文件](https://payloadcms.com/docs/graphql/overview)。
+
+## 原始碼索引
+
+- `apps/cms/src/app/(payload)/api/graphql/route.ts`
+- `apps/cms/src/app/(payload)/api/graphql-playground/route.ts`
+- `docs/api/schema.graphql`
+- `apps/cms/scripts/generate-api-docs.ts`

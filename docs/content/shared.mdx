@@ -1,0 +1,66 @@
+---
+title: "共用區塊與網站頁首、頁尾"
+sidebar_label: "共用區塊與版面"
+description: "解析網站版面繼承、共用區塊變體、頁面依賴與聯合發佈。"
+---
+
+同一個頁首可以來自多層配置。要判斷「改這個元件會影響誰」，先區分網站外框 `site-layouts`、共用區塊 `studio-sections`、傳統全域設定與一般頁面自己的區塊。
+
+## 頁首與頁尾如何繼承
+
+```mermaid
+flowchart TD
+  accTitle: 網站版面的選取與合併
+  accDescr: 由前綴找網站，再按預覽資格選取目標版面。沿繼承鏈採用已發佈來源，從最上層向下套用覆寫。
+  Root["prefix 與 locale"] --> Site["site-roots → site"]
+  Site --> Draft{"獲准的預覽？"}
+  Draft -->|是| Local["本站編輯版本"]
+  Draft -->|否| Public["本站已發佈版本"]
+  Public --> Chain["沿 inheritsFrom<br/>讀已發佈來源"]
+  Local --> Chain
+  Chain --> Merge["由來源向目標套用設定"]
+  Merge --> Logo["Logo"]
+  Merge --> Header["Header"]
+  Merge --> Footer["Footer"]
+```
+
+`site-layouts.site` 有唯一限制。建立網站時有預設版面草稿的建立流程。`getRequestSiteLayout` 在一般請求沿用快取，草稿模式還要通過 `previewUser`。預覽當前網站的草稿時，祖先版面仍讀已發佈版本。
+
+- `overrideLogo`、`overrideHeader`、`overrideFooter` 分別控制標誌與傳統欄位的替換。
+- `headerContent`、`footerContent` 及商店專用內容會經過 `readChromeSettings` 合併。要看單一區域最後生效的值，需檢查來源和目標設定。
+- 儲存前驗證繼承鏈，避免指回自己或後代。刪除來源前會查引用它的版面。
+- `findHeader`、`findFooter` 只對應傳統全域設定。若 AI 要讀網站的最終版面，先查[交付 API](/docs/api/delivery)能否滿足要求。
+
+## 共用區塊的優先次序
+
+```mermaid
+flowchart LR
+  accTitle: 以元件 ID 套用共用區塊變體
+  accDescr: 同時匹配的變體依適用範圍排序，精確到網站及語言的變體最後覆寫，保留來源的元件次序。
+  A["來源元件"] --> B["通用變體"]
+  B --> C["語言匹配"]
+  C --> D["網站匹配"]
+  D --> E["網站及語言匹配"]
+```
+
+`resolveSharedBlockContent` 以網站匹配計 2、語言匹配計 1，從低分至高分套用，同分按 ID 排列。只替換來源中具有相同 `props.id` 的元件，結果跟從來源排列。引用關係消失後，舊 `variantKey` 不會自動變成全域變體。
+
+例子　同一標題在繁中變體和網站變體都有值，網站變體會覆寫單獨的繁中值。要指定該站的繁中標題，使用同時限定網站和語言的變體。若完全沒有生效，先核對元件 ID 和已發佈版本。
+
+## 連同頁面一起發佈
+
+1. 以 `GET /api/studio-sections/:id/usage` 及 `GET /api/site-layouts/:id/chrome-impact` 了解變更範圍。
+2. 用 `GET /api/pages/:id/pending-shared-blocks` 取得待處理區塊。讓有權限的人確認哪些變更可以同時上線。
+3. `POST /api/pages/publish-with-shared-blocks` 接受 `pages` 和 `sharedBlocks` 兩組 ID。伺服器重查頁面、允許引用範圍和每個區塊的發佈權限。
+4. 必須有可用交易。待處理區塊變動可出現 409，無法取得交易可出現 503。成功後檢查頁面及其他使用者的快取失效結果。
+
+只發佈引用頁面並不保證所有共用元件的最新草稿都上線。涉及多頁時，要把受影響頁面和選擇同時發佈的元件分開記錄。
+
+## 原始碼索引
+
+- `apps/cms/src/sharedBlocks/siteLayout.ts`
+- `apps/cms/src/sharedBlocks/getSiteLayout.ts`
+- `apps/cms/src/sharedBlocks/variants.ts`
+- `apps/cms/src/sharedBlocks/pending.ts`
+- `apps/cms/src/sharedBlocks/publishWithPages.ts`
+- `apps/cms/src/sharedBlocks/usage.ts`

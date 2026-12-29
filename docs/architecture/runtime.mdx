@@ -1,0 +1,67 @@
+---
+title: "CMS 啟動、配置與外掛"
+sidebar_label: "啟動與配置"
+description: "從 Payload 配置、外掛、環境開關到應用啟動，分辨建置時與執行時行為。"
+---
+
+`apps/cms/src/payload.config.ts` 是組裝入口。讀取時要把手動註冊、外掛新增與 Payload 自動補上的資源放在一起看。例如只數 `collections` 陣列會漏掉表單、商務和搜尋。
+
+## 啟動與組裝
+
+```mermaid
+flowchart TD
+  accTitle: 應用初始化與可選服務
+  accDescr: 由配置組裝集合及外掛，載入 PostgreSQL 適配器，生產服務啟動時處理遷移。Central 探測另外執行。
+  Config["payload.config.ts"] --> Schema["Collections · Globals<br/>Hooks"]
+  Config --> Plugins["商務、MCP<br/>表單及搜尋等外掛"]
+  Schema --> Ready["整理後的 Payload 配置"]
+  Plugins --> Ready
+  Ready --> PG["PostgreSQL Adapter"]
+  PG --> Phase{"生產建置階段？"}
+  Phase -->|是| Skip["建置階段略過遷移"]
+  Phase -->|否| Run["生產啟動處理待執行遷移"]
+  Run --> App["HTTP 請求及排程"]
+  Boot["Node instrumentation"] -.-> Probe["可選 Central 探測"]
+```
+
+這張圖表示配置依賴。Next.js 可以在不同程序或工作程序載入同一配置。`NEXT_PHASE` 為 `phase-production-build` 時不傳入 `prodMigrations`，避免多個建置程序競爭更改資料庫。正式服務仍需有效的遷移檔及可連線的資料庫。`PAYLOAD_DB_PUSH` 只可在可拋棄的本機環境選用。
+
+## 外掛如何改變可用功能
+
+| 註冊點 | 影響 | 如何核對 |
+|---|---|---|
+| `commercePlugin` | 商務集合、付款操作及後台導覽 | 查 `commerce/plugin.ts` 和網站商店設定 |
+| `mcp` | MCP 入口、工具及專用金鑰集合 | 查 `ai/mcp.ts` 的工具清單及金鑰覆寫規則 |
+| Redirects、Nested Docs | 轉址資源、分類及頁面階層 | 另查 `proxy.ts` 的頁面專屬轉址 |
+| SEO、Form Builder、Search | SEO 產生器、表單與提交、網誌索引 | 檢查各自的集合覆寫、欄位及權限 |
+| S3 Storage | 設定 `S3_BUCKET` 時接管媒體儲存 | 仍須通過網站的檔案讀取規則 |
+| `adminLabels` | 將後台資訊套用語言標籤 | 後台介面語言與網站內容語言分開 |
+
+`withAudit` 與 `withGlobalAudit` 包裝指定資源。另有直接註冊的記錄類集合，不能假定每一張資料表都會再產生稽核事件。整理配置後，系統亦收緊 `payload-jobs-stats` 的更新權限。
+
+## 配置的作用範圍
+
+| 項目 | 行為 |
+|---|---|
+| `NEXT_PUBLIC_SERVER_URL` | 後台來源及網址組裝基準。帶公開前綴的值不得包含秘密。 |
+| `ADDITIONAL_ALLOWED_ORIGINS` | 以逗號分隔，與伺服器網址合併成 CORS 和 CSRF 的允許來源。 |
+| `DATABASE_URL`、`PAYLOAD_SECRET` | 僅伺服器讀取。連線與應用秘密按實例隔離。 |
+| `LEADSTECH_EDITION` | `community`、`onprem`、`cloud`。缺值或未知值回到 community。 |
+| `LEADSTECH_FEATURES` | 在方案預設之上，按次序處理逗號分隔的啟用項及負號停用項。未知項另行記錄。 |
+| `JOBS_AUTORUN` | 生產環境且值非 `off` 時才自動輪詢指定佇列。詳見[背景工作](/docs/operations/jobs)。 |
+
+`getFeatures()` 會快取解析結果。Community 的預設開關清單只有 `visualBuilder`，on-prem 再加本地化、多站、審批、稽核與 SSO，cloud 再加 AI。**開關清單不等同執行時授權表。** 例如視覺範本會明確讀取開關，而 MCP 在外掛清單註冊。核對功能可用性應追查使用開關的位置、服務設定和當前帳戶。
+
+後台外框與自訂檢視的組裝見[後台工作區](/docs/editing/admin)。
+
+## 兩種語言配置
+
+`localization` 配置內容語言 `en`、`zh-Hant`、`zh-Hans`，預設英文並開啟欄位回退。`i18n` 為管理介面提供英文及 `zh-TW`。換後台語言不會建立新的頁面樹。詳見[多語內容](/docs/content/locales)。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/instrumentation.ts`
+- `apps/cms/src/editor/address.ts`
+- `packages/core-config/src/features.ts`

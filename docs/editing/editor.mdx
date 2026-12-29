@@ -1,0 +1,74 @@
+---
+title: "視覺編輯器與草稿儲存"
+sidebar_label: "視覺編輯器"
+description: "追蹤標準編輯器、Studio、共用區塊和商店頁的載入、轉換、儲存及讀回。"
+---
+
+編輯器畫布是編輯用的投影。`data.content` 放畫布元件，`data.root.props` 放根層資料，儲存端再轉回 Pages、文章或共用區塊各自的結構。整份畫布 JSON 不應直接寫進 `pages.layout`。
+
+## 開啟哪一種編輯器
+
+| 條件 | 入口或處理 |
+|---|---|
+| 標準區塊頁面 | `/editor/edit/<address>`，`pageEditorHref` 依實際地址組合 |
+| `builder=visual` | 使用 `/studio/edit/<address>`。關閉 visualBuilder 時改往頁面屬性 |
+| 商店用途頁面 | 走 Editor 入口及專用資料來源，儲存時驗證商店元件 |
+| 動態文章 | `/editor/content/<id>`，根層包含 `entryDraft` |
+| 共用區塊、網站外框或範本 | 依 editor kind 及 `saveHref` 選不同載入與儲存服務 |
+
+## 標準頁面的往返
+
+```mermaid
+sequenceDiagram
+  accTitle: 畫布載入、儲存及驗證讀回
+  accDescr: 編輯器先把 Payload 草稿轉為畫布資料。儲存時重新讀取原文件，反向轉換後以使用者權限寫入，按需要再讀一次。
+  participant B as 瀏覽器
+  participant E as 編輯服務
+  participant C as 轉換層
+  participant P as Payload
+  E->>P: 以使用者讀取草稿
+  P-->>E: 頁面及所需關聯
+  E->>C: toEditorData
+  C-->>B: 畫布元件與根層資料
+  B->>E: POST editor-save
+  E->>P: 重新讀取前一份草稿
+  E->>C: fromEditorData 與富文字轉換
+  C-->>E: hero、layout
+  E->>P: update，執行集合規則
+  opt 要求驗證
+    E->>P: rereadEditorData
+  end
+  E-->>B: 狀態、時間及可選 verifiedData
+```
+
+`editor/data/editorPersistence.ts` 的 `sendEditorSave` 優先採用 `saveHref`。未指定時按 `sharedStorage` 選擇 `studio-sections` 或 `pages`。這解釋了為何兩個畫面外觀相似，請求卻送到不同集合。
+
+## 標準頁儲存契約
+
+`POST /api/pages/:id/editor-save` 需要登入及所屬網站的編輯權限。傳入 JSON 物件，最少需要有效的 `data.content` 陣列。以下欄位有不同約束。
+
+| 欄位 | 行為 |
+|---|---|
+| `data` | 傳入編輯器完整狀態。標準頁使用先前文件協助還原 Hero、區塊與關聯。 |
+| `publish` | 僅當明確為 true 才走發佈分支，仍須通過實際權限及流程。 |
+| `publishSharedBlocks` | 只可在發佈時指定，走[共用區塊交易](/docs/content/shared)。 |
+| `preserveFormatting` | 影響富文字轉換時如何保留既有格式。含嵌入資料的內容需另行檢查。 |
+| `verify` | 一般標準頁儲存可重讀並回傳 `verifiedData`。商店及聯合發佈有各自的回應分支。 |
+
+回應的 `status` 是版本狀態。即使收到 draft，仍可能有一份已發佈的舊版本。頁面是否屬於「已發佈後又有改動」，要把線上版本和最新草稿一起判斷。
+
+## 併發與回歸測試
+
+**標準 Pages 儲存端點沒有與文章相同的 `updatedAt` 前置條件。** 回傳 `updatedAt` 只表示有這次寫入的時間。自動編輯器應對單一文件進行版本比對、保留原始文字及讀回結果。要防止競爭寫入，需在伺服器操作內原子核對版本。這也是[建議 MCP 寫入工具](/docs/ai/proposals)的驗收要求。
+
+建議用一個含文字、圖片、巢狀欄、共用引用的示範頁驗證。更改一行文字後儲存，重開畫布並比較順序、ID、格式及未修改欄位。再用匿名視窗確認線上頁沒有變動。
+
+## 原始碼索引
+
+- `apps/cms/src/editor/address.ts`
+- `apps/cms/src/editor/config.tsx`
+- `apps/cms/src/editor/data/editorPersistence.ts`
+- `apps/cms/src/editor/server/server.ts`
+- `apps/cms/src/editor/server/verify.ts`
+- `apps/cms/src/access/content.ts`
+- `apps/cms/tests/e2e/editor-acceptance.e2e.spec.ts`

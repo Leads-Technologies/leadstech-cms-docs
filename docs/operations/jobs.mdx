@@ -1,0 +1,65 @@
+---
+title: "背景佇列、郵件與排程"
+sidebar_label: "背景工作"
+description: "了解 default 與 nightly 佇列的啟動者、排程、權限、郵件設定、失敗及安全重試。"
+---
+
+工作排入佇列後，仍要有相應的執行器。先核對工作屬於哪個 queue，再判斷它是否已到 `waitUntil`、有否開始及完成後產生了哪些副作用。
+
+## 兩條執行路徑
+
+```mermaid
+flowchart TB
+  accTitle: default 與 nightly 的執行者
+  accDescr: 外部計時器透過本機 HTTP 執行 default，保留 Next.js 快取更新環境。正式伺服器在程序內處理 nightly 並按各項工作排程執行。
+  Event["編輯操作與到期時間"] --> Default[("default")]
+  Timer["外部定時器"] --> REST["本機 jobs/run"]
+  REST --> Default
+  Default --> Publish["排程發佈及快取更新"]
+  Default --> Workflow["審批通知與語言同步"]
+  Node["正式伺服器 · autoRun"] --> Night[("nightly")]
+  Night --> Health["網站健康檢查"]
+  Night --> Shop["出貨郵件與付款補償"]
+```
+
+`scripts/run-jobs.sh` 是單次呼叫腳本，設計由外部排程每分鐘執行。它請求 `/api/payload-jobs/run?queue=default&limit=20`，最多等待 50 秒。發佈流程要在 HTTP 請求環境中觸發 Next.js 重新驗證。
+
+`nightly` 由伺服器每五分鐘檢查，條件是 `NODE_ENV=production` 且 `JOBS_AUTORUN` 不等於 `off`。注意程式直接比較文字值，停用要用 `off`。名稱是佇列的識別，實際頻率依每個任務的 schedule。
+
+## 任務速查
+
+| 任務 | 進入條件 | 完成後如何判斷 |
+|---|---|---|
+| 排程發佈及取消發佈 | Payload 文件到期，default | 對照正式版本、前台 URL 和快取 |
+| `liveCopyRollout` | 來源頁發佈，追隨此來源的目標進入佇列 | 看目標語言草稿及繼承狀態。此任務設定一次重試 |
+| `editorialApproval` | default，`notify` 或到期的 `publish` | 依請求識別核對 mailState 或固定版本的發佈結果 |
+| `siteHealthScan` | nightly，每日伺服器當地時間 03:00 | `site-health` 的 scannedAt、score 及 report |
+| `commerceShipmentMail` | nightly，每五分鐘 | 每次最多 20 筆 pending，核對寄送狀態 |
+| `commercePaymentRecovery` | 商務外掛註冊確認端點後加入，nightly 每五分鐘 | 查最近 48 小時待處理的交易及補建訂單 |
+
+HTTP 執行入口允許平台管理員處理指定佇列。一般後台帳戶與有效的定時服務憑證限 default。不要把執行工作端點當作唯讀健康檢查。`payload-jobs-stats` 的讀取與更新權限也分開。
+
+## 郵件配置與結果判讀
+
+`payload.config.ts` 的動態郵件適配器在寄送時讀 `workflow-settings.emailNotifications`。`resolveSmtpConfig` 按欄位取設定或環境值，檢查主機和寄件地址，預設埠為 587。若未指定 secure，465 會選用安全連線模式。缺少配置時程式會記錄警告並返回。
+
+審批任務和出貨任務還會以 `shipmentMailConfigured` 核對 SMTP 環境及寄件地址。只在全域設定填妥資料時，亦要分別驗收這兩類工作。郵件狀態可由 pending 經原子認領進入 sending，再轉 sent、failed 或適用的 unavailable。
+
+## 工作未完成時
+
+1. 對照實例、時區、任務名稱、佇列、等待時間及最近一次執行時間。
+2. 區分等待中、已被認領、外部服務逾時、資料已改及權限被撤銷。
+3. 先讀最終文件、收件紀錄或交易，才判斷是否重試。重送郵件、發佈或結算各有不同風險。
+4. 只重試已確認安全的單一操作。保留原請求和嘗試次數，重新讀取最終結果。
+
+## 原始碼索引
+
+- `apps/cms/src/payload.config.ts`
+- `scripts/run-jobs.sh`
+- `apps/cms/src/liveCopy/index.ts`
+- `apps/cms/src/workflow/requests/tasks.ts`
+- `apps/cms/src/workflow/requests/service.ts`
+- `apps/cms/src/workflow/mail.ts`
+- `apps/cms/src/siteHealth/index.ts`
+- `apps/cms/src/commerce/shipmentMail.ts`
+- `apps/cms/src/commerce/storefrontStripeWebhook.ts`
