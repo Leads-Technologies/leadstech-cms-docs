@@ -6,6 +6,7 @@
 .focus strong {display:block;font:600 1.1rem/1.6 var(--ifm-font-family-monospace);margin:4px 0;color:#8af1cf}
 .focus div {font-size:.86rem}
 .side {display:grid;gap:7px;text-align:center;font-size:.85rem}
+.side h4,.side p {justify-self:center;padding-inline:5px;background:var(--paper)}
 .side h4 {font-size:.88rem;margin:0 0 4px}
 .side h4 span {color:var(--accent);margin-left:4px}
 .side a {display:block;padding:7px;border:1px solid var(--rule);background:var(--paper);border-radius:7px;font:550 .8rem/1.45 var(--ifm-font-family-monospace)}

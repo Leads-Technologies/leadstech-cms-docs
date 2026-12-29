@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test'
 import {docPath} from './paths'
 import groups from '../../navigation.json'
 
-// Measure the rendered Prism tokens in the browser, including samples an
+// Measure Prism tokens and relationship labels in the browser, including samples an
 // automatic accessibility audit may mark incomplete. Only opaque backgrounds
 // are counted. Treat unsupported colors as failures rather than silent passes.
 async function readable(page:Page) {
@@ -21,7 +21,8 @@ async function readable(page:Page) {
     let samples=0
     const issues=new Set<string>()
     const blocks=article.querySelectorAll('pre code')
-    for (const block of blocks) {
+    const labels=article.querySelectorAll('[data-dictionary] section h4, [data-dictionary] section p')
+    for (const block of [...blocks,...labels]) {
       const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT)
       while(walker.nextNode()){
         const node=walker.currentNode
@@ -31,7 +32,8 @@ async function readable(page:Page) {
         let background=''
         for(let parent:HTMLElement|null=el;parent;parent=parent.parentElement) {
           const style=getComputedStyle(parent)
-          if(style.opacity!=='1') issues.add('translucent code')
+          if(style.opacity!=='1') issues.add('translucent text')
+          if(style.backgroundImage!=='none') issues.add('pattern behind text')
           if(style.backgroundColor!=='rgba(0, 0, 0, 0)'){
             background=style.backgroundColor
             break
@@ -56,7 +58,7 @@ async function readable(page:Page) {
       if(!summary?.getClientRects().length || !figure.querySelector('.diagram-description li') ||
         !panel || summary.getBoundingClientRect().bottom>panel.getBoundingClientRect().top) issues.add('unavailable diagram transcript')
     }
-    return {blocks:blocks.length,samples,minimum:Number.isFinite(minimum)?minimum:null,issues:[...issues]}
+    return {blocks:blocks.length,labels:labels.length,samples,minimum:Number.isFinite(minimum)?minimum:null,issues:[...issues]}
   })
 }
 
@@ -82,6 +84,22 @@ for (const [width,theme] of [[390,'light'],[1440,'dark']] as const) {
     await testInfo.attach('readability-'+theme+'.json',{contentType:'application/json',body:JSON.stringify(metrics)})
   })
 }
+
+test('Dictionary counts and empty relationships have solid, readable backgrounds',async({page})=>{
+  await page.setViewportSize({width:390,height:850})
+  await page.addInitScript(()=>localStorage.setItem('theme','light'))
+  await page.goto(docPath('content/dictionary'))
+  await expect(page.locator('html')).toHaveAttribute('data-has-hydrated','true')
+  const chart=page.getByRole('region',{name:'型別關係'})
+  await expect(chart.locator('h4 span')).toHaveCount(2)
+  expect(await readable(page)).toMatchObject({labels:2,issues:[]})
+  await page.getByRole('combobox',{name:'選擇資料資源'}).selectOption('payload-kv')
+  await expect(chart.locator('h4 span')).toHaveText(['0','0'])
+  expect(await readable(page)).toMatchObject({labels:4,issues:[]})
+  // Restore the former transparent heading over the dotted canvas.
+  await chart.locator('h4').first().evaluate(el=>el.style.background='transparent')
+  expect((await readable(page)).issues).toContain('pattern behind text')
+})
 
 test('Negative UI controls detect fading, unmarked links, hidden table content and missing steps',async({page})=>{
   await page.setViewportSize({width:320,height:850})
