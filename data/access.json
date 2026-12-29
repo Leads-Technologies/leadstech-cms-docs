@@ -1,0 +1,272 @@
+{
+  "closed": {
+    "addresses": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,123–135,408",
+      "mutations": [
+        "deleteAddress"
+      ]
+    },
+    "ai-embeddings": {
+      "operations": [
+        "create",
+        "update"
+      ],
+      "source": "ai/search.ts:36",
+      "mutations": [
+        "createAiEmbedding",
+        "updateAiEmbedding"
+      ]
+    },
+    "ai-usage": {
+      "operations": [
+        "create",
+        "delete",
+        "update"
+      ],
+      "source": "ai/usage.ts:7,22",
+      "mutations": [
+        "createAiUsage",
+        "updateAiUsage",
+        "deleteAiUsage"
+      ]
+    },
+    "asset-comments": {
+      "operations": [
+        "create",
+        "delete",
+        "update"
+      ],
+      "source": "dam/timeline.ts:10–19",
+      "mutations": []
+    },
+    "audit-logs": {
+      "operations": [
+        "create",
+        "delete",
+        "update"
+      ],
+      "source": "collections/AuditLogs.ts:8,25–29",
+      "mutations": [
+        "createAuditLog",
+        "updateAuditLog",
+        "deleteAuditLog"
+      ]
+    },
+    "carts": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,123–135,150–151,347",
+      "mutations": [
+        "deleteCart"
+      ]
+    },
+    "commerce-categories": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/categories.ts:37–41",
+      "mutations": [
+        "deleteCommerceCategory"
+      ]
+    },
+    "commerce-promotions": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/demoV1.ts:42–52",
+      "mutations": [
+        "deleteCommercePromotion"
+      ]
+    },
+    "media-versions": {
+      "operations": [
+        "create",
+        "delete",
+        "update"
+      ],
+      "source": "dam/versions.ts:38–47",
+      "mutations": []
+    },
+    "not-found-hits": {
+      "operations": [
+        "create",
+        "update"
+      ],
+      "source": "siteHealth/notFound.ts:7–9",
+      "mutations": [
+        "createNotFoundHit",
+        "updateNotFoundHit"
+      ]
+    },
+    "orders": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,123–135,348–349",
+      "mutations": [
+        "deleteOrder"
+      ]
+    },
+    "products": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,315–320",
+      "mutations": [
+        "deleteProduct"
+      ]
+    },
+    "site-health": {
+      "operations": [
+        "update"
+      ],
+      "source": "siteHealth/index.ts:10–12",
+      "mutations": [
+        "updateSiteHealth"
+      ]
+    },
+    "site-tree": {
+      "operations": [
+        "update"
+      ],
+      "source": "siteTree/tree.ts:74–78",
+      "mutations": [
+        "updateSiteTree"
+      ]
+    },
+    "storefront-customers": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,205–207",
+      "mutations": [
+        "deleteStorefrontCustomer"
+      ]
+    },
+    "transactions": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,123–135,177–178,407",
+      "mutations": [
+        "deleteTransaction"
+      ]
+    },
+    "translation-jobs": {
+      "operations": [
+        "create",
+        "update"
+      ],
+      "source": "ai/translationJobs.ts:25,40–49",
+      "mutations": [
+        "createTranslationJob",
+        "updateTranslationJob"
+      ]
+    },
+    "variantOptions": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,310–312",
+      "mutations": [
+        "deleteVariantOption"
+      ]
+    },
+    "variantTypes": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,306–308",
+      "mutations": [
+        "deleteVariantType"
+      ]
+    },
+    "variants": {
+      "operations": [
+        "delete"
+      ],
+      "source": "commerce/plugin.ts:94–102,242–244",
+      "mutations": [
+        "deleteVariant"
+      ]
+    }
+  },
+  "versions": {
+    "pages": {
+      "single": "Page",
+      "list": "Pages",
+      "read": "readSiteVersions 按 version.site 及 read 範圍篩選。",
+      "source": "collections/Pages/index.ts:59"
+    },
+    "posts": {
+      "single": "Post",
+      "list": "Posts",
+      "read": "須有後台權，且未採站點成員模式或為平台管理員。",
+      "source": "collections/Posts/index.ts:48"
+    },
+    "events": {
+      "single": "Event",
+      "list": "Events",
+      "read": "readSiteVersions 按 version.site 及 read 範圍篩選。",
+      "source": "contentModels/collections.ts:79"
+    },
+    "news": {
+      "single": "News",
+      "list": "allNews",
+      "read": "readSiteVersions 按 version.site 及 read 範圍篩選。",
+      "source": "contentModels/collections.ts:79"
+    },
+    "content-definitions": {
+      "single": "ContentDefinition",
+      "list": "ContentDefinitions",
+      "read": "未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。",
+      "source": "contentModels/dynamic.ts:134–145"
+    },
+    "content-entries": {
+      "single": "ContentEntry",
+      "list": "ContentEntries",
+      "read": "readSiteVersions 按 version.site 及 read 範圍篩選。",
+      "source": "contentModels/dynamic.ts:416"
+    },
+    "entry-layouts": {
+      "single": "EntryLayout",
+      "list": "EntryLayouts",
+      "read": "readSiteVersions 按 version.site 及 read 範圍篩選。寫入另受 packageInstall 限制。",
+      "source": "contentModels/entryLayouts.ts:41–44"
+    },
+    "studio-sections": {
+      "single": "StudioSection",
+      "list": "StudioSections",
+      "read": "公開共用區塊上下文拒絕讀版本。其餘核對編輯或成員資格、共用變體及獲配站點。",
+      "source": "collections/StudioSections.ts:40–60,426"
+    },
+    "site-layouts": {
+      "single": "SiteLayout",
+      "list": "SiteLayouts",
+      "read": "adminOnly，須為平台管理員。",
+      "source": "sharedBlocks/siteLayout.ts:68"
+    },
+    "page-templates": {
+      "single": "PageTemplate",
+      "list": "PageTemplates",
+      "read": "按 version.site 的 manage 權篩選。",
+      "source": "pageTemplates/policy.ts:274"
+    },
+    "variants": {
+      "single": "Variant",
+      "list": "Variants",
+      "read": "按 version.site 的 commerce 權篩選。",
+      "source": "commerce/plugin.ts:242–244"
+    },
+    "products": {
+      "single": "Product",
+      "list": "Products",
+      "read": "按 version.site 的 commerce 權篩選。",
+      "source": "commerce/plugin.ts:315–320"
+    }
+  }
+}

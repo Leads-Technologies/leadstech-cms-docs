@@ -10,16 +10,29 @@ const groups=[...new Set(figures.map(f=>f.category))];
 export default function Atlas() {
   const {params,set}=useFilters();
   const [images,load]=useState<Record<string,string>>({});
+  const [failed,setFailed]=useState(false);
+  const [attempt,retry]=useState(0);
+  const [broken,setBroken]=useState<string[]>([]);
   useEffect(()=>{
-    import('@generated/cms-search/default/previews.json').then(({default:all})=>load(all)).catch(()=>{});
-  },[]);
-  const group=params.get('group')||'';
+    let active=true;
+    setFailed(false);
+    setBroken([]);
+    import('@generated/cms-search/default/previews.json')
+      .then(({default:all})=>{if(active) load(all)})
+      .catch(()=>{if(active) setFailed(true)});
+    return ()=>{active=false};
+  },[attempt]);
+  const inputGroup=params.get('group')||'';
+  const group=groups.includes(inputGroup)?inputGroup:'';
   const q=params.get('q')||'';
   const results=figures.filter(f=>{
-    const text=normalize([f.title,f.summary,f.article,f.category].join(' '));
+    const text=normalize([f.title,f.summary,f.labels,f.article,f.category].join(' '));
     return (!group||group===f.category) && normalize(q).split(' ').every(t=>text.includes(t));
   });
   return <div className={styles.box}>
+    <noscript>篩選、縮圖及指定網址條件需要 JavaScript。下方列出所有圖表，可直接閱讀原文。</noscript>
+    {inputGroup!==group && <p role="alert">網址的主題已失效，現顯示所有主題。</p>}
+    {(failed || broken.length>0) && <p role="alert">縮圖載入失敗，仍可按圖名開啟原文。 <button type="button" onClick={()=>retry(i=>i+1)}>重試縮圖</button></p>}
     <div className={styles.filter}>
       <label className={styles.input}><Search size={18}/>
         <input type="search" aria-label="搜尋圖表" placeholder="搜尋圖名、元件或流程" value={q} onChange={e=>set({q:e.target.value})}/>
@@ -34,7 +47,7 @@ export default function Atlas() {
     {!results.length && <p>找不到圖表。可試用「草稿」、「MCP」或「網站」。</p>}
     <div className={styles.figures}>{results.map(f=>
       <Link key={f.path} to={f.path}>
-        {images[f.path]&&<span><img loading="lazy" alt="" src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(images[f.path])}/></span>}
+        {broken.includes(f.path)?<small>縮圖未能顯示，可開啟原文。</small>:images[f.path]&&<span><img loading="lazy" onError={()=>setBroken(paths=>[...paths,f.path])} alt="" src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(images[f.path])}/></span>}
         <div><small>{f.category}　/　{f.article}</small><b>{f.title}</b><p>{f.summary}</p></div>
       </Link>)}</div>
   </div>;

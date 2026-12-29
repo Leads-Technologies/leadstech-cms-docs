@@ -1,0 +1,6988 @@
+{
+  "pages": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "hero",
+      "kind": "group"
+    },
+    {
+      "name": "hero.type",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "hero.richText",
+      "kind": "richText"
+    },
+    {
+      "name": "hero.links",
+      "kind": "array"
+    },
+    {
+      "name": "hero.links[].link",
+      "kind": "group"
+    },
+    {
+      "name": "hero.links[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "hero.links[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "hero.links[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "hero.links[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "hero.links[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "hero.links[].link.appearance",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "hero.links[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "hero.media",
+      "kind": "upload",
+      "required": true,
+      "to": "media"
+    },
+    {
+      "name": "layout",
+      "kind": "blocks",
+      "required": true,
+      "blocks": [
+        "cta",
+        "content",
+        "mediaBlock",
+        "archive",
+        "contentCards",
+        "contentList",
+        "formBlock",
+        "sectionTitle",
+        "pageButton",
+        "teaser",
+        "logoGrid",
+        "featureGrid",
+        "stats",
+        "quote",
+        "faqBlock",
+        "video",
+        "banner",
+        "code",
+        "freeFormEditor",
+        "sharedBlock",
+        "packageBlock",
+        "sectionContainer",
+        "columns"
+      ]
+    },
+    {
+      "name": "meta.title",
+      "kind": "text"
+    },
+    {
+      "name": "meta.image",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "meta.description",
+      "kind": "textarea"
+    },
+    {
+      "name": "meta.faq",
+      "kind": "array"
+    },
+    {
+      "name": "meta.faq[].question",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "meta.faq[].answer",
+      "kind": "textarea",
+      "required": true
+    },
+    {
+      "name": "meta.faq[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "publishedAt",
+      "kind": "date",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "generateSlug",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "slug",
+      "kind": "text",
+      "required": true,
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "root",
+      "kind": "relationship",
+      "to": "site-roots",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites"
+    },
+    {
+      "name": "prefix",
+      "kind": "text"
+    },
+    {
+      "name": "language",
+      "kind": "select",
+      "readOnly": true,
+      "access": [
+        "update"
+      ],
+      "defaultKind": "string"
+    },
+    {
+      "name": "languageCopy",
+      "kind": "group"
+    },
+    {
+      "name": "languageCopy.source",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "languageCopy.mode",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "languageCopy.sync",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "languageCopy.paused",
+      "kind": "checkbox"
+    },
+    {
+      "name": "languageCopy.translate",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "languageCopy.broken",
+      "kind": "select",
+      "hasMany": true
+    },
+    {
+      "name": "languageCopy.hashes",
+      "kind": "json"
+    },
+    {
+      "name": "languageCopy.lastRolloutAt",
+      "kind": "date"
+    },
+    {
+      "name": "languageCopy.sourceVersionAt",
+      "kind": "date"
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "path",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "breadcrumbs",
+      "kind": "array",
+      "readOnly": true
+    },
+    {
+      "name": "breadcrumbs[].doc",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "breadcrumbs[].url",
+      "kind": "text"
+    },
+    {
+      "name": "breadcrumbs[].label",
+      "kind": "text"
+    },
+    {
+      "name": "breadcrumbs[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "tagTree",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "tags"
+    },
+    {
+      "name": "locked",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "createdBy",
+      "kind": "relationship",
+      "to": "users",
+      "readOnly": true
+    },
+    {
+      "name": "collaborators",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "users",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "firstPublishedAt",
+      "kind": "date"
+    },
+    {
+      "name": "reviewStatus",
+      "kind": "select",
+      "readOnly": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "reviewHistory",
+      "kind": "array",
+      "readOnly": true
+    },
+    {
+      "name": "reviewHistory[].action",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].from",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].to",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].by",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "reviewHistory[].byEmail",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].note",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].at",
+      "kind": "date"
+    },
+    {
+      "name": "reviewHistory[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "sitemap",
+      "kind": "group",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "sitemap.exclude",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "sitemap.changefreq",
+      "kind": "select"
+    },
+    {
+      "name": "sitemap.priority",
+      "kind": "number"
+    },
+    {
+      "name": "template",
+      "kind": "text"
+    },
+    {
+      "name": "hideSiteChrome",
+      "kind": "checkbox"
+    },
+    {
+      "name": "redirectUrl",
+      "kind": "text"
+    },
+    {
+      "name": "redirectStatus",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "templatePolicy",
+      "kind": "json"
+    },
+    {
+      "name": "updatedBy",
+      "kind": "text"
+    },
+    {
+      "name": "publishedBy",
+      "kind": "text"
+    },
+    {
+      "name": "builder",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "studio",
+      "kind": "json"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "posts": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "heroImage",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "content",
+      "kind": "richText",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "relatedPosts",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "posts"
+    },
+    {
+      "name": "categories",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "categories"
+    },
+    {
+      "name": "tagTree",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "tags"
+    },
+    {
+      "name": "meta.title",
+      "kind": "text"
+    },
+    {
+      "name": "meta.image",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "meta.description",
+      "kind": "textarea"
+    },
+    {
+      "name": "meta.faq",
+      "kind": "array"
+    },
+    {
+      "name": "meta.faq[].question",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "meta.faq[].answer",
+      "kind": "textarea",
+      "required": true
+    },
+    {
+      "name": "meta.faq[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "publishedAt",
+      "kind": "date",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "authors",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "users"
+    },
+    {
+      "name": "populatedAuthors",
+      "kind": "array",
+      "readOnly": true,
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "populatedAuthors[].id",
+      "kind": "text"
+    },
+    {
+      "name": "populatedAuthors[].name",
+      "kind": "text"
+    },
+    {
+      "name": "generateSlug",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "slug",
+      "kind": "text",
+      "required": true,
+      "unique": true,
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "locked",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "createdBy",
+      "kind": "relationship",
+      "to": "users",
+      "readOnly": true
+    },
+    {
+      "name": "collaborators",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "users",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "firstPublishedAt",
+      "kind": "date"
+    },
+    {
+      "name": "reviewStatus",
+      "kind": "select",
+      "readOnly": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "reviewHistory",
+      "kind": "array",
+      "readOnly": true
+    },
+    {
+      "name": "reviewHistory[].action",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].from",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].to",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].by",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "reviewHistory[].byEmail",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].note",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].at",
+      "kind": "date"
+    },
+    {
+      "name": "reviewHistory[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "translationMode",
+      "kind": "select",
+      "localized": true
+    },
+    {
+      "name": "translatedFields",
+      "kind": "select",
+      "hasMany": true,
+      "localized": true
+    },
+    {
+      "name": "sitemap",
+      "kind": "group",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "sitemap.exclude",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "sitemap.changefreq",
+      "kind": "select"
+    },
+    {
+      "name": "sitemap.priority",
+      "kind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "events": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "content-model-folders",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "summary",
+      "kind": "textarea",
+      "localized": true
+    },
+    {
+      "name": "body",
+      "kind": "richText",
+      "localized": true
+    },
+    {
+      "name": "image",
+      "kind": "upload",
+      "localized": true,
+      "to": "media"
+    },
+    {
+      "name": "startsAt",
+      "kind": "date",
+      "required": true
+    },
+    {
+      "name": "endsAt",
+      "kind": "date"
+    },
+    {
+      "name": "timeZone",
+      "kind": "text"
+    },
+    {
+      "name": "eventStatus",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "location",
+      "kind": "text",
+      "localized": true
+    },
+    {
+      "name": "onlineUrl",
+      "kind": "text",
+      "localized": true
+    },
+    {
+      "name": "registrationUrl",
+      "kind": "text",
+      "localized": true
+    },
+    {
+      "name": "generateSlug",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "slug",
+      "kind": "text",
+      "required": true,
+      "unique": true,
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "locked",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "createdBy",
+      "kind": "relationship",
+      "to": "users",
+      "readOnly": true,
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "collaborators",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "users",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "firstPublishedAt",
+      "kind": "date",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "reviewStatus",
+      "kind": "select",
+      "readOnly": true,
+      "access": [
+        "read"
+      ],
+      "defaultKind": "string"
+    },
+    {
+      "name": "reviewHistory",
+      "kind": "array",
+      "readOnly": true,
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "reviewHistory[].action",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].from",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].to",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].by",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "reviewHistory[].byEmail",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].note",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].at",
+      "kind": "date"
+    },
+    {
+      "name": "reviewHistory[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "news": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "content-model-folders",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "summary",
+      "kind": "textarea",
+      "localized": true
+    },
+    {
+      "name": "body",
+      "kind": "richText",
+      "localized": true
+    },
+    {
+      "name": "image",
+      "kind": "upload",
+      "localized": true,
+      "to": "media"
+    },
+    {
+      "name": "releaseDate",
+      "kind": "date",
+      "required": true
+    },
+    {
+      "name": "categories",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "categories"
+    },
+    {
+      "name": "sourceUrl",
+      "kind": "text",
+      "localized": true
+    },
+    {
+      "name": "generateSlug",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "slug",
+      "kind": "text",
+      "required": true,
+      "unique": true,
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "locked",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "createdBy",
+      "kind": "relationship",
+      "to": "users",
+      "readOnly": true,
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "collaborators",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "users",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "firstPublishedAt",
+      "kind": "date",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "reviewStatus",
+      "kind": "select",
+      "readOnly": true,
+      "access": [
+        "read"
+      ],
+      "defaultKind": "string"
+    },
+    {
+      "name": "reviewHistory",
+      "kind": "array",
+      "readOnly": true,
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "reviewHistory[].action",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].from",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].to",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].by",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "reviewHistory[].byEmail",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].note",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].at",
+      "kind": "date"
+    },
+    {
+      "name": "reviewHistory[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "content-definitions": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "model-definition-folders",
+      "defaultKind": "function"
+    },
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "names",
+      "kind": "group"
+    },
+    {
+      "name": "names.en",
+      "kind": "text"
+    },
+    {
+      "name": "names.zh-Hant",
+      "kind": "text"
+    },
+    {
+      "name": "names.zh-Hans",
+      "kind": "text"
+    },
+    {
+      "name": "enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "starterType",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "revision",
+      "kind": "number",
+      "readOnly": true,
+      "defaultKind": "number"
+    },
+    {
+      "name": "page",
+      "kind": "group"
+    },
+    {
+      "name": "page.enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "page.body",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "page.defaultFolder",
+      "kind": "text"
+    },
+    {
+      "name": "page.dateField",
+      "kind": "text"
+    },
+    {
+      "name": "page.schemaType",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "page.summaryField",
+      "kind": "text"
+    },
+    {
+      "name": "page.imageField",
+      "kind": "text"
+    },
+    {
+      "name": "page.imageAltField",
+      "kind": "text"
+    },
+    {
+      "name": "page.allowedBlocks",
+      "kind": "json"
+    },
+    {
+      "name": "fields",
+      "kind": "array",
+      "required": true
+    },
+    {
+      "name": "fields[].label",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].labels",
+      "kind": "group"
+    },
+    {
+      "name": "fields[].labels.en",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].labels.zh-Hant",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].labels.zh-Hans",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].help",
+      "kind": "group"
+    },
+    {
+      "name": "fields[].help.en",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].help.zh-Hant",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].help.zh-Hans",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].formatMessage",
+      "kind": "group"
+    },
+    {
+      "name": "fields[].formatMessage.en",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].formatMessage.zh-Hant",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].formatMessage.zh-Hans",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].key",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].type",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "fields[].required",
+      "kind": "checkbox"
+    },
+    {
+      "name": "fields[].format",
+      "kind": "select"
+    },
+    {
+      "name": "fields[].display",
+      "kind": "select"
+    },
+    {
+      "name": "fields[].min",
+      "kind": "number"
+    },
+    {
+      "name": "fields[].max",
+      "kind": "number"
+    },
+    {
+      "name": "fields[].currency",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].allowedDomains",
+      "kind": "array"
+    },
+    {
+      "name": "fields[].allowedDomains[].domain",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "fields[].allowedDomains[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "fields[].defaultCountry",
+      "kind": "text",
+      "defaultKind": "string"
+    },
+    {
+      "name": "fields[].allowInternational",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "fields[].pattern",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].accept",
+      "kind": "select"
+    },
+    {
+      "name": "fields[].multiple",
+      "kind": "checkbox"
+    },
+    {
+      "name": "fields[].withLabel",
+      "kind": "checkbox"
+    },
+    {
+      "name": "fields[].translatable",
+      "kind": "checkbox"
+    },
+    {
+      "name": "fields[].maxLength",
+      "kind": "number"
+    },
+    {
+      "name": "fields[].defaultValue",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].tagBranch",
+      "kind": "relationship",
+      "to": "tags"
+    },
+    {
+      "name": "fields[].options",
+      "kind": "array"
+    },
+    {
+      "name": "fields[].options[].value",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "fields[].options[].label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "fields[].options[].translatedLabel",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].options[].labels",
+      "kind": "group"
+    },
+    {
+      "name": "fields[].options[].labels.en",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].options[].labels.zh-Hant",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].options[].labels.zh-Hans",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].options[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "fields[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "allowBreakingChange",
+      "kind": "checkbox"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "content-entries": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "model",
+      "kind": "relationship",
+      "required": true,
+      "to": "content-definitions",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "template",
+      "kind": "relationship",
+      "to": "page-templates"
+    },
+    {
+      "name": "root",
+      "kind": "relationship",
+      "required": true,
+      "to": "site-roots",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "language",
+      "kind": "select"
+    },
+    {
+      "name": "slug",
+      "kind": "text"
+    },
+    {
+      "name": "firstPublishedAt",
+      "kind": "date",
+      "readOnly": true,
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "layout",
+      "kind": "blocks",
+      "blocks": [
+        "cta",
+        "content",
+        "mediaBlock",
+        "archive",
+        "contentCards",
+        "contentList",
+        "formBlock",
+        "sectionTitle",
+        "pageButton",
+        "teaser",
+        "logoGrid",
+        "featureGrid",
+        "stats",
+        "quote",
+        "faqBlock",
+        "video",
+        "banner",
+        "code",
+        "freeFormEditor",
+        "sharedBlock",
+        "packageBlock",
+        "sectionContainer",
+        "columns"
+      ]
+    },
+    {
+      "name": "meta",
+      "kind": "group"
+    },
+    {
+      "name": "meta.title",
+      "kind": "text"
+    },
+    {
+      "name": "meta.image",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "meta.description",
+      "kind": "textarea"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "content-model-folders",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "libraryStatus",
+      "kind": "text",
+      "readOnly": true,
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "libraryDate",
+      "kind": "date",
+      "readOnly": true,
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "libraryTags",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "tags",
+      "readOnly": true,
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "values",
+      "kind": "json"
+    },
+    {
+      "name": "modelSnapshot",
+      "kind": "json",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "source",
+      "kind": "relationship",
+      "to": "content-entries",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "reviewStatus",
+      "kind": "select",
+      "readOnly": true,
+      "access": [
+        "read"
+      ],
+      "defaultKind": "string"
+    },
+    {
+      "name": "reviewHistory",
+      "kind": "array",
+      "readOnly": true,
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "reviewHistory[].action",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].from",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].to",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].by",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "reviewHistory[].byEmail",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].note",
+      "kind": "text"
+    },
+    {
+      "name": "reviewHistory[].at",
+      "kind": "date"
+    },
+    {
+      "name": "reviewHistory[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "sourceUpdatedAt",
+      "kind": "date",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "entry-layouts": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "defaultKind": "function"
+    },
+    {
+      "name": "model",
+      "kind": "relationship",
+      "required": true,
+      "to": "content-definitions",
+      "defaultKind": "function"
+    },
+    {
+      "name": "root",
+      "kind": "relationship",
+      "required": true,
+      "to": "site-roots",
+      "defaultKind": "function"
+    },
+    {
+      "name": "sections",
+      "kind": "array",
+      "required": true,
+      "defaultKind": "object"
+    },
+    {
+      "name": "sections[].kind",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "sections[].sharedBlock",
+      "kind": "relationship",
+      "to": "studio-sections"
+    },
+    {
+      "name": "sections[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "model-definition-folders": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "model-definition-folders",
+      "defaultKind": "function"
+    },
+    {
+      "name": "policy",
+      "kind": "select",
+      "required": true,
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "string"
+    },
+    {
+      "name": "managers",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "users",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "media": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "publicDownload",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "_objectKey",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "alt",
+      "kind": "text",
+      "localized": true
+    },
+    {
+      "name": "title",
+      "kind": "text"
+    },
+    {
+      "name": "description",
+      "kind": "textarea"
+    },
+    {
+      "name": "caption",
+      "kind": "richText",
+      "localized": true
+    },
+    {
+      "name": "tags",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "media-tags"
+    },
+    {
+      "name": "tagTree",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "tags",
+      "defaultKind": "function"
+    },
+    {
+      "name": "rights",
+      "kind": "group"
+    },
+    {
+      "name": "rights.owner",
+      "kind": "text"
+    },
+    {
+      "name": "rights.licence",
+      "kind": "select"
+    },
+    {
+      "name": "rights.expiresAt",
+      "kind": "date"
+    },
+    {
+      "name": "rights.notes",
+      "kind": "textarea"
+    },
+    {
+      "name": "customMetadata",
+      "kind": "json"
+    },
+    {
+      "name": "renditionCrops",
+      "kind": "json"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "payload-folders"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "thumbnailURL",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "filename",
+      "kind": "text",
+      "unique": true,
+      "readOnly": true
+    },
+    {
+      "name": "mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "focalX",
+      "kind": "number"
+    },
+    {
+      "name": "focalY",
+      "kind": "number"
+    },
+    {
+      "name": "sizes",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.thumbnail",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.thumbnail.url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.thumbnail.width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.thumbnail.height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.thumbnail.mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.thumbnail.filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.thumbnail.filename",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.square",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.square.url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.square.width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.square.height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.square.mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.square.filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.square.filename",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.small",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.small.url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.small.width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.small.height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.small.mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.small.filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.small.filename",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.medium",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.medium.url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.medium.width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.medium.height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.medium.mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.medium.filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.medium.filename",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.large",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.large.url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.large.width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.large.height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.large.mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.large.filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.large.filename",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.xlarge",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.xlarge.url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.xlarge.width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.xlarge.height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.xlarge.mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.xlarge.filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.xlarge.filename",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.og",
+      "kind": "group"
+    },
+    {
+      "name": "sizes.og.url",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.og.width",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.og.height",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.og.mimeType",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.og.filesize",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "sizes.og.filename",
+      "kind": "text",
+      "readOnly": true
+    }
+  ],
+  "media-tags": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "asset-collections": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "description",
+      "kind": "textarea"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites"
+    },
+    {
+      "name": "assets",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "media"
+    },
+    {
+      "name": "shareEnabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "shareToken",
+      "kind": "text",
+      "unique": true,
+      "readOnly": true
+    },
+    {
+      "name": "shareExpiresAt",
+      "kind": "date"
+    },
+    {
+      "name": "allowDownload",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "createdBy",
+      "kind": "relationship",
+      "to": "users",
+      "readOnly": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "asset-metadata-schemas": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites"
+    },
+    {
+      "name": "scope",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "assetType",
+      "kind": "select"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "payload-folders"
+    },
+    {
+      "name": "fields",
+      "kind": "array",
+      "required": true
+    },
+    {
+      "name": "fields[].key",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "fields[].label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "fields[].labelZh",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].type",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "fields[].required",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "fields[].options",
+      "kind": "text"
+    },
+    {
+      "name": "fields[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "tags": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "title",
+      "kind": "text",
+      "localized": true
+    },
+    {
+      "name": "name",
+      "kind": "text"
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "tags"
+    },
+    {
+      "name": "description",
+      "kind": "textarea",
+      "localized": true
+    },
+    {
+      "name": "path",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "fullTitle",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "depth",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "categories": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "generateSlug",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "slug",
+      "kind": "text",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "categories"
+    },
+    {
+      "name": "breadcrumbs",
+      "kind": "array",
+      "localized": true,
+      "readOnly": true
+    },
+    {
+      "name": "breadcrumbs[].doc",
+      "kind": "relationship",
+      "to": "categories"
+    },
+    {
+      "name": "breadcrumbs[].url",
+      "kind": "text"
+    },
+    {
+      "name": "breadcrumbs[].label",
+      "kind": "text"
+    },
+    {
+      "name": "breadcrumbs[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "users": [
+    {
+      "name": "firstName",
+      "kind": "text"
+    },
+    {
+      "name": "lastName",
+      "kind": "text"
+    },
+    {
+      "name": "name",
+      "kind": "text"
+    },
+    {
+      "name": "phoneNumber",
+      "kind": "text"
+    },
+    {
+      "name": "gender",
+      "kind": "select"
+    },
+    {
+      "name": "photo",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "enabled",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "role",
+      "kind": "select",
+      "required": true,
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "string"
+    },
+    {
+      "name": "useSiteMemberships",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "siteAccessMode",
+      "kind": "select",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "string"
+    },
+    {
+      "name": "sites",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "sites",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "siteMemberships",
+      "kind": "array",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "siteMemberships[].site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "siteMemberships[].groups",
+      "kind": "select",
+      "hasMany": true
+    },
+    {
+      "name": "siteMemberships[].contentRole",
+      "kind": "select"
+    },
+    {
+      "name": "siteMemberships[].commerceManager",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "siteMemberships[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "impersonators",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "users",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "email",
+      "kind": "email",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "resetPasswordToken",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "resetPasswordExpiration",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "salt",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "hash",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "resetPasswordRequestedAt",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "loginAttempts",
+      "kind": "number",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "number"
+    },
+    {
+      "name": "lockUntil",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "sessions",
+      "kind": "array",
+      "access": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "sessions[].id",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "sessions[].createdAt",
+      "kind": "date",
+      "defaultKind": "function"
+    },
+    {
+      "name": "sessions[].expiresAt",
+      "kind": "date",
+      "required": true
+    }
+  ],
+  "studio-sections": [
+    {
+      "name": "standardEditor",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "nodeName",
+      "kind": "text"
+    },
+    {
+      "name": "description",
+      "kind": "textarea"
+    },
+    {
+      "name": "source",
+      "kind": "relationship",
+      "to": "studio-sections"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "shared-block-folders"
+    },
+    {
+      "name": "root",
+      "kind": "relationship",
+      "to": "site-roots"
+    },
+    {
+      "name": "language",
+      "kind": "select"
+    },
+    {
+      "name": "variantKey",
+      "kind": "text",
+      "unique": true
+    },
+    {
+      "name": "content",
+      "kind": "json",
+      "required": true,
+      "defaultKind": "object"
+    },
+    {
+      "name": "hero",
+      "kind": "group"
+    },
+    {
+      "name": "hero.type",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "hero.richText",
+      "kind": "richText"
+    },
+    {
+      "name": "hero.links",
+      "kind": "array"
+    },
+    {
+      "name": "hero.links[].link",
+      "kind": "group"
+    },
+    {
+      "name": "hero.links[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "hero.links[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "hero.links[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "hero.links[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "hero.links[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "hero.links[].link.appearance",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "hero.links[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "hero.media",
+      "kind": "upload",
+      "required": true,
+      "to": "media"
+    },
+    {
+      "name": "layout",
+      "kind": "blocks",
+      "blocks": [
+        "cta",
+        "content",
+        "mediaBlock",
+        "archive",
+        "contentCards",
+        "contentList",
+        "formBlock",
+        "sectionTitle",
+        "pageButton",
+        "teaser",
+        "logoGrid",
+        "featureGrid",
+        "stats",
+        "quote",
+        "faqBlock",
+        "video",
+        "banner",
+        "code",
+        "freeFormEditor",
+        "sharedBlock",
+        "packageBlock",
+        "sectionContainer",
+        "columns",
+        "siteHeader",
+        "siteFooter"
+      ]
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "shared-block-folders": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "nodeName",
+      "kind": "text"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites"
+    },
+    {
+      "name": "root",
+      "kind": "relationship",
+      "to": "site-roots",
+      "readOnly": true
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "shared-block-folders"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "content-model-folders": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "nodeName",
+      "kind": "text"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "root",
+      "kind": "relationship",
+      "to": "site-roots",
+      "readOnly": true
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "content-model-folders"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "form-folders": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites"
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "form-folders"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "ai-providers": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "type",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "baseUrl",
+      "kind": "text"
+    },
+    {
+      "name": "apiKeyEnv",
+      "kind": "text"
+    },
+    {
+      "name": "keyStatus",
+      "kind": "text",
+      "virtual": true,
+      "readOnly": true
+    },
+    {
+      "name": "enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "ai-models": [
+    {
+      "name": "label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "provider",
+      "kind": "relationship",
+      "required": true,
+      "to": "ai-providers"
+    },
+    {
+      "name": "model",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "inputPrice",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "outputPrice",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "reasoning",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "sites": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "timeZone",
+      "kind": "text"
+    },
+    {
+      "name": "archivedAt",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "approvedDesignTheme",
+      "kind": "group",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "approvedDesignTheme.primaryColor",
+      "kind": "text"
+    },
+    {
+      "name": "approvedDesignTheme.accentColor",
+      "kind": "text"
+    },
+    {
+      "name": "approvedDesignTheme.radius",
+      "kind": "select"
+    },
+    {
+      "name": "approvedDesignTheme.font",
+      "kind": "select"
+    },
+    {
+      "name": "demoFlatShipping",
+      "kind": "number",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "number"
+    },
+    {
+      "name": "urlPrefix",
+      "kind": "text",
+      "unique": true,
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "domain",
+      "kind": "text",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "publishDomain",
+      "kind": "text"
+    },
+    {
+      "name": "aliasDomains",
+      "kind": "array"
+    },
+    {
+      "name": "aliasDomains[].domain",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "aliasDomains[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "custom404Page",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "errorPages",
+      "kind": "json"
+    },
+    {
+      "name": "isDefault",
+      "kind": "checkbox"
+    },
+    {
+      "name": "seo",
+      "kind": "group"
+    },
+    {
+      "name": "seo.organizationName",
+      "kind": "text"
+    },
+    {
+      "name": "seo.organizationLogo",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "seo.contactEmail",
+      "kind": "email"
+    },
+    {
+      "name": "seo.telephone",
+      "kind": "text"
+    },
+    {
+      "name": "seo.sameAs",
+      "kind": "textarea"
+    },
+    {
+      "name": "seo.favicon",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "seo.titleSuffix",
+      "kind": "text"
+    },
+    {
+      "name": "seo.defaultMetaDescription",
+      "kind": "textarea"
+    },
+    {
+      "name": "seo.defaultOgImage",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "seo.allowIndexing",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "analytics",
+      "kind": "group"
+    },
+    {
+      "name": "analytics.gtmId",
+      "kind": "text"
+    },
+    {
+      "name": "analytics.ga4Id",
+      "kind": "text"
+    },
+    {
+      "name": "analytics.customHeadScripts",
+      "kind": "textarea",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "aiBrand",
+      "kind": "group"
+    },
+    {
+      "name": "aiBrand.brandVoice",
+      "kind": "textarea"
+    },
+    {
+      "name": "aiBrand.translationGlossary",
+      "kind": "array"
+    },
+    {
+      "name": "aiBrand.translationGlossary[].sourceTerm",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "aiBrand.translationGlossary[].targetTerm",
+      "kind": "text"
+    },
+    {
+      "name": "aiBrand.translationGlossary[].doNotTranslate",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "aiBrand.translationGlossary[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "commerceEnabled",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "commerceHost",
+      "kind": "text",
+      "unique": true
+    },
+    {
+      "name": "commerceDefaultLocale",
+      "kind": "select"
+    },
+    {
+      "name": "commerceLocales",
+      "kind": "select",
+      "hasMany": true
+    },
+    {
+      "name": "commerceStripeProfile",
+      "kind": "text"
+    },
+    {
+      "name": "headlessDelivery",
+      "kind": "group",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "headlessDelivery.enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "headlessDelivery.apiKey",
+      "kind": "text",
+      "unique": true,
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "headlessDelivery.previewSecret",
+      "kind": "text",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "headlessDelivery.webhookSecret",
+      "kind": "text",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "headlessDelivery.revalidateWebhookUrl",
+      "kind": "text"
+    },
+    {
+      "name": "headlessDelivery.allowedOrigins",
+      "kind": "text"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "site-roots": [
+    {
+      "name": "label",
+      "kind": "text"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "region",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "regionCode",
+      "kind": "text"
+    },
+    {
+      "name": "language",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "prefix",
+      "kind": "text",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "master",
+      "kind": "checkbox"
+    },
+    {
+      "name": "liveCopyFrom",
+      "kind": "relationship",
+      "to": "site-roots"
+    },
+    {
+      "name": "autoTranslate",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "order",
+      "kind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "site-layouts": [
+    {
+      "name": "headerContent",
+      "kind": "json"
+    },
+    {
+      "name": "footerContent",
+      "kind": "json"
+    },
+    {
+      "name": "commerceHeaderZh",
+      "kind": "json"
+    },
+    {
+      "name": "commerceFooterZh",
+      "kind": "json"
+    },
+    {
+      "name": "systemPlaceholder",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "unique": true,
+      "to": "sites"
+    },
+    {
+      "name": "inheritsFrom",
+      "kind": "relationship",
+      "to": "site-layouts"
+    },
+    {
+      "name": "overrideLogo",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "overrideHeader",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "overrideFooter",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "logo",
+      "kind": "upload",
+      "localized": true,
+      "to": "media"
+    },
+    {
+      "name": "header",
+      "kind": "group"
+    },
+    {
+      "name": "header.navItems",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "header.navItems[].link",
+      "kind": "group"
+    },
+    {
+      "name": "header.navItems[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "header.navItems[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "header.navItems[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "header.navItems[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "header.navItems[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "header.navItems[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "header.ctaButtons",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "header.ctaButtons[].link",
+      "kind": "group"
+    },
+    {
+      "name": "header.ctaButtons[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "header.ctaButtons[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "header.ctaButtons[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "header.ctaButtons[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "header.ctaButtons[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "header.ctaButtons[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "header.showSearch",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "footer",
+      "kind": "group"
+    },
+    {
+      "name": "footer.tagline",
+      "kind": "textarea",
+      "localized": true
+    },
+    {
+      "name": "footer.columns",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "footer.columns[].title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "footer.columns[].links",
+      "kind": "array"
+    },
+    {
+      "name": "footer.columns[].links[].link",
+      "kind": "group"
+    },
+    {
+      "name": "footer.columns[].links[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "footer.columns[].links[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "footer.columns[].links[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "footer.columns[].links[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "footer.columns[].links[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "footer.columns[].links[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "footer.columns[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "footer.social",
+      "kind": "array"
+    },
+    {
+      "name": "footer.social[].platform",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "footer.social[].url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "footer.social[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "footer.copyright",
+      "kind": "text",
+      "localized": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "footer.navItems",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "footer.navItems[].link",
+      "kind": "group"
+    },
+    {
+      "name": "footer.navItems[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "footer.navItems[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "footer.navItems[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "footer.navItems[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "footer.navItems[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "footer.navItems[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "page-templates": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "names",
+      "kind": "group"
+    },
+    {
+      "name": "names.en",
+      "kind": "text"
+    },
+    {
+      "name": "names.zh-Hant",
+      "kind": "text"
+    },
+    {
+      "name": "names.zh-Hans",
+      "kind": "text"
+    },
+    {
+      "name": "available",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "contentModel",
+      "kind": "relationship",
+      "to": "content-definitions"
+    },
+    {
+      "name": "articleLayout",
+      "kind": "blocks",
+      "blocks": [
+        "entryField",
+        "entryBody",
+        "entryContents",
+        "entryRelated",
+        "entryHeader",
+        "cta",
+        "content",
+        "mediaBlock",
+        "archive",
+        "contentCards",
+        "contentList",
+        "formBlock",
+        "sectionTitle",
+        "pageButton",
+        "teaser",
+        "logoGrid",
+        "featureGrid",
+        "stats",
+        "quote",
+        "faqBlock",
+        "video",
+        "banner",
+        "code",
+        "freeFormEditor",
+        "sharedBlock",
+        "packageBlock",
+        "sectionContainer",
+        "columns"
+      ]
+    },
+    {
+      "name": "articleText",
+      "kind": "json"
+    },
+    {
+      "name": "hiddenFieldKeys",
+      "kind": "json"
+    },
+    {
+      "name": "articlePublishedOnce",
+      "kind": "checkbox",
+      "readOnly": true,
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "articleLegacy",
+      "kind": "checkbox",
+      "readOnly": true,
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "description",
+      "kind": "textarea"
+    },
+    {
+      "name": "editor",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites"
+    },
+    {
+      "name": "sourcePage",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "blockStarter",
+      "kind": "json"
+    },
+    {
+      "name": "blockVariants",
+      "kind": "array"
+    },
+    {
+      "name": "blockVariants[].area",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "blockVariants[].block",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "blockVariants[].variants",
+      "kind": "select",
+      "required": true,
+      "hasMany": true
+    },
+    {
+      "name": "blockVariants[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "starter",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "studio",
+      "kind": "json"
+    },
+    {
+      "name": "locked",
+      "kind": "text",
+      "hasMany": true
+    },
+    {
+      "name": "areas",
+      "kind": "array"
+    },
+    {
+      "name": "areas[].area",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "areas[].components",
+      "kind": "select",
+      "hasMany": true
+    },
+    {
+      "name": "areas[].styles",
+      "kind": "array"
+    },
+    {
+      "name": "areas[].styles[].component",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "areas[].styles[].field",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "areas[].styles[].values",
+      "kind": "text",
+      "required": true,
+      "hasMany": true
+    },
+    {
+      "name": "areas[].styles[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "areas[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "page-template-policies": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "templates",
+      "kind": "select",
+      "hasMany": true
+    },
+    {
+      "name": "customTemplates",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "page-templates"
+    },
+    {
+      "name": "placementKey",
+      "kind": "text",
+      "unique": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "audit-logs": [
+    {
+      "name": "action",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "entityType",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "entity",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "docId",
+      "kind": "text"
+    },
+    {
+      "name": "summary",
+      "kind": "text"
+    },
+    {
+      "name": "status",
+      "kind": "text"
+    },
+    {
+      "name": "changedFields",
+      "kind": "json"
+    },
+    {
+      "name": "user",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "userEmail",
+      "kind": "text"
+    },
+    {
+      "name": "impersonatedBy",
+      "kind": "json"
+    },
+    {
+      "name": "ip",
+      "kind": "text"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "ai-usage": [
+    {
+      "name": "user",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "userEmail",
+      "kind": "text"
+    },
+    {
+      "name": "task",
+      "kind": "select"
+    },
+    {
+      "name": "model",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "modelName",
+      "kind": "text"
+    },
+    {
+      "name": "free",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "status",
+      "kind": "select"
+    },
+    {
+      "name": "inputTokens",
+      "kind": "number"
+    },
+    {
+      "name": "outputTokens",
+      "kind": "number"
+    },
+    {
+      "name": "cost",
+      "kind": "number"
+    },
+    {
+      "name": "durationMs",
+      "kind": "number"
+    },
+    {
+      "name": "error",
+      "kind": "text"
+    },
+    {
+      "name": "docCollection",
+      "kind": "select"
+    },
+    {
+      "name": "docId",
+      "kind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "ai-embeddings": [
+    {
+      "name": "source",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "docId",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "locale",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "chunk",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "title",
+      "kind": "text"
+    },
+    {
+      "name": "slug",
+      "kind": "text"
+    },
+    {
+      "name": "text",
+      "kind": "textarea"
+    },
+    {
+      "name": "vector",
+      "kind": "json",
+      "required": true
+    },
+    {
+      "name": "model",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "hash",
+      "kind": "text"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "translation-jobs": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "name": "locale",
+      "kind": "select",
+      "readOnly": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "readOnly": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "createdBy",
+      "kind": "relationship",
+      "to": "users",
+      "readOnly": true
+    },
+    {
+      "name": "cost",
+      "kind": "number",
+      "readOnly": true
+    },
+    {
+      "name": "items",
+      "kind": "array",
+      "readOnly": true
+    },
+    {
+      "name": "items[].page",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "items[].title",
+      "kind": "text"
+    },
+    {
+      "name": "items[].path",
+      "kind": "text"
+    },
+    {
+      "name": "items[].status",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "items[].segments",
+      "kind": "number"
+    },
+    {
+      "name": "items[].cost",
+      "kind": "number"
+    },
+    {
+      "name": "items[].error",
+      "kind": "text"
+    },
+    {
+      "name": "items[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "not-found-hits": [
+    {
+      "name": "path",
+      "kind": "text",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "count",
+      "kind": "number",
+      "required": true,
+      "defaultKind": "number"
+    },
+    {
+      "name": "lastSeen",
+      "kind": "date",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "editor-comments": [
+    {
+      "name": "review",
+      "kind": "json"
+    },
+    {
+      "name": "resolved",
+      "kind": "checkbox"
+    },
+    {
+      "name": "page",
+      "kind": "relationship",
+      "to": "pages"
+    },
+    {
+      "name": "entry",
+      "kind": "relationship",
+      "to": "content-entries"
+    },
+    {
+      "name": "scope",
+      "kind": "text"
+    },
+    {
+      "name": "author",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "body",
+      "kind": "textarea",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "page-version-labels": [
+    {
+      "name": "page",
+      "kind": "relationship",
+      "required": true,
+      "to": "pages"
+    },
+    {
+      "name": "versionId",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "note",
+      "kind": "textarea"
+    },
+    {
+      "name": "author",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "authorEmail",
+      "kind": "text"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "media-versions": [
+    {
+      "name": "media",
+      "kind": "relationship",
+      "required": true,
+      "to": "media"
+    },
+    {
+      "name": "versionNumber",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "filename",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "storedPath",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "mimeType",
+      "kind": "text"
+    },
+    {
+      "name": "filesize",
+      "kind": "number"
+    },
+    {
+      "name": "width",
+      "kind": "number"
+    },
+    {
+      "name": "height",
+      "kind": "number"
+    },
+    {
+      "name": "renditionCrops",
+      "kind": "json"
+    },
+    {
+      "name": "note",
+      "kind": "text"
+    },
+    {
+      "name": "author",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "authorEmail",
+      "kind": "text"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "asset-comments": [
+    {
+      "name": "review",
+      "kind": "json"
+    },
+    {
+      "name": "resolved",
+      "kind": "checkbox"
+    },
+    {
+      "name": "media",
+      "kind": "relationship",
+      "required": true,
+      "to": "media"
+    },
+    {
+      "name": "body",
+      "kind": "textarea",
+      "required": true
+    },
+    {
+      "name": "author",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "authorName",
+      "kind": "text"
+    },
+    {
+      "name": "authorEmail",
+      "kind": "text"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "storefront-customers": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "email",
+      "kind": "email",
+      "required": true
+    },
+    {
+      "name": "name",
+      "kind": "text"
+    },
+    {
+      "name": "identitySubject",
+      "kind": "text",
+      "required": true,
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "approval-requests": [
+    {
+      "name": "target",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "documentId",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "siteId",
+      "kind": "number"
+    },
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "locale",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "submitterId",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "assigneeId",
+      "kind": "number"
+    },
+    {
+      "name": "level",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "levels",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "publishAt",
+      "kind": "date"
+    },
+    {
+      "name": "note",
+      "kind": "textarea"
+    },
+    {
+      "name": "requestedAction",
+      "kind": "select"
+    },
+    {
+      "name": "pageMove",
+      "kind": "json"
+    },
+    {
+      "name": "sourceVersion",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "previousVersion",
+      "kind": "text"
+    },
+    {
+      "name": "assetUrl",
+      "kind": "text"
+    },
+    {
+      "name": "events",
+      "kind": "json",
+      "required": true
+    },
+    {
+      "name": "annotations",
+      "kind": "json",
+      "required": true
+    },
+    {
+      "name": "mailState",
+      "kind": "select"
+    },
+    {
+      "name": "mailReason",
+      "kind": "textarea"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "content-packages": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "root",
+      "kind": "relationship",
+      "to": "site-roots"
+    },
+    {
+      "name": "description",
+      "kind": "textarea"
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "filters",
+      "kind": "json"
+    },
+    {
+      "name": "itemCounts",
+      "kind": "json"
+    },
+    {
+      "name": "snapshot",
+      "kind": "json"
+    },
+    {
+      "name": "builtAt",
+      "kind": "date"
+    },
+    {
+      "name": "installedAt",
+      "kind": "date"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "code-packages": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "version",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "digest",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "phase",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "previousId",
+      "kind": "number"
+    },
+    {
+      "name": "details",
+      "kind": "json",
+      "required": true
+    },
+    {
+      "name": "installedAt",
+      "kind": "date"
+    },
+    {
+      "name": "publishedAt",
+      "kind": "date"
+    },
+    {
+      "name": "file",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "integration-keys": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "integration",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "hosts",
+      "kind": "json",
+      "required": true
+    },
+    {
+      "name": "secret",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "package-versions": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "kind",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "version",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "digest",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "package-restore-points": [
+    {
+      "name": "label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "createdByEmail",
+      "kind": "text"
+    },
+    {
+      "name": "checksum",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "itemCounts",
+      "kind": "json"
+    },
+    {
+      "name": "snapshot",
+      "kind": "json"
+    },
+    {
+      "name": "restoredAt",
+      "kind": "date"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "commerce-categories": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "parent",
+      "kind": "relationship",
+      "to": "commerce-categories"
+    },
+    {
+      "name": "slug",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "commerce-promotions": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "code",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "percentage",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "startsAt",
+      "kind": "date"
+    },
+    {
+      "name": "endsAt",
+      "kind": "date"
+    },
+    {
+      "name": "minimumSubtotal",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "usageLimit",
+      "kind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "bundled-products": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "products",
+      "kind": "relationship",
+      "required": true,
+      "hasMany": true,
+      "to": "products"
+    },
+    {
+      "name": "bundlePriceInUSD",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "startsAt",
+      "kind": "date"
+    },
+    {
+      "name": "startsAt_tz",
+      "kind": "select"
+    },
+    {
+      "name": "endsAt",
+      "kind": "date"
+    },
+    {
+      "name": "endsAt_tz",
+      "kind": "select"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "inventory-reservations": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "cart",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "paymentIntentID",
+      "kind": "text"
+    },
+    {
+      "name": "product",
+      "kind": "relationship",
+      "required": true,
+      "to": "products"
+    },
+    {
+      "name": "bundle",
+      "kind": "number"
+    },
+    {
+      "name": "quantity",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "expiresAt",
+      "kind": "date",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "coupon-codes": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites"
+    },
+    {
+      "name": "code",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "batchName",
+      "kind": "text"
+    },
+    {
+      "name": "format",
+      "kind": "text"
+    },
+    {
+      "name": "active",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "discountType",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "discountValue",
+      "kind": "number",
+      "required": true
+    },
+    {
+      "name": "maxUses",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "usedCount",
+      "kind": "number",
+      "readOnly": true,
+      "defaultKind": "number"
+    },
+    {
+      "name": "allowMultiplePerUser",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "startsAt",
+      "kind": "date"
+    },
+    {
+      "name": "endsAt",
+      "kind": "date"
+    },
+    {
+      "name": "applicableProducts",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "products"
+    },
+    {
+      "name": "redeemedBy",
+      "kind": "json"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "addresses": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "customer",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "title",
+      "kind": "text"
+    },
+    {
+      "name": "firstName",
+      "kind": "text"
+    },
+    {
+      "name": "lastName",
+      "kind": "text"
+    },
+    {
+      "name": "company",
+      "kind": "text"
+    },
+    {
+      "name": "addressLine1",
+      "kind": "text"
+    },
+    {
+      "name": "addressLine2",
+      "kind": "text"
+    },
+    {
+      "name": "city",
+      "kind": "text"
+    },
+    {
+      "name": "state",
+      "kind": "text"
+    },
+    {
+      "name": "postalCode",
+      "kind": "text"
+    },
+    {
+      "name": "country",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "phone",
+      "kind": "text"
+    },
+    {
+      "name": "storefrontCustomer",
+      "kind": "relationship",
+      "to": "storefront-customers"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "variants": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "sku",
+      "kind": "text"
+    },
+    {
+      "name": "title",
+      "kind": "text"
+    },
+    {
+      "name": "product",
+      "kind": "relationship",
+      "required": true,
+      "to": "products",
+      "access": [
+        "update"
+      ]
+    },
+    {
+      "name": "options",
+      "kind": "relationship",
+      "required": true,
+      "hasMany": true,
+      "to": "variantOptions"
+    },
+    {
+      "name": "inventory",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "priceInUSDEnabled",
+      "kind": "checkbox"
+    },
+    {
+      "name": "priceInUSD",
+      "kind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "deletedAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "variantTypes": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "label",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "options",
+      "kind": "join"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "deletedAt",
+      "kind": "date"
+    }
+  ],
+  "variantOptions": [
+    {
+      "name": "_variantOptions_options_order",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "variantType",
+      "kind": "relationship",
+      "required": true,
+      "to": "variantTypes",
+      "readOnly": true
+    },
+    {
+      "name": "label",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "value",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "deletedAt",
+      "kind": "date"
+    }
+  ],
+  "products": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "description",
+      "kind": "textarea",
+      "localized": true
+    },
+    {
+      "name": "sku",
+      "kind": "text"
+    },
+    {
+      "name": "commerceCategories",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "commerce-categories"
+    },
+    {
+      "name": "storefrontSlug",
+      "kind": "text"
+    },
+    {
+      "name": "gallery",
+      "kind": "upload",
+      "hasMany": true,
+      "to": "media"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "inventory",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "enableVariants",
+      "kind": "checkbox"
+    },
+    {
+      "name": "variantTypes",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "variantTypes"
+    },
+    {
+      "name": "variants",
+      "kind": "join"
+    },
+    {
+      "name": "priceInUSDEnabled",
+      "kind": "checkbox"
+    },
+    {
+      "name": "priceInUSD",
+      "kind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "deletedAt",
+      "kind": "date"
+    },
+    {
+      "name": "_status",
+      "kind": "select",
+      "defaultKind": "string"
+    }
+  ],
+  "carts": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "items",
+      "kind": "array"
+    },
+    {
+      "name": "items[].product",
+      "kind": "relationship",
+      "to": "products"
+    },
+    {
+      "name": "items[].variant",
+      "kind": "relationship",
+      "to": "variants"
+    },
+    {
+      "name": "items[].quantity",
+      "kind": "number",
+      "required": true,
+      "defaultKind": "number"
+    },
+    {
+      "name": "items[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "secret",
+      "kind": "text",
+      "readOnly": true,
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "customer",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "purchasedAt",
+      "kind": "date"
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "virtual": true,
+      "readOnly": true
+    },
+    {
+      "name": "subtotal",
+      "kind": "number"
+    },
+    {
+      "name": "currency",
+      "kind": "select",
+      "readOnly": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "storefrontCustomer",
+      "kind": "relationship",
+      "to": "storefront-customers"
+    },
+    {
+      "name": "demoDiscountCode",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "storefrontOpen",
+      "kind": "checkbox"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "orders": [
+    {
+      "name": "paymentState",
+      "kind": "select",
+      "readOnly": true,
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "fulfillmentState",
+      "kind": "select",
+      "readOnly": true,
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "storefrontLocale",
+      "kind": "select",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "demoPricing",
+      "kind": "json",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "returnState",
+      "kind": "select",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "returnReason",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "returnedAt",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "refundedAt",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "shippedAt",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "trackingNumber",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "orderActivity",
+      "kind": "json",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "stripeRefundID",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "refundAttempt",
+      "kind": "number",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "shipmentEmail",
+      "kind": "select",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "shipmentEmailUpdatedAt",
+      "kind": "date",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "items",
+      "kind": "array"
+    },
+    {
+      "name": "items[].product",
+      "kind": "relationship",
+      "to": "products"
+    },
+    {
+      "name": "items[].variant",
+      "kind": "relationship",
+      "to": "variants"
+    },
+    {
+      "name": "items[].quantity",
+      "kind": "number",
+      "required": true,
+      "defaultKind": "number"
+    },
+    {
+      "name": "items[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "shippingAddress",
+      "kind": "group"
+    },
+    {
+      "name": "shippingAddress.title",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.firstName",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.lastName",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.company",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.addressLine1",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.addressLine2",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.city",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.state",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.postalCode",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.country",
+      "kind": "text"
+    },
+    {
+      "name": "shippingAddress.phone",
+      "kind": "text"
+    },
+    {
+      "name": "customer",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "customerEmail",
+      "kind": "email"
+    },
+    {
+      "name": "transactions",
+      "kind": "relationship",
+      "hasMany": true,
+      "to": "transactions",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "amount",
+      "kind": "number"
+    },
+    {
+      "name": "currency",
+      "kind": "select",
+      "readOnly": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "storefrontCustomer",
+      "kind": "relationship",
+      "to": "storefront-customers"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "transactions": [
+    {
+      "name": "site",
+      "kind": "relationship",
+      "required": true,
+      "to": "sites",
+      "access": [
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "items",
+      "kind": "array"
+    },
+    {
+      "name": "items[].product",
+      "kind": "relationship",
+      "to": "products"
+    },
+    {
+      "name": "items[].variant",
+      "kind": "relationship",
+      "to": "variants"
+    },
+    {
+      "name": "items[].quantity",
+      "kind": "number",
+      "required": true,
+      "defaultKind": "number"
+    },
+    {
+      "name": "items[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "paymentMethod",
+      "kind": "select"
+    },
+    {
+      "name": "stripe",
+      "kind": "group"
+    },
+    {
+      "name": "stripe.customerID",
+      "kind": "text"
+    },
+    {
+      "name": "stripe.paymentIntentID",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress",
+      "kind": "group"
+    },
+    {
+      "name": "billingAddress.title",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.firstName",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.lastName",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.company",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.addressLine1",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.addressLine2",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.city",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.state",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.postalCode",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.country",
+      "kind": "text"
+    },
+    {
+      "name": "billingAddress.phone",
+      "kind": "text"
+    },
+    {
+      "name": "status",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "customer",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "customerEmail",
+      "kind": "email"
+    },
+    {
+      "name": "order",
+      "kind": "relationship",
+      "to": "orders"
+    },
+    {
+      "name": "cart",
+      "kind": "relationship",
+      "to": "carts"
+    },
+    {
+      "name": "amount",
+      "kind": "number"
+    },
+    {
+      "name": "currency",
+      "kind": "select",
+      "readOnly": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "storefrontCustomer",
+      "kind": "relationship",
+      "to": "storefront-customers"
+    },
+    {
+      "name": "demoPricing",
+      "kind": "json",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "demoPromotion",
+      "kind": "relationship",
+      "to": "commerce-promotions",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "storefrontLocale",
+      "kind": "select",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "storefrontStripeProfile",
+      "kind": "text",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "storefrontPaymentCart",
+      "kind": "relationship",
+      "unique": true,
+      "to": "carts"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "redirects": [
+    {
+      "name": "from",
+      "kind": "text",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "to",
+      "kind": "group"
+    },
+    {
+      "name": "to.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "to.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "to.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "forms": [
+    {
+      "name": "title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "fields",
+      "kind": "blocks",
+      "blocks": [
+        "checkbox",
+        "country",
+        "email",
+        "message",
+        "number",
+        "select",
+        "state",
+        "text",
+        "textarea"
+      ]
+    },
+    {
+      "name": "submitButtonLabel",
+      "kind": "text",
+      "localized": true
+    },
+    {
+      "name": "confirmationType",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "confirmationMessage",
+      "kind": "richText",
+      "required": true,
+      "localized": true
+    },
+    {
+      "name": "redirect",
+      "kind": "group"
+    },
+    {
+      "name": "redirect.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "emails",
+      "kind": "array",
+      "access": [
+        "read"
+      ]
+    },
+    {
+      "name": "emails[].emailTo",
+      "kind": "text"
+    },
+    {
+      "name": "emails[].cc",
+      "kind": "text"
+    },
+    {
+      "name": "emails[].bcc",
+      "kind": "text"
+    },
+    {
+      "name": "emails[].replyTo",
+      "kind": "text"
+    },
+    {
+      "name": "emails[].emailFrom",
+      "kind": "text"
+    },
+    {
+      "name": "emails[].subject",
+      "kind": "text",
+      "required": true,
+      "localized": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "emails[].message",
+      "kind": "richText",
+      "localized": true
+    },
+    {
+      "name": "emails[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "form-folders",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "form-submissions": [
+    {
+      "name": "form",
+      "kind": "relationship",
+      "required": true,
+      "to": "forms"
+    },
+    {
+      "name": "submissionData",
+      "kind": "array"
+    },
+    {
+      "name": "submissionData[].field",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "submissionData[].value",
+      "kind": "textarea",
+      "required": true
+    },
+    {
+      "name": "submissionData[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "search": [
+    {
+      "name": "title",
+      "kind": "text",
+      "localized": true,
+      "readOnly": true
+    },
+    {
+      "name": "priority",
+      "kind": "number"
+    },
+    {
+      "name": "doc",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "posts"
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "slug",
+      "kind": "text",
+      "readOnly": true
+    },
+    {
+      "name": "meta",
+      "kind": "group",
+      "readOnly": true
+    },
+    {
+      "name": "meta.title",
+      "kind": "text"
+    },
+    {
+      "name": "meta.description",
+      "kind": "text"
+    },
+    {
+      "name": "meta.image",
+      "kind": "upload",
+      "to": "media"
+    },
+    {
+      "name": "categories",
+      "kind": "array",
+      "readOnly": true
+    },
+    {
+      "name": "categories[].relationTo",
+      "kind": "text"
+    },
+    {
+      "name": "categories[].categoryID",
+      "kind": "text"
+    },
+    {
+      "name": "categories[].title",
+      "kind": "text"
+    },
+    {
+      "name": "categories[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "payload-mcp-api-keys": [
+    {
+      "name": "user",
+      "kind": "relationship",
+      "required": true,
+      "to": "users",
+      "access": [
+        "create",
+        "update"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "label",
+      "kind": "text"
+    },
+    {
+      "name": "description",
+      "kind": "text"
+    },
+    {
+      "name": "pages",
+      "kind": "group"
+    },
+    {
+      "name": "pages.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "pages.create",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "pages.update",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "posts",
+      "kind": "group"
+    },
+    {
+      "name": "posts.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "posts.create",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "posts.update",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "events",
+      "kind": "group"
+    },
+    {
+      "name": "events.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "events.create",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "events.update",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "news",
+      "kind": "group"
+    },
+    {
+      "name": "news.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "news.create",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "news.update",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "media",
+      "kind": "group"
+    },
+    {
+      "name": "media.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "categories",
+      "kind": "group"
+    },
+    {
+      "name": "categories.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "mediaTags",
+      "kind": "group"
+    },
+    {
+      "name": "mediaTags.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "header",
+      "kind": "group"
+    },
+    {
+      "name": "header.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "footer",
+      "kind": "group"
+    },
+    {
+      "name": "footer.find",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "payload-mcp-tool",
+      "kind": "group"
+    },
+    {
+      "name": "payload-mcp-tool.listSitePackages",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "payload-mcp-tool.findPackagePages",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "payload-mcp-tool.exportPagePackage",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "payload-mcp-tool.previewPagePackage",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "payload-mcp-tool.installPagePackageDraft",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "payload-mcp-tool.searchContent",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    },
+    {
+      "name": "enableAPIKey",
+      "kind": "checkbox",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "apiKey",
+      "kind": "text",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "apiKeyIndex",
+      "kind": "text",
+      "access": [
+        "create",
+        "read",
+        "update"
+      ]
+    },
+    {
+      "name": "hasAPIKey",
+      "kind": "checkbox",
+      "virtual": true,
+      "access": [
+        "read"
+      ]
+    }
+  ],
+  "payload-kv": [
+    {
+      "name": "key",
+      "kind": "text",
+      "required": true,
+      "unique": true
+    },
+    {
+      "name": "data",
+      "kind": "json",
+      "required": true
+    }
+  ],
+  "payload-jobs": [
+    {
+      "name": "input",
+      "kind": "json"
+    },
+    {
+      "name": "taskStatus",
+      "kind": "json",
+      "virtual": true,
+      "readOnly": true
+    },
+    {
+      "name": "completedAt",
+      "kind": "date"
+    },
+    {
+      "name": "totalTried",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "hasError",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "error",
+      "kind": "json"
+    },
+    {
+      "name": "log",
+      "kind": "array"
+    },
+    {
+      "name": "log[].executedAt",
+      "kind": "date",
+      "required": true
+    },
+    {
+      "name": "log[].completedAt",
+      "kind": "date",
+      "required": true
+    },
+    {
+      "name": "log[].taskSlug",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "log[].taskID",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "log[].input",
+      "kind": "json"
+    },
+    {
+      "name": "log[].output",
+      "kind": "json"
+    },
+    {
+      "name": "log[].state",
+      "kind": "radio",
+      "required": true
+    },
+    {
+      "name": "log[].error",
+      "kind": "json",
+      "required": true
+    },
+    {
+      "name": "log[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "taskSlug",
+      "kind": "select"
+    },
+    {
+      "name": "queue",
+      "kind": "text",
+      "defaultKind": "string"
+    },
+    {
+      "name": "waitUntil",
+      "kind": "date"
+    },
+    {
+      "name": "processing",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "meta",
+      "kind": "json"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "payload-folders": [
+    {
+      "name": "name",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "folder",
+      "kind": "relationship",
+      "to": "payload-folders"
+    },
+    {
+      "name": "documentsAndFolders",
+      "kind": "join",
+      "hasMany": true
+    },
+    {
+      "name": "folderType",
+      "kind": "select",
+      "hasMany": true
+    },
+    {
+      "name": "site",
+      "kind": "relationship",
+      "to": "sites",
+      "access": [
+        "read"
+      ],
+      "defaultKind": "function"
+    },
+    {
+      "name": "assetRoot",
+      "kind": "relationship",
+      "to": "site-roots",
+      "access": [
+        "create",
+        "update"
+      ]
+    },
+    {
+      "name": "nodeName",
+      "kind": "text"
+    },
+    {
+      "name": "createdBy",
+      "kind": "relationship",
+      "to": "users"
+    },
+    {
+      "name": "folderPermissions",
+      "kind": "json",
+      "defaultKind": "object"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "payload-locked-documents": [
+    {
+      "name": "document",
+      "kind": "relationship",
+      "to": [
+        "pages",
+        "posts",
+        "events",
+        "news",
+        "content-definitions",
+        "content-entries",
+        "entry-layouts",
+        "model-definition-folders",
+        "media",
+        "media-tags",
+        "asset-collections",
+        "asset-metadata-schemas",
+        "tags",
+        "categories",
+        "users",
+        "studio-sections",
+        "shared-block-folders",
+        "content-model-folders",
+        "form-folders",
+        "ai-providers",
+        "ai-models",
+        "sites",
+        "site-roots",
+        "site-layouts",
+        "page-templates",
+        "page-template-policies",
+        "audit-logs",
+        "ai-usage",
+        "ai-embeddings",
+        "translation-jobs",
+        "not-found-hits",
+        "storefront-customers",
+        "approval-requests",
+        "commerce-categories",
+        "commerce-promotions",
+        "addresses",
+        "variants",
+        "variantTypes",
+        "variantOptions",
+        "products",
+        "carts",
+        "orders",
+        "transactions",
+        "redirects",
+        "forms",
+        "form-submissions",
+        "search",
+        "payload-mcp-api-keys",
+        "payload-folders"
+      ]
+    },
+    {
+      "name": "globalSlug",
+      "kind": "text"
+    },
+    {
+      "name": "user",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "users",
+        "payload-mcp-api-keys"
+      ]
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "payload-preferences": [
+    {
+      "name": "user",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "users",
+        "payload-mcp-api-keys"
+      ]
+    },
+    {
+      "name": "key",
+      "kind": "text"
+    },
+    {
+      "name": "value",
+      "kind": "json"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "payload-migrations": [
+    {
+      "name": "name",
+      "kind": "text"
+    },
+    {
+      "name": "batch",
+      "kind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "header": [
+    {
+      "name": "navItems",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "navItems[].link",
+      "kind": "group"
+    },
+    {
+      "name": "navItems[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "navItems[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "navItems[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "navItems[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "navItems[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "navItems[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "ctaButtons",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "ctaButtons[].link",
+      "kind": "group"
+    },
+    {
+      "name": "ctaButtons[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "ctaButtons[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "ctaButtons[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "ctaButtons[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "ctaButtons[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "ctaButtons[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "showSearch",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "footer": [
+    {
+      "name": "tagline",
+      "kind": "textarea",
+      "localized": true
+    },
+    {
+      "name": "columns",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "columns[].title",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "columns[].links",
+      "kind": "array"
+    },
+    {
+      "name": "columns[].links[].link",
+      "kind": "group"
+    },
+    {
+      "name": "columns[].links[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "columns[].links[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "columns[].links[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "columns[].links[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "columns[].links[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "columns[].links[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "columns[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "social",
+      "kind": "array"
+    },
+    {
+      "name": "social[].platform",
+      "kind": "select",
+      "required": true
+    },
+    {
+      "name": "social[].url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "social[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "copyright",
+      "kind": "text",
+      "localized": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "navItems",
+      "kind": "array",
+      "localized": true
+    },
+    {
+      "name": "navItems[].link",
+      "kind": "group"
+    },
+    {
+      "name": "navItems[].link.type",
+      "kind": "radio",
+      "defaultKind": "string"
+    },
+    {
+      "name": "navItems[].link.newTab",
+      "kind": "checkbox"
+    },
+    {
+      "name": "navItems[].link.reference",
+      "kind": "relationship",
+      "required": true,
+      "to": [
+        "pages",
+        "posts"
+      ]
+    },
+    {
+      "name": "navItems[].link.url",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "navItems[].link.label",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "name": "navItems[].id",
+      "kind": "text",
+      "defaultKind": "function"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "site-theme": [
+    {
+      "name": "primaryColor",
+      "kind": "text",
+      "defaultKind": "string"
+    },
+    {
+      "name": "accentColor",
+      "kind": "text",
+      "defaultKind": "string"
+    },
+    {
+      "name": "radius",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "font",
+      "kind": "select",
+      "defaultKind": "string"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "workflow-settings": [
+    {
+      "name": "enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "levels",
+      "kind": "select",
+      "required": true,
+      "defaultKind": "string"
+    },
+    {
+      "name": "emailNotifications",
+      "kind": "group"
+    },
+    {
+      "name": "emailNotifications.enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "emailNotifications.smtpHost",
+      "kind": "text"
+    },
+    {
+      "name": "emailNotifications.smtpPort",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "emailNotifications.smtpSecure",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "emailNotifications.smtpUser",
+      "kind": "text"
+    },
+    {
+      "name": "emailNotifications.smtpPass",
+      "kind": "text"
+    },
+    {
+      "name": "emailNotifications.fromName",
+      "kind": "text",
+      "defaultKind": "string"
+    },
+    {
+      "name": "emailNotifications.fromEmail",
+      "kind": "email"
+    },
+    {
+      "name": "emailNotifications.notifyOnSubmit",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "emailNotifications.notifyOnDecision",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "emailNotifications.extraRecipients",
+      "kind": "textarea"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "content-access": [
+    {
+      "name": "editorsOwnContentOnly",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "ai-settings": [
+    {
+      "name": "enabled",
+      "kind": "checkbox",
+      "defaultKind": "boolean"
+    },
+    {
+      "name": "allowedRoles",
+      "kind": "select",
+      "hasMany": true,
+      "defaultKind": "object"
+    },
+    {
+      "name": "defaultModel",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "writingModel",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "translationModel",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "seoModel",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "imageModel",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "searchModel",
+      "kind": "relationship",
+      "to": "ai-models"
+    },
+    {
+      "name": "disabledTasks",
+      "kind": "select",
+      "hasMany": true
+    },
+    {
+      "name": "paidRoles",
+      "kind": "select",
+      "hasMany": true,
+      "defaultKind": "object"
+    },
+    {
+      "name": "monthlyBudget",
+      "kind": "number"
+    },
+    {
+      "name": "userMonthlyRequests",
+      "kind": "number"
+    },
+    {
+      "name": "budgetAlertPercent",
+      "kind": "number",
+      "defaultKind": "number"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "site-tree": [
+    {
+      "name": "order",
+      "kind": "json"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "site-health": [
+    {
+      "name": "scannedAt",
+      "kind": "date"
+    },
+    {
+      "name": "score",
+      "kind": "number"
+    },
+    {
+      "name": "report",
+      "kind": "json"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ],
+  "payload-jobs-stats": [
+    {
+      "name": "stats",
+      "kind": "json"
+    },
+    {
+      "name": "updatedAt",
+      "kind": "date"
+    },
+    {
+      "name": "createdAt",
+      "kind": "date"
+    }
+  ]
+}

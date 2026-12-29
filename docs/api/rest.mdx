@@ -144,14 +144,16 @@ assert.deepEqual([revision.parent, revision.version._status, revision.version.ti
 
 ### 示範三　上載素材及核對私有預設
 
-使用與第一例相同的環境，另備一張不含個人資料的示範 PNG。在 Node 將以下片段接在 `request` 及識別值定義後執行。表單只有 `file` 和 `_payload` 必要的傳輸結構，後者是 JSON 字串。讓程式庫產生 multipart boundary。
+沿用第一例的隔離環境。**先核對目標資料夾的有效 edit 權。** 省略 `folder` 時使用未分類分支，站點 editor 成員資格本身未必足夠。沒有未分類編輯權時，先選擇同站、已有 edit 權的示範資料夾，將其正整數 ID 放在 `DEMO_FOLDER`。另備一張不含個人資料的示範 PNG。在 Node 將以下片段接在 `request` 及識別值定義後執行。表單只有 `file` 和 `_payload` 必要的傳輸結構，後者是 JSON 字串。讓程式庫產生 multipart boundary。
 
 ```js
 import { readFile } from 'node:fs/promises'
+const folder = process.env.DEMO_FOLDER === undefined ? null : Number(process.env.DEMO_FOLDER)
+assert.ok(folder === null || (Number.isSafeInteger(folder) && folder > 0))
 const body = new FormData()
 body.set('file', new Blob([await readFile('demo.png')], { type: 'image/png' }), 'demo.png')
 body.set('_payload', JSON.stringify({
-  site, alt: 'Demo blue sample', customMetadata: { title: 'Demo sample', slug: 'demo' },
+  site, ...(folder === null ? {} : { folder }), alt: 'Demo blue sample', customMetadata: { title: 'Demo sample', slug: 'demo' },
 }))
 const response = await fetch(new URL('/api/media?locale=en&depth=0', origin), {
   method: 'POST', redirect: 'error', body, headers: { Authorization: 'JWT ' + process.env.CMS_JWT },
@@ -162,9 +164,10 @@ const stored = await request('/api/media/' + doc.id + '?depth=0&locale=en')
 assert.deepEqual([stored.site, stored.publicDownload, stored.customMetadata.slug], [site, false, 'demo'])
 ```
 
+- 隔離示範中，具未分類編輯權的舊式 editor 及管理員各新增一筆。只有站點成員 editor 的例子回 403，新增零筆。遇 403 應先查[有效資料夾權限](/docs/api/custom)和站點，避免提升角色或重送。
 - 確認格式、實際檔案大小、像素、代理及儲存端限制。此集合並無獨立訂明檔案大小和 MIME 白名單。附件建頁的 8 MiB 只適用該入口。
 - 指定 `folder` 要有編輯權。若目標資料夾有站點會同步該站點。標籤傳 `tagTree` ID 陣列。逐檔記錄結果，只處理失敗檔，網絡中斷先核對是否已建立。
-- 隔離測試中，已授權示範 PNG 回 201，登入回讀為 200，未登入上載、讀私有紀錄及取私有檔均回 403。不存在的資料夾、無效標籤 ID、無效 `rights.licence` 各回 400。`customMetadata` 是 JSON，不能假定它會驗證所有自訂欄位。
+- 隔離測試中，已授權示範 PNG 回 201，登入回讀為 200，未登入上載、讀私有紀錄及取私有檔均回 403。不存在的資料夾、無效標籤 ID、無效 `rights.licence` 各回 400。拒絕後還應核對資料庫新增數與媒體存放區的殘留檔案，不能只看錯誤碼。`customMetadata` 是 JSON，不能假定它會驗證所有自訂欄位。
 - 下載另查 `publicDownload`、資料夾及特定分享授權。紀錄可見不代表二進位檔已向公眾開放。
 
 ## 原始碼索引

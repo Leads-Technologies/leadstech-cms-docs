@@ -57,6 +57,50 @@ flowchart TD
 
 這組檢查沒有呼叫外部模型或授權寫入工具。完整金鑰的正例另見上表，不能推論全部角色、欄位與失敗分支都通過。
 
+### 用接入範例重驗金鑰輪換
+
+2026-12-30 在 `2f7c632a` 的獨立示範副本，以 SDK 1.32.0 讀取[公開頁面範例](/docs/ai/mcp)。資料庫只放示範內容，帳戶為單站 viewer。兩把臨時金鑰各自儲存 23 個工具開關，只有 `pages.find` 為真。流程沒有呼叫外部模型。
+
+1. 由 `tools/list` 實際取得 `findPages` 一項。保留範例的 `draft:false`、`select` 和公開條件，只代入示範網站、英文根及語言。這次該根只有一筆已發佈頁，未額外加首頁 ID。
+2. 英文清單總數為 1，文件含 `id`、`title`、`_status`、`root`、`site`、`language`、`path` 和 `updatedAt`。只把語言換成尚未建立的 `zh-Hant`，總數變成 0。此時應停止，不放寬條件。
+3. 撤銷舊金鑰後，原連線再次列出工具被拒。另建連線用舊金鑰初始化得到 HTTP 401。換用新金鑰重新讀到同一筆已發佈頁，再撤銷新金鑰。實際輪換時也要檢查所有持有舊金鑰的背景工作。
+
+這個結果限於該組示範、日期及權限。草稿可見性與交錯更新風險仍見[已知問題](/docs/operations/known-issues)。
+
+## 23 個工具的獨立驗收表
+
+以下前提和回讀是驗收時要核對的資料。正例觀察見各工具的「示範驗證」。輸入邊界是另一次覆驗，使用全新合成庫，基線及升級至 `9018e8ae` 後分別重新連線。**每版 22 項回 HTTP 200 且 `isError:true`**，只有 `listSitePackages` 帶額外鍵仍照常回目錄。四種集合的文件和版本數量及抽查欄位沒有變化，未驗證所有計量與日誌零變化。
+
+| 工具 | 正例前提 | 雙版本邊界 | 需核對的業務結果 |
+|---|---|---|---|
+| [findPages](/docs/ai/tools?q=findPages) | 指定示範站、公開根及同頁草稿 | depth 為 11 | 單筆或清單。核對 ID、根、語言、公開狀態、時間及欄位 |
+| [createPages](/docs/ai/tools?q=createPages) | 可建立的示範目標及 title、hero、layout、slug | 缺少必填鍵 | 以新 ID 確認只新增一份草稿，公開匹配為零 |
+| [updatePages](/docs/ai/tools?q=updatePages) | 指定原文件 ID、草稿與公開對照 | overrideLock 傳成文字 | 仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變 |
+| [findPosts](/docs/ai/tools?q=findPosts) | 有讀權的示範網誌及草稿 | depth 為 11 | 核對網誌 ID 與版本，勿套用頁面站點欄位 |
+| [createPosts](/docs/ai/tools?q=createPosts) | 可建立的示範目標及 title、content、slug | 缺少必填鍵 | 以新 ID 確認只新增一份草稿，公開匹配為零 |
+| [updatePosts](/docs/ai/tools?q=updatePosts) | 指定原文件 ID、草稿與公開對照 | overrideLock 傳成文字 | 仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變 |
+| [findEvents](/docs/ai/tools?q=findEvents) | 同站有活動和不同草稿 | depth 為 11 | 核對活動 ID、日期、站點與公開版本 |
+| [createEvents](/docs/ai/tools?q=createEvents) | 可建立的示範目標及 title、startsAt、slug | 缺少必填鍵 | 以新 ID 確認只新增一份草稿，公開匹配為零 |
+| [updateEvents](/docs/ai/tools?q=updateEvents) | 指定原文件 ID、草稿與公開對照 | overrideLock 傳成文字 | 仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變 |
+| [findNews](/docs/ai/tools?q=findNews) | 同站有新聞和不同草稿 | depth 為 11 | 核對新聞 ID、發稿日期、站點及版本 |
+| [createNews](/docs/ai/tools?q=createNews) | 可建立的示範目標及 title、releaseDate、slug | 缺少必填鍵 | 以新 ID 確認只新增一份草稿，公開匹配為零 |
+| [updateNews](/docs/ai/tools?q=updateNews) | 指定原文件 ID、草稿與公開對照 | overrideLock 傳成文字 | 仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變 |
+| [findMedia](/docs/ai/tools?q=findMedia) | 可讀示範素材 | depth 為 11 | 核對素材 ID 和檔名，實際下載權另驗 |
+| [findCategories](/docs/ai/tools?q=findCategories) | 示範網誌分類 | depth 為 11 | 核對分類 ID、名稱及可見項目 |
+| [findMediaTags](/docs/ai/tools?q=findMediaTags) | 舊 media-tags 示範資料 | depth 為 11 | 核對舊集合的 ID，禁止當作 tagTree 的 ID |
+| [findHeader](/docs/ai/tools?q=findHeader) | 可讀傳統 header | depth 為 11 | Global 物件。對照導覽、按鈕及搜尋設定，另查站點版面 |
+| [findFooter](/docs/ai/tools?q=findFooter) | 可讀傳統 footer | depth 為 11 | Global 物件。對照導覽、社交連結及版權欄位 |
+| [listSitePackages](/docs/ai/tools?q=listSitePackages) | 已授權示範使用者，無參數 | 額外鍵仍回目錄 | 核對 installed、sites、roots 及各根的 canEdit，不得出現他站 |
+| [findPackagePages](/docs/ai/tools?q=findPackagePages) | 指定可見語言根 | 缺少必填鍵 | 核對 pages、totalPages，排除其他站與語言，留意可含草稿 |
+| [exportPagePackage](/docs/ai/tools?q=exportPagePackage) | 可讀的標準區塊頁面 ID | 缺少必填鍵 | 核對 format、schemaVersion、最新草稿、依賴和攜帶資料 |
+| [previewPagePackage](/docs/ai/tools?q=previewPagePackage) | 目的根、合法 packageJson | 缺少必填鍵 | 檢查 ready、issues、目的地與 previewToken，確認沒有新增頁面 |
+| [installPagePackageDraft](/docs/ai/tools?q=installPagePackageDraft) | 相同根及封包、有效預覽、人工確認 | 缺少必填鍵 | 檢查新 ID、path、draft，確認原頁未變且新頁未上線 |
+| [searchContent](/docs/ai/tools?q=searchContent) | 本機模型及已索引示範文件 | 缺少必填鍵 | 陣列。比對來源、片段、分數和現行可見版本，不向模型送舊摘要 |
+
+邊界測試涵蓋九次必填鍵、九次深度、四次鎖設定型別及一次多傳鍵。沒有把這些輸入錯誤當成業務拒絕測試。另一次權限測試中，僅開查詢的編輯者更新被拒、草稿不變。未確認安裝被拒，確認後僅多出草稿。無效 `where` 可只在文字報錯，原生更新還有[草稿競爭風險](/docs/operations/known-issues)。
+
+**試點與完整驗收分開。** 只有 `findPages` 可進入單工具隔離試點，`tools/list` 必須恰好列出一個。兩版各兩種 viewer 的限定公開版查詢共四次均與來源吻合，但同站草稿測試也四次可讀。正式資料及寫入維持停用。
+
 ## 如何重新驗證
 
 先依[本機環境](/docs/operations/local)建立獨立測試庫及專用測試資料。確認 `DATABASE_URL_TEST` 已指向可拋棄的測試庫，`E2E_PORT` 使用空閒的測試埠。測試會寫入示範資料，不可對正式環境執行。
@@ -70,7 +114,7 @@ flowchart TD
   --workers=1 --reporter=list --retries=0
 ```
 
-這些命令只重跑專案現有的選定測試。要重現 23 工具覆蓋，另按[工具索引](/docs/ai/tools)逐項建立示範前置資料並記錄結果。以不同網站的同名頁測試授權，另做空白工具開關、過期預覽和語意索引對照。完成後撤銷測試金鑰並停止測試服務。
+這些命令只重跑專案現有的選定測試。要重現 23 工具覆蓋，另按上表及[工具索引](/docs/ai/tools)逐項建立示範前置資料並記錄結果。以不同網站的同名頁測試授權，另做空白工具開關、過期預覽和語意索引對照。完成後撤銷測試金鑰並停止測試服務。
 
 ## 原始碼索引
 

@@ -20,7 +20,7 @@ flowchart TD
   Limit -->|是| Run["Gateway 呼叫模型"]
   Run -->|成功| Audit["等待 logUsage 嘗試寫入"]
   Audit --> Send["回傳結果和用量"]
-  Audit -.->|記錄失敗| Warn["系統日誌警告"]
+  Audit -.->|記錄失敗| Warn["logger.error<br/>用量記錄失敗"]
   Run -->|例外| Error["依錯誤分支處理<br/>部分情況記錄 error"]
 ```
 
@@ -51,7 +51,18 @@ flowchart TD
 
 - 非平台 admin 的站點成員模式會由 `getRole` 視作 viewer。生成任務的預設允許角色為 admin、reviewer、editor。站點可以編輯不保證能生成內容。付費另查 paidRoles 及用量條件。
 - `aiGenerate` 在成功回傳前等待用量記錄嘗試。若記錄本身寫入失敗，系統以日誌報錯，使用者仍可能取得結果。提早拒絕、部分 APIError、免費向量查詢均未必有相應的使用記錄。查不到帳目時另查時間範圍、任務及系統日誌。
-- `GET /api/ai-models/provenance` 只接受 pages、posts、media 和整數 ID。核對讀權後列最近 50 筆成功記錄。使用紀錄能關聯的文件類別較多，不應把這個查詢當成完整稽核匯出。`usage-report` 限平台管理員。分享紀錄前先遮蔽用戶資料及供應商錯誤。
+- `GET /api/ai-models/provenance` 只接受 pages、posts、media 和整數 ID。核對讀權後列最近 50 筆成功記錄。用量記錄可缺文件關聯，也可關聯 pages、posts、media、studio-sections、site-layouts、page-templates、content-entries 七類。僅前三類可查來源。`usage-report` 限平台管理員。分享紀錄前先遮蔽用戶資料及供應商錯誤。
+
+## 用量與歷史的判讀
+
+| 來源查詢狀態 | 排查方式 |
+|---|---|
+| 200，`items` 空白 | 可讀文件未查到符合條件的成功紀錄。不能證明從未使用 AI |
+| 400 | 不支援的集合或 ID 非整數 |
+| 401 | 未登入 |
+| 404 | 文件讀取或後續查詢例外均可出現，核對存取範圍及伺服器錯誤 |
+
+`user` 來自電郵，輸出診斷前應遮蔽。工作區入口可見時仍要另驗模型是否可用。用量保存失敗記於 `logger.error`，對帳時標明缺記錄時段。重試、失敗、免費模型、月費和個人次數有不同口徑。
 
 ## 原始碼索引
 

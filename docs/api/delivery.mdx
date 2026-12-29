@@ -46,14 +46,39 @@ sequenceDiagram
 | 資源 | slug 與 preview | 判讀回應 |
 |---|---|---|
 | site | 不用 slug，不提供 preview 欄 | 取 site、語言根和公開 layouts，不能以首頁快取推斷版面已刷新 |
-| pages | 按完整 path 或列表 root 查。單頁與列表支援預覽。 | path 沒有命中回 404。列表讀 docs，單頁讀 page。回應僅保留允許欄位和處理過的關聯。 |
-| entries | 可傳 slug。帶 q 時不會讀草稿。 | 名稱有多個模型回 400。找不到模型或搜尋沒有匹配，可能只有 docs、totalDocs、page、totalPages，缺 preview 鍵。 |
+| pages | 按完整 path 或列表 root 查。單頁與列表支援預覽。 | path 沒有命中回 404。單筆讀 `page.status`，列表讀 `docs[].status`。`sanitizePageDoc` 將 `_status` 改名為 `status`，來源缺值時採 `published`。回應僅保留允許欄位和處理過的關聯。 |
+| entries | 可傳 slug。帶 q 時不會讀草稿。 | 名稱有多個模型回 400。條目可保留 `_status`，不要套用頁面解析器。找不到模型或搜尋沒有匹配，可能只有 docs、totalDocs、page、totalPages，缺 preview 鍵。 |
 | collections/events | 可用 slug，可預覽 | title、slug、summary、body、image、startsAt、endsAt、timeZone、eventStatus 及其他允許的活動欄位 |
 | collections/news | 可用 slug，可預覽 | title、slug、summary、body、image、releaseDate、categories、sourceUrl 等 |
 | collections/media | 忽略 slug 和草稿，preview 為 false | 僅可公開下載素材。用回傳 ID 核對項目，勿拿第一筆當指定檔案。可見 alt、url、filename、尺寸等。 |
 | collections/posts | 沒有所需 site 欄位 | 回 404，無法從這條路徑取得 |
 
 **OPTIONS 與 GET 分開測。** 預檢處理器回 204，可以反映 Origin，沒有要求交付金鑰。GET 每次都要有效及已啟用的站點金鑰，失敗回 401。瀏覽器能通過預檢不代表 GET 的回應允許該來源讀取。
+
+### 來源及快取驗收
+
+四條 GET 都要核對站點。通過認證後的標頭函式設定 `Cache-Control: no-store`、`Vary: Origin, Authorization`。將逗號分隔的 `allowedOrigins` 去空白及尾斜線，另加入 `domain` 的 HTTP 與 HTTPS、`publishDomain` 的 HTTPS。比對忽略尾斜線。設定含 `*` 或符合清單才回送請求的 Origin，缺少 Origin 時不加 `Access-Control-Allow-Origin`。
+
+| 隔離示範條件 | OPTIONS | 有效 GET | GET 的允許來源 |
+|---|---|---|---|
+| 符合清單 | 204，反映來源 | 200 | 請求來源 |
+| 來源不符 | 204，仍反映來源 | 200 | 無 |
+| 未附 Origin | 204，無來源標頭 | 200 | 無 |
+
+無效金鑰的 401 早於這個成功回應函式。表中三組只驗證示範請求的狀態及允許來源。驗收實例時再分別記錄四條路徑的 GET、401 及 OPTIONS 經 Payload 和代理後的 CORS、Vary 和快取標頭，避免將任何一層的預設當作最終結果。
+
+```js
+function pageStatuses(result) {
+  const pages = result.page ? [result.page] : result.docs
+  if (!Array.isArray(pages)) throw new Error('未取得頁面回應')
+  return pages.map(page => {
+    if (!['published', 'draft'].includes(page?.status)) throw new Error('缺少頁面狀態')
+    return { id: page.id, status: page.status }
+  })
+}
+```
+
+只把成功的 pages 回應交給這個解析器。預覽另查 `preview` 與已知差異。空條目搜尋應看 `docs` 與分頁欄位。媒體按 ID 核對，不能以 slug 或第一筆代替。
 
 ## 啟用與輪換
 

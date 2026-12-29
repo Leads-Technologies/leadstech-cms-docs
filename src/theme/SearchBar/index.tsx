@@ -44,7 +44,7 @@ export default function SearchBar() {
     dialog.current?.querySelector('#doc-result-' + current)?.scrollIntoView({block:'nearest'});
   }, [current, matches]);
   return <>
-    <button className={styles.trigger} type="button" onClick={open} aria-label="搜尋文件" aria-haspopup="dialog">
+    <button className={styles.trigger} type="button" onClick={open} aria-label={'搜尋文件 '+(isMac?'⌘ K':'Ctrl K')} aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog">
       <Search size={18}/><span>搜尋文件</span><kbd>{isMac?'⌘ K':'Ctrl K'}</kbd>
     </button>
     <dialog className={styles.dialog} ref={dialog} aria-label="搜尋技術文件" onClick={e => {

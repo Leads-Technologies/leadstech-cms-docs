@@ -5,7 +5,7 @@ description: "以獨立的示範集合及共用的公開頁面狀態查詢，說
 ---
 
 :::info[三個未安裝的示範]
-下列程式碼只用來解釋開發方式。`demo-notes`、`GET /api/demo-page-state` 和 `demoPageState` 都不在本版 Core，亦未計入 [HTTP](/docs/api/explorer) 或 [23 個 MCP 工具](/docs/ai/tools)。範例只用示範資料，沒有執行結構變更、發證或發佈。
+下列程式碼只用來解釋開發方式。`demo-notes`、`GET /api/demo-page-state` 和 `demoPageState` 都不在本版 Core，亦未計入 [HTTP](/docs/api/explorer) 或 [23 個 MCP 工具](/docs/ai/tools)。範例只用隔離的示範資料。切勿在現有實例執行結構變更、發證或發佈。
 :::
 
 ## 先選變更層級
@@ -22,7 +22,7 @@ description: "以獨立的示範集合及共用的公開頁面狀態查詢，說
 
 ```ts
 // Proposed file: src/collections/DemoNotes.ts
-import type { CollectionConfig } from 'payload'
+import { ValidationError, type CollectionConfig } from 'payload'
 import { adminFieldOnly, adminOnly } from '@/access/roles'
 import { siteFilter } from '@/access/sites'
 
@@ -42,9 +42,26 @@ export const DemoNotes: CollectionConfig = {
       access: { read: adminFieldOnly, create: adminFieldOnly, update: adminFieldOnly } },
   ],
   hooks: {
-    beforeValidate: [({ data }) => {
-      if (typeof data?.label === 'string') return { ...data, label: data.label.trim() }
-      return data
+    beforeValidate: [async ({ data, originalDoc, req }) => {
+      if (!data) return data
+      const site = Object.hasOwn(data, 'site') ? data.site : originalDoc?.site
+      const reject = (message: string): never => {
+        throw new ValidationError({
+          collection: 'demo-notes', req, errors: [{ path: 'site', message }],
+        })
+      }
+      if (site == null || site === '') reject('site_required')
+      if (typeof site !== 'number' || !Number.isInteger(site) ||
+          site < 1 || site > 2147483647) reject('site_invalid')
+      const result = await req.payload.find({
+        collection: 'sites', req, user: req.user, overrideAccess: false,
+        limit: 1, depth: 0, select: { archivedAt: true },
+        where: { and: [
+          { id: { equals: site } }, { archivedAt: { exists: false } },
+        ] },
+      })
+      if (!result.docs.length) reject('site_unavailable')
+      return typeof data.label === 'string' ? { ...data, label: data.label.trim() } : data
     }],
   },
 }
@@ -53,6 +70,20 @@ export const DemoNotes: CollectionConfig = {
 在 `src/payload.config.ts` 匯入 `DemoNotes`，加進目前會經 `.map(withAudit)` 的集合清單一次。保留原有集合、外掛和 `blocksAsJSON`。`beforeValidate` 在驗證前整理值，`withAudit` 在已有 hooks 後附加 beforeChange、afterChange 和 afterDelete。若有額外通訊副作用，先確認交易完成及可安全重試，再考慮交給既有工作機制。
 
 **存取驗收。** 建立兩個示範站各一筆資料，用平台管理員、只獲配甲站的 viewer 及匿名身分核對。viewer 清單只可出現甲站，指定乙站 ID 也不得取得文件。檢查 viewer 讀取時沒有 `internalNote` 且不能建立或更新。再驗證空白標題、缺少站點、不存在的關聯和合法更新的稽核。新增含站點關聯的集合還要明確設計刪站、封存、匯出及還原時如何處理，不能假定現有移除規劃會包括新集合。
+
+### 驗證關聯失敗
+
+舊版示例只做 `required` 和 `trim`。在隔離測試，缺站點、空白標題及超長標題各回 400，存在格式正確但無對應記錄的站點 ID 則在外鍵檢查回 500，四筆均未建立。上例在同一 `req` 先查可用站點。建立時使用 JSON 數字，部分更新若省略 `site` 則讀取原關聯。若介面傳入展開物件，先在可信入口取出數字 ID，再按相同規則驗證。
+
+| 請求 | 驗收 |
+|---|---|
+| 缺站點或明確送出 null | 400，`site` 欄位的 `site_required` |
+| 非整數或超界 | 400，`site_invalid` |
+| 不存在、已封存或不可見 | 400，`site_unavailable`。不回傳 SQL 或其他站點資訊 |
+| 標題全空白或整理後超過 100 字 | 400，`label` 驗證失敗 |
+| 合法站點及標題 | 建立後以原使用者和另一站使用者各回讀一次，核對內部欄位和稽核 |
+
+預查與寫入之間仍可發生並行移除。保留外鍵，作業層應在交易失敗後只將確認屬於此關聯的約束錯誤轉成可辨識的衝突回應，未知錯誤保留追蹤 ID 並停止。上述示例未包含並行刪除的錯誤轉換。
 
 ## 二　為既有頁面提供單筆狀態查詢
 
@@ -65,7 +96,7 @@ import { z } from 'zod'
 import { canUseAdmin } from '@/access/roles'
 import { canAccessSite } from '@/access/sites'
 
-const id = z.number().int().positive().safe()
+const id = z.number().int().positive().safe().max(2147483647)
 export const stateInput = z.object({ site: id, id }).strict()
 
 export async function publishedState(req: PayloadRequest, input: unknown) {
@@ -116,10 +147,42 @@ export const demoPageStateEndpoint: Endpoint = {
 |---|---|
 | 已登入，`?site=10&id=41` 符合甲站已發佈頁 | 200，`ok:true`、site、id、updatedAt。沒有正文、標題或草稿 |
 | 未登入 | 401，`sign_in` |
-| 已登入但缺 ID、重複參數、負數、超出安全整數或傳入 draft | 400，`invalid_input` |
+| 已登入但缺 ID、重複參數、負數、超出 32 位正整數或傳入 draft | 400，`invalid_input` |
 | viewer 查詢未獲配的乙站 | 403，`forbidden` |
 | 查甲站但給乙站文件 ID、查無資料或只有草稿 | 404，`unavailable`，不揭露其他站點資訊 |
 | 同一頁另有未公開修改 | 應對照公開版的時間，不能用最新草稿冒充公開版 |
+
+### 只在本機 Explorer 驗收新增操作
+
+在**隔離的示範 Core 分支**掛載後執行 `./pnpmw generate:api-docs`。把 `DEMO_CORE` 指向該副本的絕對路徑，切回 Docs 倉庫根目錄。下面的指令在臨時目錄展開 Docs 的已提交版本，僅對該副本加一筆經人工補充語義的路由。若匯出找不到唯一相符行就停止。
+
+```bash
+set -eu
+preview="$(mktemp -d)"
+git archive HEAD | tar -xf - -C "$preview"
+cd "$preview"
+npm ci
+node --input-type=module - "${DEMO_CORE:?}/docs/api/REST.md" <<'NODE'
+import {readFileSync, writeFileSync} from 'node:fs'
+const file = 'data/http.json'
+const rows = JSON.parse(readFileSync(file, 'utf8'))
+const method = 'GET', path = '/api/demo-page-state'
+const hits = readFileSync(process.argv[2], 'utf8').split('\n')
+  .flatMap((s, i) => s.includes('`GET /api/demo-page-state`') ? [i + 1] : [])
+if (hits.length !== 1 || rows.some(x => x.method === method && x.path === path))
+  throw new Error('Check the demo checkout and route registration')
+rows.unshift({
+  method, path, group: '本機示範', scope: '自訂操作', source: 'REST.md',
+  restLine: hits[0], nextLine: null, mcp: '—', proposed: '—',
+  purpose: '示範 · 查詢已發佈頁最後更新時間',
+  note: '需登入及站點讀權。200 回 ok/site/id/updatedAt。400 輸入、401 登入、403 站點、404 未提供。src/demo/pageState.ts',
+})
+writeFileSync(file, JSON.stringify(rows))
+NODE
+npm start -- --no-open
+```
+
+開啟 `http://127.0.0.1:3280/docs/api/explorer`，在 HTTP 分頁搜尋完整路徑，確認唯一項目自動展開，逐一核對上述權限、回應、程式位置和該分支的 REST 行號。副本首頁及基線標記仍代表正式索引。結束後停止服務，只回收剛才的臨時副本。不要把示例登記到正式清單，正式契約檢查應拒絕這個額外項目。
 
 ## 三　給同一服務加一個 MCP 入口
 
@@ -132,7 +195,7 @@ import { publishedState, stateInput } from './pageState'
 
 export const demoPageStateTool = {
   name: 'demoPageState',
-  description: 'Read the published timestamp of one accessible demo page. No drafts or content.',
+  description: 'Return updatedAt, the last modification time of the accessible published version of one demo page. No draft or body.',
   parameters: stateInput.shape,
   async handler(args: Record<string, unknown>, req: PayloadRequest) {
     const result = await publishedState(req, args)
@@ -146,6 +209,8 @@ export const demoPageStateTool = {
 對於已協商連線，使用 `tools/list` 檢查開關前後差異。明確授權後才用 `tools/call` 傳入 `{"site":10,"id":41}`。SDK 或外掛可能先拒絕無效輸入。進入 handler 的請求在 `result.content` 文字中包一個含 status、body 的 JSON 物件，需同時驗證傳輸、協議、`status === 200`、`body.ok === true`、ID 與站點。傳回的 status 是本例的應用欄位，不能當成實際 HTTP 狀態。
 
 正式接入前加上服務例外、空結果、未知欄位及撤銷重連測試。此示範只回公開版時間，沒有處理 `getPageContext` 的文字提取、`use.ai` 或編輯提案。詳見[受限工具設計](/docs/ai/tool-design)。
+
+`pages.id` 與 `sites.id` 在此版本是 PostgreSQL `serial`。HTTP 先限制十進位字串及重複值，才轉成數字。MCP 直接要求 JSON 數字。兩者最後共用 `1…2147483647`，因此安全整數但超過資料庫範圍的值亦拒絕。
 
 ## 如何交付結構及合約變更
 
@@ -164,6 +229,24 @@ export const demoPageStateTool = {
 2. `apps/cms/scripts/generate-api-docs.ts` 會列出頂層自訂端點。若需要準確摘要，同步維護 `OTHER_ENDPOINT_PURPOSE`。核對 REST、schema 及實際註冊，新增的集合和 HTTP 操作要有角色與失敗案例。
 3. 用[分隔的測試環境](/docs/operations/testing)執行型別、lint、單元及相關整合測試。有畫面改動才加入相應瀏覽器驗證。確認預設模組仍能建置。任何失敗先保留證據。
 4. Core 變更經獨立審查合併後，再把 Docs 基線更新到已驗證的 commit，更新相應靜態索引、統計及測試。新增工具需比對完整與最低權限清單，才可由「示範」改為「已提供」。
+
+**回退限制。** 先前為教學集合產生的一份示範遷移在空庫及升級庫向前成功。其 `down` 先移除示範表，已連帶移除鎖定文件關聯的外鍵，下一行又嘗試移除同一外鍵而中止。交易回滾後表和約束仍在。這一份示例應視為**不可直接回退**。不能推論既有 136 個遷移有同樣問題。新生成物要在獨立庫核對實際 SQL 順序、關聯、鎖定文件、索引及資料保留，試跑向前、回退、再向前。未通過時先演練[備份還原及近期寫入對帳](/docs/operations/database)。
+
+## 新工具接入後的正反例
+
+範例的 `updatedAt` 是**已發佈版本的最後更新時間**。它與 `publishedAt`、`firstPublishedAt` 有不同含義，不能用作發佈日期。
+
+- 在隔離副本掛載範例後，舊金鑰和新建空白金鑰都未列出新工具。三類明確授權的示範身分可探索。每次變更後重新握手，核對新開關和原有清單。
+- HTTP 入口直接用嚴格物件驗證。MCP 註冊傳入 `stateInput.shape`，SDK 可先建立一般物件並剔除陌生欄位。三次額外帶 `draft` 的示範仍回 200，處理器只讀到受控輸入，未返回草稿。不可承諾兩個入口都會拒絕陌生鍵。
+- 以允許欄位清單比對回應，另驗證未授權、跨站、草稿、舊版本及無效 ID。若合約要求明確拒絕未知輸入，須在可以看見原始輸入的受信入口檢查。這個示範並未安裝到現有的 23 個工具中。
+
+### 一次隔離組裝的驗收範圍
+
+從本文抽取集合、GET 和工具三份檔案，掛載到基線的拋棄式副本。型別生成、REST 匯出、型別檢查、建置及公開路由 R15 檢查通過。另在兩個示範站做了以下檢查。
+
+- **35 次 HTTP 檢查**包括登入、清單及驗證後回讀。七次無效建立都回 400，總筆數不變，錯誤未含 SQL。兩個合法站點可建立，viewer 清單只有獲配站點且不見內部欄位，跨站單筆 404，建立及修改 403。當中 16 次是狀態 GET，包含草稿和公開版時間不同的頁面。
+- **兩次 SDK 發現及八次工具呼叫**。只在開關明確啟用的示範金鑰見到新工具。本站得到 200 和公開版時間，無權站點 403，本站查另一站頁面 404。這三個為工具文字內的狀態。零、負數、小數、超過 int4 和超過安全整數均得到工具錯誤。
+- 這些是另建示範資料及金鑰的結果。沒有驗證舊金鑰升級、競爭刪除、所有稽核欄位或正式憑證。示例工具並未加入正式 23 項清單。
 
 ## 原始碼索引
 

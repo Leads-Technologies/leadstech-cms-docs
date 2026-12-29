@@ -31,7 +31,7 @@ flowchart TD
 | `/llms.txt` | 預設文字索引按語言讀取已發佈 Pages 和 Posts，略過排除項目。一般非預設獨立網站網域沒有專用覆寫時，代理的副檔名規則會回 404。 |
 | `/robots.txt` | 一般獨立網站按 allowIndexing 生成，專用商店有不同條件。不可用 robots 充當內容授權。 |
 
-`websiteTracking` 會核對允許網域及設定。代理層為符合條件的網頁產生 nonce 和內容安全政策，避開草稿預覽和 RSC 請求。啟用後要重新比較快取標頭及實際載入的腳本。
+`proxy.ts` 的條件只在 GET 或 HEAD、沒有預覽 cookie 及 `rsc` 標頭、非後台與指定媒體路徑等條件成立時查 `websiteTracking`。它再核對允許網域及設定。這個分支不足以推斷瀏覽器最終收到的 RSC 內容。`SiteDocument` 按收到的 plan、nonce 和預覽狀態決定是否放入 `/brand/tracking.js`。
 
 ## 追蹤啟用與停用
 
@@ -42,6 +42,19 @@ flowchart TD
 | 快照交付 | 交付程序也需 `LEADSTECH_TRACKING=on` | 有 tracked 副本時使用它並回 `private, no-store`。停用後切回一般版本，核對回應標頭、頁面實際腳本及邊緣快取 |
 
 更改站點 ID 或網域後重新建置快照，在獲授權的測試設定核對瀏覽器實際載入。避免將帶追蹤的舊 HTML 留在共享快取。
+
+### 將腳本引用與執行分開驗收
+
+以基線獨立示範、Chromium、單一虛構 GA4 識別及兩個頁面測試。停用 Service Worker，瀏覽器攔截所有非本機要求。在載入文件前安裝只記事件名稱的 `dataLayer.push` 計數器。先開首屏，停在 Next Link 觸發預取，再點擊到另一頁。下表取完成重導後的 200 回應。數字為同一文件累計，沒有把識別值、nonce 或完整請求寫進紀錄。
+
+| GET 階段 | RSC / Next-Router-Prefetch | Content-Type | CSP nonce / no-store | 回應含 loader / 示範識別 | config 累計 / 外部請求攔截累計 |
+|---|---|---|---|---|---|
+| 啟用，首屏 | 無 / 無 | text/html | 有 / 有 | 有 / 有 | 1 / 1 |
+| 啟用，預取 | 1 / 1 | text/x-component | 有 / 有 | 無 / 無 | 1 / 1 |
+| 啟用，實際轉頁 | 1 / 無 | text/x-component | 有 / 有 | 有 / 有 | 1 / 1 |
+| 停用後重做三步 | 同上各階段 | 同上各階段 | 無 / 有 | 均無 | 0 / 0 |
+
+轉頁雖再見引用，這條路徑沒有新增 `config`。外部傳送全部攔截，無法推斷供應商收到事件或其他導航一定只執行一次。驗收需再測直接重新整理、返回、未列入清單的站點及預覽，分開保存網絡標頭、回應內容、頁面到達及本機計數。切換開關後建立新瀏覽器環境，避免前一次的 queue 影響判讀。
 
 ## 健康分數與限制
 
@@ -70,3 +83,6 @@ flowchart TD
 - `apps/publish/snapshot.mjs`
 - `apps/publish/server.mjs`
 - `apps/publish/snapshot.test.mjs`
+- `apps/cms/src/proxy.ts`
+- `apps/cms/src/website/layout/SiteDocument/index.tsx`
+- `apps/cms/public/brand/tracking.js`

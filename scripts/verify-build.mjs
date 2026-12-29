@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {load} from 'cheerio';
+import {verifyTables} from './references.mjs';
+import {fonts} from './snapshot.mjs';
+import {checkDownloadLinks} from './downloads.mjs';
+import {verifySearch} from './verify-search.mjs';
+import {checkFiles} from './public-files.mjs';
 
 const text = name => readFileSync(name,'utf8');
 const json = name => JSON.parse(text(name));
@@ -18,6 +23,25 @@ assert.ok(existsSync('build/img/mark.svg'));
 for (const file of files) {
   assert.doesNotMatch(file, /(?:^|\/)(?:\.env|\.git|backups?|samples?|labs?|exercises?)(?:\.|\/|$)|\.(?:zip|tgz|dump|bundle|xlsx|bak|map)$/i);
 }
+checkFiles(['build','.docusaurus/cms-search/default']);
+const styles = files.filter(f=>f.endsWith('.css')).map(f=>text('build/'+f)).join('\n');
+const fontFiles = files.filter(f=>f.endsWith('.woff2'));
+assert.equal(fontFiles.length,2,'Check licensed fonts in the site bundle');
+for (const font of ['inter','jetbrains-mono']) {
+  const name = font+'-latin-wght-normal';
+  const asset = fontFiles.find(f=>f.startsWith('assets/fonts/'+name+'-'));
+  assert.ok(asset && styles.includes(base+asset),'Check font URL '+name);
+  const original = readFileSync('node_modules/@fontsource-variable/'+font+'/files/'+name+'.woff2');
+  assert.ok(original.equals(readFileSync('build/'+asset)),name+' font data changed');
+  const path = 'licenses/' + font + '-OFL.txt';
+  assert.equal(text('build/' + path),text('static/' + path));
+  assert.match(text('build/' + path), /SIL Open Font License, Version 1\.1/i);
+}
+const review=json('data/review.json');
+assert.deepEqual(verifyTables('build/reference'),review.tables,'CSV content mismatch between review and build');
+assert.deepEqual(fonts('build/licenses'),review.state.licences,'OFL files do not match review');
+const downloaded=new Set();
+const licenceFiles=new Set(Object.keys(review.state.licences).map(n=>'licenses/'+n));
 const ids = new Map();
 const links = [];
 const figures = new Map();
@@ -26,6 +50,9 @@ for (const [route,file] of pages) {
   const html = text(file);
   const $ = load(html);
   const url = new URL(route,site);
+  const version=review.core.slice(0,8);
+  assert.ok($('footer').text().includes('Core '+version),'Wrong footer revision: '+route);
+  if(!route) assert.ok($('main a[href$="/docs/operations/reference"]').first().text().includes(version),'Wrong homepage revision');
   assert.equal($('link[rel="canonical"]').attr('href'),url.href,file);
   assert.equal($('main h1').length,1,'One heading per page '+route);
   assert.ok($('meta[name=description]').attr('content')?.trim(),route);
@@ -50,6 +77,7 @@ for (const [route,file] of pages) {
   diagrams.each((_,figure)=>{
     const svg = $(figure).find('svg.mermaid[role="img"]');
     assert.equal(svg.length,1,'Missing diagram '+route);
+    assert.ok($(figure).find('details.diagram-description li').length,'Missing readable diagram steps '+route);
     const title = svg.find('title').first();
     const desc = svg.find('desc').first();
     assert.equal(title.attr('id'),svg.attr('aria-labelledby'));
@@ -66,7 +94,7 @@ for (const [route,file] of pages) {
 const entries = generated('articles');
 const atlas = generated('figures');
 const previews = generated('previews');
-assert.equal(entries.length,docs.length + ['http','graphql','resources','mcp','proposals','models','routes'].reduce((n,f)=>n+json('data/'+f+'.json').length,0));
+assert.equal(entries.length,docs.length + json('data/registration.json').extra.length + ['http','graphql','resources','mcp','proposals','models','routes'].reduce((n,f)=>n+json('data/'+f+'.json').length,0));
 assert.equal(new Set(entries.map(e=>e.id)).size,entries.length,'Duplicate search IDs');
 assert.equal(atlas.length,figures.size);
 assert.equal(Object.keys(previews).length,atlas.length);
@@ -76,17 +104,27 @@ for (const {path,title,summary} of atlas) {
   assert.equal($('svg title').text(),title,path);
   assert.equal($('svg desc').text(),summary,path);
 }
+verifySearch(entries,atlas,previews);
 for (const e of entries) {
   links.push([site,base+e.path.slice(1)]);
   for (const {anchor} of e.sections) if (anchor) links.push([site,base+e.path.slice(1)+'#'+encodeURIComponent(anchor)]);
 }
+checkDownloadLinks(links.map(([,href])=>href),review.downloadsCommit,review.core);
 for (const [from,href] of links) {
   const to = new URL(href,from);
   if (to.origin !== site.origin) {assert.equal(to.protocol,'https:',href);continue;}
   assert.ok(to.pathname.startsWith(base),'Outside Pages base '+href+' from '+from);
   const route = decodeURIComponent(to.pathname.slice(base.length));
+  if(licenceFiles.has(route)) { downloaded.add(route);continue; }
   assert.ok(ids.has(route),'Missing page '+href+' from '+from);
   const anchor = decodeURIComponent(to.hash.slice(1));
   if (anchor) assert.ok(ids.get(route).has(anchor),'Missing anchor '+href+' from '+from);
+}
+assert.deepEqual(downloaded,licenceFiles,'Link both font licences from the site');
+const missing=load(text('build/404.html'));
+assert.equal(missing('main h1').text(),'找不到這個頁面');
+for(const el of missing('main a').toArray()) {
+  const ref=new URL(el.attribs.href,site);
+  assert.ok(ref.origin===site.origin && ref.pathname.startsWith(base) && ids.has(ref.pathname.slice(base.length)),ref.href);
 }
 console.log(pages.size,'pages ·',atlas.length,'accessible diagrams ·',entries.length,'search entries ·',links.length,'links ·',assets,'asset references');

@@ -45,6 +45,10 @@ flowchart TD
 - 編輯器可用 `setCustomerActive` 顯式指定狀態。瀏覽器未設定時預設啟用。這些選擇不提供資料授權。
 - 另有適用程式套件時，編輯與已驗證預覽用 installed，訪客用 live。優先使用該套件的宣告，缺少對應元件時回核心。發佈前用兩個示範站分別比較畫布、預覽和公開頁，包含清單外站點、無效清單、套件尚未發佈及已發佈四種情況。
 
+### 選單隱藏後已有區塊仍可顯示
+
+隔離示範先在兩站儲存 `demoNotice`，再切換五組設定。未設、空字串、全無效清單均未限制選站。只列甲站時，乙站選單隱藏該區塊，但已存區塊仍在畫布、預覽及公開頁顯示。混合清單只認有效 ID。**不得將選單開關用作隱藏既有內容或撤回公開權限。** 要停止顯示，須盤點所有引用與歷史，按內容審批流程處理，分開核對三種畫面及快取。
+
 ## 條件覆寫範例
 
 以下是**示範網站模組片段**，只針對置中的二級標題選擇自訂 View。元件保留原有文字及語義。其餘標題交由核心處理。可把含 JSX 的範例放在模組內的 `views.tsx`，再由 `index.ts` 具名匯出 `customer`。
@@ -72,15 +76,53 @@ export const customer = defineCustomerModule({
 
 | `LoadContext.content` 方法 | 選取範圍 |
 |---|---|
-| `entries({ model, limit })` | 指定模型、目前根與網站的已發佈條目。預設 10，最高 50。 |
-| `news({ limit })` | 該網站已發佈的新聞，依發稿日期排序。預設 4，最高 24。 |
+| `entries({ model, limit })` | 指定模型、目前根與網站的已發佈條目。預設 10，傳正整數時最高 50。 |
+| `news({ limit })` | 該網站已發佈的新聞，依發稿日期排序。預設 4，傳正整數時最高 24。 |
 | `media(ids)` | 指定 ID，屬目前網站或未分配網站的素材。回傳 id、url、alt，實際下載仍看素材權限。 |
 
 根目錄缺失時應處理空清單。畫布由核心的 `/api/customer-block-data` 取得所需結果，隔離套件的畫布 HTML 另有 `/api/customer-block-html`。網站程式碼不能直接連資料庫或取得整合密鑰。
 
+### 在 Loader 入口驗證 limit
+
+編譯模組的 `createLoadContext` 只用 `Math.min` 限制上界。傳 0 會原樣下送，在此版資料庫層可取消分頁。負值同樣會下送，不能依賴它的結果。遠端程式套件的 `customer/remote/render.ts` 則先驗證可選正整數。
+
+| 傳入值 | news / entries | 驗收解讀 |
+|---|---|---|
+| 省略 | 4 / 10 | 預設 |
+| 1 | 1 / 1 | 各一筆 |
+| 999 | 24 / 50 | 上界 |
+| 0 | 27 / 52 | 隔離樣本中的全部符合項，仍有網站和公開狀態條件 |
+| 負值、非整數 | 必須在模組拒絕 | 本次只核對負值傳到查詢層，沒有把資料庫結果當作合約 |
+
+```ts
+function checkedLimit(value: number | undefined, maximum: 24 | 50) {
+  if (value === undefined) return undefined
+  if (!Number.isSafeInteger(value) || value < 1) throw new RangeError('Invalid limit')
+  return Math.min(value, maximum)
+}
+```
+
+先檢查原始參數類型，再將 `checkedLimit(value, 24)` 交給 news，entries 改用 50。省略參數時可沿用各自預設。
+
 ## 示範模組　新增一個純文字區塊
 
 以下範例只供獨立示範網站模組使用，未安裝到 Core。先確認現有設定、範本及 View 無法表達需要的結構。此處為了示範，將一個可翻譯的說明和一個不應交給模型的代碼放在同一區塊。所有實際文字由編輯者在 CMS 輸入。
+
+### 從空白示範模組開始
+
+在兩個原始庫外建立 `demo-module`。以下只放網站模組程式，不放網站內容、客戶設定或資料庫。先建立 `src/blocks/demoNotice`，把以下設定存為 `package.json`。核心範圍和合約是這個範例的目標，正式專案須依驗收版本設定。
+
+```json
+{
+  "name": "demo-module",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "leadstech": { "core": "^1.0.0", "contract": 1 }
+}
+```
+
+以下四個檔案各複製一次，使用 Core 工作區解析 React 及 `@leadstech/block-contract`。前面的條件覆寫是另一個獨立範例，不要重複匯出 `customer`。
 
 **第一步**　在網站模組的 `src/schema.ts` 宣告可序列化欄位。schema 不匯入 React、樣式或伺服器函式。
 
@@ -141,7 +183,36 @@ export const customerServer = defineCustomerServer({ loaders: {} })
 
 這個例子只使用儲存欄位。現有合約的 `loaders` 鍵由 `OverridableBlocks` 定義，不能假設每個新增的 customBlocks slug 都可註冊相同名稱的 Loader。
 
+### 本機組裝與實例交付
+
+在空的示範工作目錄執行。`CORE_SOURCE` 指向可信且已有指定提交的本機 Core 儲存庫，`DEMO_PROJECT` 指向剛建立的模組。只複製已提交的基線到新資料夾。下列命令不使用正式實例或替換原工作目錄。先按[本機環境](/docs/operations/local)準備專用 PostgreSQL、僅含示範資料的設定和已核實的連線。
+
+```bash
+set -eu
+test -f "${DEMO_PROJECT}/src/blocks/demoNotice/View.tsx"
+mkdir assembled-demo
+git -C "${CORE_SOURCE}" archive 2f7c632a | tar -xf - -C assembled-demo
+cd assembled-demo
+slot=apps/cms/src/customer/module
+mv "$slot" ../assembled-demo-ootb
+mkdir "$slot"
+cp -R "${DEMO_PROJECT}/src/." "$slot/"
+./pnpmw install --frozen-lockfile
+./pnpmw code-package check "${DEMO_PROJECT}"
+./pnpmw typecheck
+```
+
+`src/index.ts`、`src/server.ts`、`src/schema.ts` 分別成為 slot 的同名入口，不多一層 `src`。`code-package check` 只交叉驗證示範模組的可打包性。編譯 slot 和安裝 Code Package 是兩條路徑。測試時不要同時啟用兩套顯示來源。
+
+確認連線只指向這次示範庫後，在組裝目錄執行 `./pnpmw payload migrate`、`./pnpmw build`、`node apps/cms/scripts/check-no-puck-on-public.mjs`。用[獨立埠及示範資料](/docs/operations/local)做畫面驗收。實例交付仍須通過 `leadstech-cms-instances` 的 `gate.sh`，本機範例沒有代替該流程。
+
 **第四步**　由[實例組裝及驗收](/docs/operations/release)載入示範模組。在准許的示範站新增區塊，輸入兩個示範值，保存後關閉再開。核對 `layout` 內的 `blockType`、欄位值和排序，對照畫布、預覽、獲批後的公開版本。再測空字串、複製、翻譯、未選用模組的站點和原有頁面。網站只依賴合約及允許的依賴，公開路由不得載入 Puck。不需要修改核心資料表。
+
+### 示範驗收紀錄
+
+2026-12-30 以 `2f7c632a` 的隔離副本組裝上例，通過型別、打包檢查、正式建置及公開路由無 Puck 檢查。兩個示範網站各把 `demoNotice` 放在前後兩個 `sectionTitle` 之間，回讀草稿與已發佈版本的順序、`message` 及 `reference`。
+
+再用 Chromium 逐站檢查上述五組選站設定，共十組結果。選單依設定改變，已儲存區塊在畫布、編輯器預覽與公開頁都仍可見。這次只驗證編譯模組，不涵蓋實例部署、正式內容、Code Package 安裝或完整視覺回歸。
 
 ## 新增欄位時的驗收
 
@@ -162,3 +233,6 @@ export const customerServer = defineCustomerServer({ loaders: {} })
 - `apps/cms/src/customer/siteScope.ts`
 - `apps/cms/src/customer/remote/live.ts`
 - `packages/block-contract/src/index.test.ts`
+- `apps/cms/src/customer/remote/render.ts`
+- `apps/cms/scripts/check-no-puck-on-public.mjs`
+- `packages/code-package/src/project.ts`

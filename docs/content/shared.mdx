@@ -52,6 +52,8 @@ flowchart TD
 
 例子　同一標題在繁中變體和網站變體都有值，網站變體會覆寫單獨的繁中值。要指定該站的繁中標題，使用同時限定網站和語言的變體。若完全沒有生效，先核對元件 ID 和已發佈版本。
 
+> **移除站點前請停下核對。** 共用區塊變體解除站點及來源關聯後，資料仍可存在。兩版隔離示範中，其他站的 editor 和 reviewer 由不可見變成可讀。變體合併規則不能保障讀取範圍。先檢查歷史版本和保留政策，詳見 [K01](/docs/operations/known-issues)。
+
 ## 連同頁面一起發佈
 
 1. 以 `GET /api/studio-sections/:id/usage` 及 `GET /api/site-layouts/:id/chrome-impact` 了解變更範圍。

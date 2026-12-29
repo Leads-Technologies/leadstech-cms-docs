@@ -11,22 +11,26 @@ description: "說明表單定義及提交資料如何分離，並比較分類、
 ```mermaid
 sequenceDiagram
   accTitle: 表單提交與結果顯示
-  accDescr: 同源請求先抵達代理。非預設網站網域在此路徑回 404，只有獲准的入口會進入 Payload。
+  accDescr: 靜態快照遇到表單會中止。原生同源提交先經代理，網站網域可能被擋下，再看授權入口的回應和資料增量。
+  participant B as 快照建置
   participant F as 瀏覽器 Form
   participant X as Next.js Proxy
   participant P as Payload
-  Note over F,P: 使用頁面當前來源<br/>POST /api/form-submissions
-  F->>X: 表單提交
-  alt 命中非預設一般網站 Host
-    X-->>F: 404，不建立提交
-    Note over F,X: 空內容無法解析為 JSON<br/>目前介面誤顯示 500
-  else 可通過的入口
-    X->>P: form、submissionData
-    alt JSON 錯誤回應
-      P-->>F: JSON 錯誤回應
-    else 建立成功
-      P-->>F: 提交結果
-      Note over F,X: 顯示確認<br/>或按設定轉址
+  alt 靜態快照包含 form
+    Note over B,F: 建置中止，保留舊清單<br/>排除路徑或另行整合
+  else 原生頁面
+    F->>X: 同源 POST /api/form-submissions
+    alt 命中非預設一般網站 Host
+      X-->>F: 404，不建立提交
+      Note over F,X: 空內容無法解析為 JSON<br/>目前介面誤顯示 500
+    else 可通過的入口
+      X->>P: form、submissionData
+      alt JSON 錯誤回應
+        P-->>F: 顯示錯誤，核對記錄
+      else 建立成功
+        P-->>F: 建立結果
+        Note over F,X: 顯示確認或轉址<br/>另查提交增量和通知
+      end
     end
   end
 ```
@@ -52,6 +56,7 @@ sequenceDiagram
 |---|---|---|
 | 允許後台 API 的來源，使用網站路徑前綴 | 表單提交端點 | 合法示範在隔離環境回 201、記錄增加一筆，再顯示確認或跳轉 |
 | `routeSiteHost` 命中非預設原生網站域 | `proxy.ts` 先命中 `AUTHOR_PATH`。該路徑不在公開素材與交付例外內。 | 同一示範 POST 得到空的 404，沒有新增記錄。元件先解析 JSON，拋錯後後備畫面顯示 500。 |
+| 靜態快照包含 HTML `form` | `snapshot.mjs` 停止建置，尚未切換 manifest | 沒有這條原生提交流程。把動態頁排除或採用經驗收的[獨立整合](/docs/api/publisher) |
 | 經另設的受控表單整合 | 由部署方另外驗收允許來源、濫用防護、欄位驗證與通知 | 未經端到端驗收，不假設能提交 |
 
 [**瀏覽器實測 K04**](/docs/operations/known-issues)　先看瀏覽器網絡面板的請求來源、路徑、實際 HTTP 狀態與回應類型。用單一示範值只提交一次，再查記錄增量、轉址及通知。畫面報錯時先核對有沒有已寫入的記錄。保留後台隔離，切勿為了讓表單工作而開放整個 `/api`。
@@ -84,3 +89,4 @@ sequenceDiagram
 - `apps/cms/src/collections/Media.ts`
 - `apps/cms/src/dam/browse.ts`
 - `apps/cms/src/access/roles.ts`
+- `apps/publish/snapshot.mjs`

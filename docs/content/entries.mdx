@@ -74,6 +74,37 @@ sequenceDiagram
 
 建立即時範本文章時，範本要已發佈、可用、與模型及語言根屬同一網站。`draft` 帶 `title`、`slug`、`values`、`meta`。回應的 `href` 指向 `/editor/content/<id>`。建立操作只存草稿。
 
+## 只改屬性時仍要傳完整欄位
+
+> **遺漏鍵可能清空草稿。** `propertiesOnly: true` 使服務沿用原本的 `layout`。更新仍使用 `replaceEntryValues: true`，逐一驗證模型欄位。缺少可選值時，伺服器可以移除該鍵並回 200。不要將 `values` 縮成差異清單。
+
+先用 `GET /api/content-entries/:id/page-properties` 讀取 `settings.updatedAt`、`data`、`pendingContent` 及 `canPublish`。下例只組裝請求，不會送出。示範模型有兩個可選文字欄位 `caption` 和 `subtitle`。
+
+```js
+function captionDraft(snapshot, caption) {
+  const data = structuredClone(snapshot.data)
+  const draft = data.root.props.entryDraft
+  const updatedAt = snapshot.settings.updatedAt
+  if (!updatedAt || !Array.isArray(data.content) || !draft.meta ||
+      typeof caption !== 'string' || typeof draft.values?.subtitle !== 'string') {
+    throw new Error('請重新讀取完整示範文章及版本')
+  }
+  draft.values.caption = caption
+  return { data, updatedAt, propertiesOnly: true, publish: false }
+}
+```
+
+將組好的 JSON 交給同一文章的 `POST /api/content-entries/:id/editor-save`。保留原有的 `content`、標題、網址、範本和完整 `meta`。記下回應的 `status` 及 `updatedAt`。再次讀取屬性，核對兩個值、版面和版本，另讀已發佈版本確認沒有變動。
+
+| 隔離示範 | HTTP | 讀回結果 |
+|---|---:|---|
+| 帶齊兩鍵，只修改 caption | 200 | 草稿保留 subtitle 和版面 |
+| 只傳 caption | 200 | 草稿的 subtitle 消失，版面及公開版保留 |
+| 確認無他人變動，以新時間戳及已核准的完整值復原 | 200 | 兩個草稿鍵重新存在 |
+| 已有公開版，正文另有待發佈差異，同時要求 `propertiesOnly` 和 `publish` | 409 | 公開版不變，應交由作者覆核整篇文章 |
+
+遇到遺失欄位先停寫，對照先前快照和目前版本。任何同時編輯都要交由作者合併，避免拿新時間戳直接重送舊資料。
+
 ## 寫入失敗時要保留甚麼
 
 更新前保存原始 `data` 和 `updatedAt`。範本文章缺少版本時間或版本已落後會收到 409。網址變動也會觸發 409，改址要用移動流程。重新取得最新資料，再由使用者確認保留哪些修改。

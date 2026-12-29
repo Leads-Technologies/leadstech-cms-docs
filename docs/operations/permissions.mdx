@@ -80,6 +80,73 @@ flowchart TD
 
 **Local API**　代表使用者時要帶 `req`、`user` 及 `overrideAccess: false`。交付服務另有獨立的站點驗證、查詢範圍及輸出過濾。不要複製其內部高權限查詢到一般端點。
 
+## 先分辨版本讀取及還原
+
+`GET /api/<collection>/versions` 與 `GET /api/<collection>/versions/:id` 均會執行 `readVersions`。單筆使用歷史版本 ID，清單成功不能保證可以讀取指定歷史。`POST /api/<collection>/versions/:id` 可能改動公開內容。還原會找到原文件，按要寫入的每種狀態檢查 `update`，若有條件式授權則合併限制。不可用還原來測試讀權。
+
+| 已啟用集合 | 歷史清單及單筆讀取條件 | Core 設定，路徑相對於 `apps/cms/src` |
+|---|---|---|
+| [pages](/docs/api/explorer?kind=http&q=%2Fapi%2Fpages%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。 | `collections/Pages/index.ts:59` |
+| [posts](/docs/api/explorer?kind=http&q=%2Fapi%2Fposts%2Fversions) | 須有後台權，且未採站點成員模式或為平台管理員。 | `collections/Posts/index.ts:48` |
+| [events](/docs/api/explorer?kind=http&q=%2Fapi%2Fevents%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。 | `contentModels/collections.ts:79` |
+| [news](/docs/api/explorer?kind=http&q=%2Fapi%2Fnews%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。 | `contentModels/collections.ts:79` |
+| [content-definitions](/docs/api/explorer?kind=http&q=%2Fapi%2Fcontent-definitions%2Fversions) | 未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。 | `contentModels/dynamic.ts:134–145` |
+| [content-entries](/docs/api/explorer?kind=http&q=%2Fapi%2Fcontent-entries%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。 | `contentModels/dynamic.ts:416` |
+| [entry-layouts](/docs/api/explorer?kind=http&q=%2Fapi%2Fentry-layouts%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。寫入另受 packageInstall 限制。 | `contentModels/entryLayouts.ts:41–44` |
+| [studio-sections](/docs/api/explorer?kind=http&q=%2Fapi%2Fstudio-sections%2Fversions) | 公開共用區塊上下文拒絕讀版本。其餘核對編輯或成員資格、共用變體及獲配站點。 | `collections/StudioSections.ts:40–60,426` |
+| [site-layouts](/docs/api/explorer?kind=http&q=%2Fapi%2Fsite-layouts%2Fversions) | adminOnly，須為平台管理員。 | `sharedBlocks/siteLayout.ts:68` |
+| [page-templates](/docs/api/explorer?kind=http&q=%2Fapi%2Fpage-templates%2Fversions) | 按 version.site 的 manage 權篩選。 | `pageTemplates/policy.ts:274` |
+| [variants](/docs/api/explorer?kind=http&q=%2Fapi%2Fvariants%2Fversions) | 按 version.site 的 commerce 權篩選。 | `commerce/plugin.ts:242–244` |
+| [products](/docs/api/explorer?kind=http&q=%2Fapi%2Fproducts%2Fversions) | 按 version.site 的 commerce 權篩選。 | `commerce/plugin.ts:315–320` |
+
+`content-definitions` 的例外來自鎖定版 Payload 的 `collections/operations/findVersions.js`、`findVersionByID.js` 及 `auth/executeAccess.js`。還原判定見 `collections/operations/restoreVersion.js`。升級時分別覆核這四處。
+
+### 八種身分的清單抽驗
+
+基線的合成示範庫，每身分每集合只讀第一頁一筆，合計 96 次，56 次 200、40 次 403。下表的 200 **包括空清單**。未由此驗證單筆、跨站歷史、GraphQL 或還原權。
+
+| 身分 | 200 次數 | 回 200 的集合範圍 |
+|---|---:|---|
+| 匿名 | 0 | 無 |
+| 平台 viewer | 7 | pages、posts、events、news、content-definitions、content-entries、entry-layouts |
+| 平台 editor | 8 | 同上，加 studio-sections |
+| 平台 reviewer | 8 | 同平台 editor |
+| 平台管理員 | 12 | 全部 |
+| 站點 viewer | 7 | 本次結果同平台 viewer |
+| 站點成員 | 7 | 平台 viewer 清單移除 posts，加入 studio-sections |
+| 站點寫作者 | 7 | 同站點成員 |
+
+複驗須為兩個隔離示範站各準備可識別歷史，記錄每筆的 parent、version.site 和狀態，對清單與指定版本分別斷言。還原另用獲批的可拋棄副本，核對草稿、公開版、拒絕後是否零變更，以及其他站維持原狀。
+
+## 哪些寫入固定被拒絕
+
+[按操作狀態篩選](/docs/api/explorer?kind=http&state=固定拒絕)。下表是六個封閉集合以外的 **20 個資源**，涵蓋 53 組 HTTP 標準寫入及 25 個 GraphQL mutation。各操作在五種靜態身分都拒絕，包括平台管理員。`update` 和 `delete` 各可有單筆及批次入口。`duplicate` 另走建立，索引獨立標示。受信任服務內部寫入、受條件限制的操作及 `?` 未決格另計。
+
+| 資源 | 固定拒絕操作 | HTTP / GraphQL | Core 判定位置 |
+|---|---|---:|---|
+| `addresses` | delete | 2 / 1 | `commerce/plugin.ts:94–102,123–135,408` |
+| `ai-embeddings` | create、update | 3 / 2 | `ai/search.ts:36` |
+| `ai-usage` | create、delete、update | 5 / 3 | `ai/usage.ts:7,22` |
+| `asset-comments` | create、delete、update | 5 / 0 | `dam/timeline.ts:10–19` |
+| `audit-logs` | create、delete、update | 5 / 3 | `collections/AuditLogs.ts:8,25–29` |
+| `carts` | delete | 2 / 1 | `commerce/plugin.ts:94–102,123–135,150–151,347` |
+| `commerce-categories` | delete | 2 / 1 | `commerce/categories.ts:37–41` |
+| `commerce-promotions` | delete | 2 / 1 | `commerce/demoV1.ts:42–52` |
+| `media-versions` | create、delete、update | 5 / 0 | `dam/versions.ts:38–47` |
+| `not-found-hits` | create、update | 3 / 2 | `siteHealth/notFound.ts:7–9` |
+| `orders` | delete | 2 / 1 | `commerce/plugin.ts:94–102,123–135,348–349` |
+| `products` | delete | 2 / 1 | `commerce/plugin.ts:94–102,315–320` |
+| `site-health` | update | 1 / 1 | `siteHealth/index.ts:10–12` |
+| `site-tree` | update | 1 / 1 | `siteTree/tree.ts:74–78` |
+| `storefront-customers` | delete | 2 / 1 | `commerce/plugin.ts:94–102,205–207` |
+| `transactions` | delete | 2 / 1 | `commerce/plugin.ts:94–102,123–135,177–178,407` |
+| `translation-jobs` | create、update | 3 / 2 | `ai/translationJobs.ts:25,40–49` |
+| `variantOptions` | delete | 2 / 1 | `commerce/plugin.ts:94–102,310–312` |
+| `variantTypes` | delete | 2 / 1 | `commerce/plugin.ts:94–102,306–308` |
+| `variants` | delete | 2 / 1 | `commerce/plugin.ts:94–102,242–244` |
+
+例如 `audit-logs` 由稽核流程寫入，直接呼叫 `createAuditLog` 不會因此取得權限。`site-tree` 和 `site-health` 的一般更新同樣拒絕。需要處理業務資料時先找所屬流程，不能改用高權限 Local API 繞過。
+
 ## 原始碼索引
 
 - `apps/cms/src/access/roles.ts`
@@ -96,3 +163,20 @@ flowchart TD
 - `apps/cms/src/contentModels/modelFolders.ts`
 - `apps/cms/src/commerce/demoV1.ts`
 - `apps/cms/src/plugins/index.ts`
+- `apps/cms/src/collections/Pages/index.ts`
+- `apps/cms/src/collections/Posts/index.ts`
+- `apps/cms/src/contentModels/collections.ts`
+- `apps/cms/src/collections/StudioSections.ts`
+- `apps/cms/src/sharedBlocks/siteLayout.ts`
+- `apps/cms/src/pageTemplates/policy.ts`
+- `apps/cms/src/commerce/plugin.ts`
+- `apps/cms/src/ai/search.ts`
+- `apps/cms/src/ai/usage.ts`
+- `apps/cms/src/dam/timeline.ts`
+- `apps/cms/src/collections/AuditLogs.ts`
+- `apps/cms/src/commerce/categories.ts`
+- `apps/cms/src/dam/versions.ts`
+- `apps/cms/src/siteHealth/notFound.ts`
+- `apps/cms/src/siteHealth/index.ts`
+- `apps/cms/src/siteTree/tree.ts`
+- `apps/cms/src/ai/translationJobs.ts`

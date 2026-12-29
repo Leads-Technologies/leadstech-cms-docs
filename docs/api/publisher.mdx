@@ -38,6 +38,7 @@ flowchart TD
 | `PUBLISH_DISCOVERY_PREFIXES` | 經 `/api/pages` 按已發佈狀態及 prefix 分頁發現 |
 | `WEBSITE_DYNAMIC_PATHS` | 由原生前端供應的動態路徑及子路徑 |
 | `PUBLISH_SIGNAL_FILE` | 編輯應用與 worker 間的更新訊號 |
+| `PUBLISH_CLOUDFLARE_ZONE`、`PUBLISH_CLOUDFLARE_TOKEN`、`PUBLISH_PUBLIC_ORIGIN` | 只用於快照邊緣清除。三項組合規則見[設定表](/docs/architecture/configuration)。程式套件的 `CDN_*` 設定不會開啟這條流程 |
 
 ## 更新為何可以獨立重試
 
@@ -48,6 +49,54 @@ flowchart TD
 ### 失敗發生在哪一邊
 
 只排除已配置的動態路徑及其子路徑。頁面抓取回 404 或 410 時會略過，若其餘步驟成功，新清單將移除該路徑。遇到互動表單或其他會中止建置的錯誤，切換前仍讀原清單。清除 CDN 失敗可以發生在切換之後，先核對來源版本、邊緣版本和下一次 worker 處理，勿直接把整套內容回退。
+
+### 在本機辨別清除失敗
+
+| 訊號 | 首個需要檢查的位置 | 復原後驗收 |
+|---|---|---|
+| 三項全缺 | `cloudflarePurgeFromEnv` 回 null，沒有清除呼叫 | 記錄為停用，按部署快取策略核對邊緣 |
+| 只提供部分、zone 格式錯或非 HTTPS 來源 | 模組初始化時拋錯，尚未進入迴圈的 try 區段 | 修正設定後重新啟動，應見新一次快照結果 |
+| 磁碟是新版，卻記錄 refresh failed | 清除可能失敗。非成功 HTTP、JSON 中 `success` 非真值、無效回應及逾時都要查 | 核對磁碟與邊緣的同一路徑。失敗時尚未更新 `edgeManifest`、`applied` 和 `lastSnapshot`，下一輪仍可能重建及重試 |
+| 清除完成 | 每批最多 20 個 URL，依序送出，每批逾時 10 秒 | 核對頁面、已移除路徑與資產，保留最後成功訊號和時間 |
+
+首次使用目前路徑清單。其後比較上次已清除與新 manifest 的路徑聯集及 hash，資產排除 `/_next/static/`。前一批成功後下一批仍可能失敗。`edgeManifest` 在記憶體內，重啟後要另外核對已刪路徑。請勿把清除接受回應當作所有節點已更新的證據。
+
+在 Core 根目錄執行。所有呼叫都注入程序內的示範接收器，毋須真實憑證，也不會送往供應商。
+
+```bash
+node --input-type=module <<'NODE'
+import assert from 'node:assert/strict'
+import { cloudflarePurgeFromEnv } from './apps/publish/cloudflare.mjs'
+
+const config = {
+  PUBLISH_CLOUDFLARE_ZONE: '0'.repeat(32),
+  PUBLISH_CLOUDFLARE_TOKEN: 'example-only',
+  PUBLISH_PUBLIC_ORIGIN: 'https://demo.invalid',
+}
+const paths = Array.from({ length: 21 }, (_, i) => '/demo/' + i)
+let accept = false
+const sizes = []
+async function fakeSend(_url, { body }) {
+  const { files } = JSON.parse(body)
+  sizes.push(files.length)
+  return Response.json({ success: accept }, { status: accept ? 200 : 403 })
+}
+assert.equal(cloudflarePurgeFromEnv({}, fakeSend), null)
+assert.throws(() => cloudflarePurgeFromEnv({ PUBLISH_PUBLIC_ORIGIN: 'https://demo.invalid' }, fakeSend))
+assert.throws(() => cloudflarePurgeFromEnv({ ...config, PUBLISH_PUBLIC_ORIGIN: 'http://demo.invalid/' }, fakeSend))
+assert.throws(() => cloudflarePurgeFromEnv({ ...config, PUBLISH_CLOUDFLARE_ZONE: 'demo' }, fakeSend))
+assert.deepEqual(sizes, [])
+const purge = cloudflarePurgeFromEnv(config, fakeSend)
+await assert.rejects(purge(paths), /403/)
+assert.deepEqual(sizes, [20])
+accept = true
+await purge(paths)
+assert.deepEqual(sizes, [20, 20, 1])
+console.log('PASS', sizes)
+NODE
+```
+
+`PASS [ 20, 20, 1 ]` 表示拒絕時只送第一批，下一次完整呼叫分 20 和 1。這段只驗證設定及送出函式，沒有運行背景迴圈。
 
 ## 上線前需另驗證
 
@@ -73,3 +122,4 @@ flowchart TD
 - `scripts/eds/source.mjs`
 - `scripts/eds/source.test.mjs`
 - `docs/guides/eds-content-source.md`
+- `apps/publish/cloudflare.mjs`

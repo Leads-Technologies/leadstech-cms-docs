@@ -51,10 +51,13 @@ sequenceDiagram
 |---|---|
 | 清單 | `manifest.json`，format 1、kind code、模組名、版本、核心範圍、合約版本 |
 | 能力 | components、customBlocks、loaders、integrations 均由清單宣告 |
-| 檔案 | `server.mjs`、`client.js`、`style.css` 及允許的 assets／public 資產，清單含大小及 SHA-256 |
+| 必要產物 | `server.mjs` 必須在檔案清單，缺檔就拒絕。每項含大小及 SHA-256 |
+| 按需產物 | 有瀏覽器互動才需要 `client.js`。匯入樣式可產生 `style.css`。`assets/` 和 `public/` 只包含獲准資產 |
 | 容量 | ZIP 50,000,000 bytes，展開 100,000,000 bytes，單檔 20,000,000 bytes，最多 500 項 |
 
 本版 ADR-013 已取消強制套件簽署。檔案摘要用作一致性檢查，不能證明作者身分。來源審查、安裝授權及隔離仍是不同防線。
+
+最小示範的 ZIP 只有 `manifest.json` 和 `server.mjs`，不應以缺少 JS 或 CSS 判為失敗。含瀏覽器元件及樣式的範例另有 `client.js`、`style.css`，靜態資產可在 `assets/` 或 `public/`。解包前先核對清單、檔名、體積和摘要，勿直接執行未受信的產物。見[可重現的四檔模組](/docs/extensions/blocks)。
 
 ## 訪客端的信任邊界
 
@@ -98,3 +101,6 @@ sequenceDiagram
 - `docs/adr/013-code-packages.md`
 - `apps/cms/src/customer/siteScope.ts`
 - `apps/cms/src/packageManager/integrationKeys.ts`
+- `packages/code-package/src/pack.ts`
+- `packages/code-package/src/project.ts`
+- `packages/code-package/src/package.test.ts`

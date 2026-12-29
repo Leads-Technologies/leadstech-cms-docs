@@ -14,7 +14,7 @@ import RequestMap from '@site/src/components/RequestMap';
 
 先選擇操作，再按圖中的步驟。每條路徑顯示請求在哪裏換身份、選版本或改變資料格式。
 
-**互動圖的兩個簡寫。** 「內容交付」中的 `/delivery/v1` 完整前綴為 `/api/delivery/v1`，各操作見[交付 API](/docs/api/delivery)。在「儲存草稿」中，瀏覽器提交 editor data。伺服器讀回原頁後，才經 `fromEditorData` 還原 `hero` 和 `layout`。傳送格式和衝突條件見[編輯器儲存流程](/docs/editing/editor)。
+「內容交付」以 `/api/delivery/v1` 為前綴，各操作見[交付 API](/docs/api/delivery)。草稿由伺服器讀回原頁後轉換，傳送格式和衝突條件見[編輯器儲存流程](/docs/editing/editor)。
 
 <RequestMap/>
 

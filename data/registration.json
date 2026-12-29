@@ -1,0 +1,686 @@
+{
+  "core": "2f7c632a7a3aa1281e7134007a8ef1d9fd54886e",
+  "registrations": 1105,
+  "routeDigest": "97b566878a5379f55f65ce63057b0d0948ea2a47a2023a5a26ea7dc82f89ec7e",
+  "unionDigest": "ef48334f060cad129c33db61c30845adb0f85f46ed8e063739b24122749fede8",
+  "extra": [
+    "DELETE /api/payload-folders",
+    "DELETE /api/payload-folders/:id",
+    "DELETE /api/payload-jobs",
+    "DELETE /api/payload-jobs/:id",
+    "DELETE /api/payload-kv",
+    "DELETE /api/payload-kv/:id",
+    "DELETE /api/payload-locked-documents",
+    "DELETE /api/payload-locked-documents/:id",
+    "DELETE /api/payload-mcp-api-keys",
+    "DELETE /api/payload-mcp-api-keys/:id",
+    "DELETE /api/payload-preferences",
+    "DELETE /api/payload-preferences/:id",
+    "DELETE /api/payload-preferences/:key",
+    "GET /api/globals/ai-settings/versions",
+    "GET /api/globals/ai-settings/versions/:id",
+    "GET /api/globals/content-access/versions",
+    "GET /api/globals/content-access/versions/:id",
+    "GET /api/globals/footer/versions",
+    "GET /api/globals/footer/versions/:id",
+    "GET /api/globals/header/versions",
+    "GET /api/globals/header/versions/:id",
+    "GET /api/globals/payload-jobs-stats/versions",
+    "GET /api/globals/payload-jobs-stats/versions/:id",
+    "GET /api/globals/site-health/versions",
+    "GET /api/globals/site-health/versions/:id",
+    "GET /api/globals/site-theme/versions",
+    "GET /api/globals/site-theme/versions/:id",
+    "GET /api/globals/site-tree/versions",
+    "GET /api/globals/site-tree/versions/:id",
+    "GET /api/globals/workflow-settings/versions",
+    "GET /api/globals/workflow-settings/versions/:id",
+    "GET /api/payload-folders",
+    "GET /api/payload-folders/:id",
+    "GET /api/payload-folders/:id/permissions",
+    "GET /api/payload-folders/count",
+    "GET /api/payload-folders/versions",
+    "GET /api/payload-folders/versions/:id",
+    "GET /api/payload-jobs",
+    "GET /api/payload-jobs/:id",
+    "GET /api/payload-jobs/count",
+    "GET /api/payload-jobs/handle-schedules",
+    "GET /api/payload-jobs/versions",
+    "GET /api/payload-jobs/versions/:id",
+    "GET /api/payload-kv",
+    "GET /api/payload-kv/:id",
+    "GET /api/payload-kv/count",
+    "GET /api/payload-kv/versions",
+    "GET /api/payload-kv/versions/:id",
+    "GET /api/payload-locked-documents",
+    "GET /api/payload-locked-documents/:id",
+    "GET /api/payload-locked-documents/count",
+    "GET /api/payload-locked-documents/versions",
+    "GET /api/payload-locked-documents/versions/:id",
+    "GET /api/payload-mcp-api-keys",
+    "GET /api/payload-mcp-api-keys/:id",
+    "GET /api/payload-mcp-api-keys/count",
+    "GET /api/payload-mcp-api-keys/init",
+    "GET /api/payload-mcp-api-keys/me",
+    "GET /api/payload-mcp-api-keys/versions",
+    "GET /api/payload-mcp-api-keys/versions/:id",
+    "GET /api/payload-preferences",
+    "GET /api/payload-preferences/:id",
+    "GET /api/payload-preferences/:key",
+    "GET /api/payload-preferences/count",
+    "GET /api/payload-preferences/versions",
+    "GET /api/payload-preferences/versions/:id",
+    "PATCH /api/payload-folders",
+    "PATCH /api/payload-folders/:id",
+    "PATCH /api/payload-folders/:id/permissions",
+    "PATCH /api/payload-jobs",
+    "PATCH /api/payload-jobs/:id",
+    "PATCH /api/payload-kv",
+    "PATCH /api/payload-kv/:id",
+    "PATCH /api/payload-locked-documents",
+    "PATCH /api/payload-locked-documents/:id",
+    "PATCH /api/payload-mcp-api-keys",
+    "PATCH /api/payload-mcp-api-keys/:id",
+    "PATCH /api/payload-preferences",
+    "PATCH /api/payload-preferences/:id",
+    "POST /api/globals/ai-settings/access",
+    "POST /api/globals/ai-settings/versions/:id",
+    "POST /api/globals/content-access/access",
+    "POST /api/globals/content-access/versions/:id",
+    "POST /api/globals/footer/access",
+    "POST /api/globals/footer/versions/:id",
+    "POST /api/globals/header/access",
+    "POST /api/globals/header/versions/:id",
+    "POST /api/globals/payload-jobs-stats/access",
+    "POST /api/globals/payload-jobs-stats/versions/:id",
+    "POST /api/globals/site-health/access",
+    "POST /api/globals/site-health/versions/:id",
+    "POST /api/globals/site-theme/access",
+    "POST /api/globals/site-theme/versions/:id",
+    "POST /api/globals/site-tree/access",
+    "POST /api/globals/site-tree/versions/:id",
+    "POST /api/globals/workflow-settings/access",
+    "POST /api/globals/workflow-settings/test-email",
+    "POST /api/globals/workflow-settings/versions/:id",
+    "POST /api/payload-folders",
+    "POST /api/payload-folders/:id/duplicate",
+    "POST /api/payload-folders/access/:id?",
+    "POST /api/payload-folders/versions/:id",
+    "POST /api/payload-jobs",
+    "POST /api/payload-jobs/:id/duplicate",
+    "POST /api/payload-jobs/access/:id?",
+    "POST /api/payload-jobs/versions/:id",
+    "POST /api/payload-kv",
+    "POST /api/payload-kv/:id/duplicate",
+    "POST /api/payload-kv/access/:id?",
+    "POST /api/payload-kv/versions/:id",
+    "POST /api/payload-locked-documents",
+    "POST /api/payload-locked-documents/:id/duplicate",
+    "POST /api/payload-locked-documents/access/:id?",
+    "POST /api/payload-locked-documents/versions/:id",
+    "POST /api/payload-mcp-api-keys",
+    "POST /api/payload-mcp-api-keys/access/:id?",
+    "POST /api/payload-mcp-api-keys/first-register",
+    "POST /api/payload-mcp-api-keys/forgot-password",
+    "POST /api/payload-mcp-api-keys/login",
+    "POST /api/payload-mcp-api-keys/logout",
+    "POST /api/payload-mcp-api-keys/refresh-token",
+    "POST /api/payload-mcp-api-keys/reset-password",
+    "POST /api/payload-mcp-api-keys/unlock",
+    "POST /api/payload-mcp-api-keys/verify/:id",
+    "POST /api/payload-mcp-api-keys/versions/:id",
+    "POST /api/payload-preferences",
+    "POST /api/payload-preferences/:id/duplicate",
+    "POST /api/payload-preferences/:key",
+    "POST /api/payload-preferences/access/:id?",
+    "POST /api/payload-preferences/versions/:id"
+  ],
+  "flags": [
+    {
+      "slug": "pages",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "posts",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "events",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "news",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "content-definitions",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "content-entries",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "entry-layouts",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "model-definition-folders",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "media",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "media-tags",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "asset-collections",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "asset-metadata-schemas",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "tags",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "categories",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "users",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "studio-sections",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "shared-block-folders",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "content-model-folders",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "form-folders",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "ai-providers",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "ai-models",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "sites",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "site-roots",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "site-layouts",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "page-templates",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "page-template-policies",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "audit-logs",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "ai-usage",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "ai-embeddings",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "translation-jobs",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "not-found-hits",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "editor-comments",
+      "versions": false,
+      "drafts": false,
+      "graphQL": false,
+      "verify": false
+    },
+    {
+      "slug": "page-version-labels",
+      "versions": false,
+      "drafts": false,
+      "graphQL": false,
+      "verify": false
+    },
+    {
+      "slug": "media-versions",
+      "versions": false,
+      "drafts": false,
+      "graphQL": false,
+      "verify": false
+    },
+    {
+      "slug": "asset-comments",
+      "versions": false,
+      "drafts": false,
+      "graphQL": false,
+      "verify": false
+    },
+    {
+      "slug": "storefront-customers",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "approval-requests",
+      "versions": false,
+      "drafts": false,
+      "graphQL": false,
+      "verify": false
+    },
+    {
+      "slug": "content-packages",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "code-packages",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "integration-keys",
+      "versions": false,
+      "drafts": false,
+      "graphQL": false,
+      "verify": false
+    },
+    {
+      "slug": "package-versions",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "package-restore-points",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "commerce-categories",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "commerce-promotions",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "bundled-products",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "inventory-reservations",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "coupon-codes",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "addresses",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "variants",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "variantTypes",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "variantOptions",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "products",
+      "versions": true,
+      "drafts": true,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "carts",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "orders",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "transactions",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "redirects",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "forms",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "form-submissions",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "search",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-mcp-api-keys",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-kv",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-jobs",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-folders",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-locked-documents",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-preferences",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-migrations",
+      "versions": false,
+      "drafts": false,
+      "graphQL": false,
+      "verify": false
+    },
+    {
+      "slug": "header",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "footer",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "site-theme",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "workflow-settings",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "content-access",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "ai-settings",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "site-tree",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "site-health",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    },
+    {
+      "slug": "payload-jobs-stats",
+      "versions": false,
+      "drafts": false,
+      "graphQL": true,
+      "verify": false
+    }
+  ],
+  "schema": {
+    "committed": "4b1be3d12ba5fd27024c4409696ac8b2b333abd77b9487f9873c4e1fd43eb930",
+    "reconstructed": "57de1e98b4ab67161625aabcb004b0c788b98cec6bf5c7f40fea90d89402e8ba",
+    "difference": [
+      {
+        "key": "ContentDefinition_site_operator.exists",
+        "committed": null,
+        "reconstructed": "exists: Boolean"
+      },
+      {
+        "key": "Tag_title_operator.exists",
+        "committed": null,
+        "reconstructed": "exists: Boolean"
+      },
+      {
+        "key": "versionsContentDefinition_version__site_operator.exists",
+        "committed": null,
+        "reconstructed": "exists: Boolean"
+      }
+    ]
+  }
+}

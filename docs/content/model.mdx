@@ -34,6 +34,8 @@ erDiagram
 | 共享版面及內容 | `site-layouts`、`studio-sections` | 網站、語言或區塊引用 | 繼承、覆寫及各自發佈狀態 |
 | 素材 | `media` | 素材 ID 和檔案版本 | 資料夾、下載權與衍生檔設定 |
 
+**圖外的素材標籤關係。** `media.tags` 指向舊 `media-tags`，`media.tagTree` 指向現行 `tags`。統一遷移保留兩套關聯。查詢及篩選必須使用正確集合的 ID，詳見[素材標籤遷移](/docs/content/media)。
+
 ## 定義、內容、版面與版本
 
 ```mermaid
@@ -76,3 +78,4 @@ flowchart LR
 - `apps/cms/src/sharedBlocks/siteLayout.ts`
 - `apps/cms/src/collections/StudioSections.ts`
 - `apps/cms/src/migrations/20261207_025636_site_layouts.ts`
+- `apps/cms/src/migrations/20261209_235900_unify_media_tags.ts`

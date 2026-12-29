@@ -89,11 +89,20 @@ GraphQL 在進入集合處理器前會先檢查輸入。即使後台在某種模
 
 ## 哪些根欄位並非一般業務入口
 
-`editor-comments`、`page-version-labels`、`approval-requests` 和 `integration-keys` 的 GraphQL 設定關閉。`CodePackage`、`PackageVersion` 可見簽名，一般 CRUD 對靜態角色仍封閉。`docAccess…` 是權限檢查，不能當成讀取內容成功的證據。若遇權限失敗，應找所屬的[審批](/docs/editing/approval)或[程式套件](/docs/extensions/code)服務。
+比對時以 REST.md 的 59 個集合章節為一側，另一側只計已產生集合根欄位的集合。全域設定另計。
+
+| 差集 | 集合 | 如何選入口 |
+|---|---|---|
+| REST 有章節，GraphQL 關閉 | `editor-comments`、`page-version-labels`、`asset-comments`、`media-versions`、`approval-requests`、`integration-keys` | 依資源使用編輯器、審批、DAM 時間軸及檔案版本或套件服務。REST 有章節仍可能封閉直接 CRUD |
+| GraphQL 有根欄位，REST 無獨立章節 | `payload-mcp-api-keys`、`payload-kv`、`payload-jobs`、`payload-folders`、`payload-locked-documents`、`payload-preferences` | 這六個是框架集合，HTTP 另查[註冊補表](/docs/api/registrations)。偏好設定省略 ID 的 POST 可能寫入 |
+
+`payload-migrations` 是兩側均未提供上述清單的內部集合。另有 [25 個固定拒絕的一般 mutation](/docs/operations/permissions)，可在 GraphQL 分頁按「固定拒絕」篩選。
+
+`CodePackage`、`PackageVersion` 可見簽名，一般 CRUD 對靜態角色仍封閉。`docAccess…` 是權限檢查，不能當成讀取內容成功的證據。若遇權限失敗，應找所屬的[審批](/docs/editing/approval)或[程式套件](/docs/extensions/code)服務。
 
 需要找引數時，在 [GraphQL 分頁](/docs/api/explorer?kind=graphql)先找根欄位，再展開核對完整簽名。例子包括 `Page` 的 `id: Int!` 及 `Pages` 的 `where: Page_where`。
 
-[逐項引數 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/graphql-2f7c632a.csv) 也可用引數反查根欄位。篩選 `operation = Query`、`argument = where` 會列出各查詢相應的輸入型別。`argumentType` 保存清單及非空標記。篩選 `argument` 空白可找到沒有引數的根欄位。
+[逐項引數 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/graphql-2f7c632a.csv) 也可用引數反查根欄位。篩選 `operation = Query`、`argument = where` 會列出各查詢相應的輸入型別。`argumentType` 保存清單及非空標記。篩選 `argument` 空白可找到沒有引數的根欄位。
 
 ## 原始碼索引
 

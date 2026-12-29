@@ -1,0 +1,104 @@
+[
+  {
+    "section": "agents",
+    "doc": "ai/assistant",
+    "name": "編輯助手",
+    "retired": 3
+  },
+  {
+    "section": "architecture",
+    "doc": "architecture/overview",
+    "name": "系統全景",
+    "retired": 14
+  },
+  {
+    "section": "case-studies",
+    "doc": "extensions/core-development",
+    "name": "核心擴充實例",
+    "retired": 6
+  },
+  {
+    "section": "evaluation",
+    "doc": "ai/validation",
+    "name": "本機驗證",
+    "retired": 7
+  },
+  {
+    "section": "faq",
+    "doc": "operations/diagnostics",
+    "name": "故障排查",
+    "retired": 7
+  },
+  {
+    "section": "fundamentals",
+    "doc": "operations/local",
+    "name": "本機環境",
+    "retired": 8
+  },
+  {
+    "section": "mcp",
+    "doc": "ai/mcp",
+    "name": "MCP 連線",
+    "retired": 18
+  },
+  {
+    "section": "observability",
+    "doc": "operations/diagnostics",
+    "name": "故障排查",
+    "retired": 5
+  },
+  {
+    "section": "orchestration",
+    "doc": "operations/jobs",
+    "name": "背景工作",
+    "retired": 16
+  },
+  {
+    "section": "overview",
+    "doc": "architecture/overview",
+    "name": "系統全景",
+    "retired": 7
+  },
+  {
+    "section": "rag",
+    "doc": "ai/search",
+    "name": "搜尋與索引",
+    "retired": 16
+  },
+  {
+    "section": "references",
+    "doc": "operations/reference",
+    "name": "版本與依據",
+    "retired": 5
+  },
+  {
+    "section": "reliability",
+    "doc": "operations/database",
+    "name": "資料庫與備份",
+    "retired": 8
+  },
+  {
+    "section": "security",
+    "doc": "operations/permissions",
+    "name": "權限與稽核",
+    "retired": 9
+  },
+  {
+    "section": "technology",
+    "doc": "architecture/workspace",
+    "name": "程式庫與依賴",
+    "retired": 12
+  },
+  {
+    "section": "tool-calling",
+    "doc": "ai/tool-design",
+    "name": "擴充 MCP",
+    "retired": 6
+  },
+  {
+    "section": "tools",
+    "doc": "ai/tools",
+    "name": "MCP 工具索引",
+    "retired": 6
+  }
+]

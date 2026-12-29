@@ -37,16 +37,28 @@ sequenceDiagram
 | `POST /preview` | `previewPagePackage` |
 | `POST /install` | `installPagePackageDraft` |
 
-**檢查預覽的最終路徑。** 候選清單按根及標題或 slug 找頁，`visual` 頁可以出現在清單內而被匯出拒絕。指定新的 `slug` 會將目的地改為該根的頂層路徑，須重新核對父子位置與衝突。相依超額、輸入太大或目的地不可用時停止安裝。REST 的大小檢查包括整體請求，MCP 檢查 `packageJson` 的 UTF-8 位元組，不能直接用字串長度估算。
+**檢查預覽的最終路徑。** 候選清單限指定語言根且須有 slug，搜尋字詞只比對標題，`visual` 頁可以出現在清單內而被匯出拒絕。指定新的 `slug` 會將目的地改為該根的頂層路徑，須重新核對父子位置與衝突。相依超額、輸入太大或目的地不可用時停止安裝。REST 的大小檢查包括整體請求，MCP 檢查 `packageJson` 的 UTF-8 位元組，不能直接用字串長度估算。
 
 REST 預覽使用 `package` 物件。MCP 使用 `packageJson` 字串，最後安裝另要求 `confirmed=true`。就緒時計劃有效 10 分鐘，綁定操作者、輸入及當時摘要。目標已變、相依改變或預覽過期時要重新請求預覽。這套工具不提供整站安裝或直接發佈。
 
 ### 候選頁、內容大小和目的地
 
-`findPackagePages` 根據語言根、slug 及選用的標題查詢列出候選，每頁 30 筆。真正匯出時重讀含草稿的文件，另查站點、根、引用和編輯器類型。Visual 頁即使出現在清單，匯出仍回 422。
+`findPackagePages` 先限定 `root` 和 `slug.exists`，選填的 `query` 只套用 `title.contains`，每頁 30 筆。若標題是 Demo notice、slug 是 sample，搜尋 sample 不會因此找到該頁。真正匯出時重讀含草稿的文件，另查站點、根、引用和編輯器類型。Visual 頁即使出現在清單，匯出仍回 422。
 
+- 相依快取按 `[collection, value]` 序列化去重。空值不計，同一鍵再出現會沿用結果。250 個相異鍵尚未超額，第 251 個會回 400。個別不支援的集合仍可較早失敗。
 - 單頁 JSON 匯出以序列化後的位元組計，上限為 2 MiB 減 1 KiB。REST 檢查整個請求，MCP 額外檢查 `packageJson` 的字串長度及位元組數。不要以畫面字數推斷是否合格。
 - 來源為 `/guide/start` 時，省略新 slug 會查目的根下的 `/guide`。明傳 `start-new` 會改用頂層的 `/start-new`。必須核對預覽傳回的完整 path。父頁缺失、地址衝突、缺依賴和多重匹配都要先解決。
+
+### 單頁套件的邊界示範
+
+在 `2f7c632a` 與 `9018e8ae` 的套件服務使用小型示範欄位與記憶體資料存取替身，直接核對查詢、匯出、預覽及安裝要求。兩版結果相同。這組檢查沒有經過 HTTP、SDK、實際資料庫或正式審批。
+
+| 輸入 | 觀察 |
+|---|---|
+| 以標題片段查詢，再只用 slug | 篩選使用標題。只命中 slug 時無結果。visual 來源匯出回 422 |
+| 250 個不同引用加重複鍵及空值 | 執行 250 次引用查詢。再加一個不同鍵回 400 |
+| 序列化後剛好 2,096,128 bytes，再加一個 ASCII 字元 | 上限通過，再多 1 byte 回 413。包含多位元組文字，計算用 `Buffer.byteLength(JSON.stringify(result))` |
+| 目的根前綴 `/en`，沒有父頁 | `/en/guide/start` 預覽受阻。明傳 `start-new` 得 `/en/start-new`，預覽沒有寫入。以相符預覽執行安裝，只要求建立一份新草稿，另取新 ID |
 
 ## 整站 ZIP 的相依解析
 
@@ -54,28 +66,48 @@ REST 預覽使用 `package` 物件。MCP 使用 `packageJson` 字串，最後安
 flowchart TD
   accTitle: 網站 ZIP 的預覽、映射與發佈
   accDescr: 重裝已發佈的版本可在同次安裝寫入公開狀態。首次安裝產生 pending，部分記錄有例外。
-  A["讀取封包、站點<br/>及衝突策略"] --> B{"封包狀態？"}
+  A{"站點 manage 權？"} -->|否| No["403，停止"]
+  A -->|是| B{"封包狀態？"}
   B -->|previous| X["拒絕歷史版本操作"]
   B -->|uploaded 或 pending| C["預覽並確認變更與相依"]
   B -->|published| D["預覽 live 重裝<br/>確認時查 publish 權限"]
-  C --> E{"重驗 token 與相同計劃"}
-  D --> E
+  C --> Auth{"新格式含商務記錄<br/>但缺 commerce 權？"}
+  D --> Auth
+  Auth -->|是| No
+  Auth -->|否| E{"重驗 token 與相同計劃"}
   E -->|失效或變更| Z["停止並重新預覽"]
   E -->|通過| F["按相依次序寫入<br/>重建 ID 和引用"]
   F --> G{"live 重裝？"}
-  G -->|否| H["頁面及版面草稿<br/>保留待覆寫項<br/>及 pending 日誌"]
-  H -.-> N["無草稿的資源<br/>及普通頁面範本<br/>可能即時生效"]
-  H --> J["另行執行 publish<br/>重檢權限與待發佈內容"]
+  G -->|否| H{"一般記錄的動作"}
+  H -->|覆寫| Wait["記入 pendingOverwrites<br/>暫不覆寫"]
+  H -->|新增| New["現在寫入<br/>支援草稿通常用草稿"]
+  New -.-> Template["普通頁面範本實際寫入時<br/>強制公開"]
+  Wait --> J["另行 publish<br/>重檢權限與編輯衝突<br/>套用批准的覆寫"]
+  New --> J
   G -->|是| I["同次安裝可覆寫及發佈<br/>合併日誌<br/>維持 published"]
   I --> K["核對網站、CDN<br/>及回復條件"]
   J --> K
 ```
 
 :::danger[安裝前先讀 phase，重裝可能立即改變公開網站]
-`previous` 拒絕歷史版本重裝。`uploaded` 初次安裝及 `pending` 重裝走待發佈流程，但無草稿能力的資料會直接寫入。普通 `page-templates` 若沒有 `contentModel`，為供相依頁面使用，安裝時會強制發佈。
+`previous` 拒絕歷史版本重裝。`uploaded` 初次安裝及 `pending` 重裝走待發佈流程。請先分清新增和覆寫。普通 `page-templates` 若沒有 `contentModel`，為供相依頁面使用，在**實際寫入時**強制發佈。待覆寫項要等到套用才會寫入。
 
 `published` 的重裝走 `live`。確認時計劃須相符、預覽憑證有效且操作者有發佈權。同一次安裝可立即套用覆寫及發佈，並合併變更日誌。若另有待安裝版本，先停下核對衝突。禁止將此操作交由無人監管的代理執行。
 :::
+
+### 分開核對安裝和發佈
+
+安裝預覽與確認都要有 `manage`。新格式含商務記錄時還查 `commerce`，舊式僅快照格式另行判斷。確認 live 重裝時另查 `publish`。獨立發佈只接受 pending，需 `manage` 和 `publish`，涉及商務的日誌或待覆寫項再驗 `commerce`。
+
+| 一般記錄規劃 | 非 live 確認安裝 | 另行發佈或 live 差異 |
+|---|---|---|
+| same、skip | 略過該筆 | 核對未改動 |
+| create，支援草稿 | 一般先寫草稿，普通範本例外 | live 依來源公開狀態判定，不能假設全數公開 |
+| create，無草稿 | 立即建立，可見性依資源讀取規則 | 確認建立前後的讀取結果 |
+| overwrite，已有目的 ID | 不論有沒有草稿，先記錄 `pendingOverwrites`，保留目標 ID、來源 ID 及修訂 | pending 發佈再比對編輯和決策。live 可同次寫入 |
+| 普通範本 | 新增當下強制公開，延後覆寫時仍保留舊值 | 實際寫入才強制公開 |
+
+此表限 `RECORD_SPECS` 的處理迴圈。頁面、網站版面、媒體及目錄各有另外步驟。逐項比較安裝後與發佈後的草稿、公開版、對應 ID、日誌及待覆寫清單。
 
 預覽時保留目標站點、封包版本、`phase`、衝突策略、相依項目及公開前後的驗收網址。負責人確認影響及回復點後才提交相同計劃。再讀安裝日誌、公開頁面和快取結果。`pending` 另走 publish，勿在 `live` 重裝後假設仍有第二次發佈確認。
 
@@ -100,3 +132,4 @@ flowchart TD
 - `apps/cms/src/packageManager/websiteArchiveService.ts`
 - `apps/cms/src/packageManager/restorePoints.ts`
 - `apps/cms/src/packageManager/endpoints.ts`
+- `apps/cms/src/packageManager/portable.ts`

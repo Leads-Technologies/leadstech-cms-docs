@@ -46,6 +46,12 @@ flowchart TB
 
 `check-migration-drift.ts` 把最後的 JSON 快照複製到臨時目錄，從配置計算有沒有新的結構差異。它不會逐筆驗證現存業務資料。正式服務啟動可使用 `prodMigrations`。`next build` 階段停用該設定，避免建置程序同時套用遷移。`PAYLOAD_DB_PUSH=true` 只適合可拋棄的本機資料庫。
 
+:::warning 遷移只派一個執行者
+在 PostgreSQL 17.12 的獨立空庫強制以 `NODE_ENV=production` 啟動基線 CLI，曾在 `20261220_095708_blocks_as_json` 看到同名遷移再次開始，一條連線停在交易中，另一條等鎖。這組設定下，資料庫適配器連線時可執行 `prodMigrations`，CLI 自己也會執行遷移。觀察限於這次組合，未判定所有環境都會重現。
+
+本機演練把 CLI 與應用啟動分開，確認沒有服務連線、`PAYLOAD_DB_PUSH=false`，以 `env -u NODE_ENV ./pnpmw payload migrate` 在**另一個空示範庫**完成 136 項。先檢查本機設定檔有否重新設定變量。若同一名稱重現或長時間無進度，停止送入下一批，查 `pg_stat_activity` 的狀態、交易起點與 `pg_blocking_pids(pid)`，交由資料庫負責人處理。不要中斷不明連線、手動補寫遷移紀錄或據此改動正式環境。
+:::
+
 ## 儲存條目遇到 503
 
 `contentModels/address.ts` 的 `lockContentAddress` 需從 `req.transactionID` 找到當前連線的交易 session，再以站點為單位取得交易級 advisory lock。檢查同一個交易內的 `transaction_isolation` 必須為 `read committed`。缺少 session 及其他隔離級別都會得到 503。這項規則適用於內容條目地址檢查，不能直接推廣到所有寫入。
@@ -79,6 +85,40 @@ flowchart TB
 | `form_submissions.form_id` 指向 `forms.id` | SET NULL | 同一快照把欄位列為非空。若仍有引用，直接將它置空可能違反約束，必須核對實際遷移及服務處理 |
 
 從[欄位路徑](/docs/content/dictionary)追溯候選位置，再查實際引用、草稿、已發佈版本及歷史版本。上述資料只供分析，不能單憑外鍵推斷一個站點的移除結果。
+
+### 實庫與快照對帳
+
+以下為 PostgreSQL 17.12 本機示範實測。基線空庫完成後，先將自訂備份還原到另一庫才升級，同時另建一個新版空庫比較。
+
+| Core 及起點 | 遷移總數 | 表 | 欄 | 索引 | 外鍵 | 實庫 CASCADE / SET NULL |
+|---|---:|---:|---:|---:|---:|---:|
+| `2f7c632a` 空庫 | 136 | 236 | 2,360 | 1,258 | 462 | 253 / 209 |
+| `9018e8ae` 空庫 | 138 | 236 | 2,362 | 1,260 | 462 | 253 / 209 |
+| `2f7c632a` 升至 `9018e8ae` | 138 | 236 | 2,362 | 1,260 | 462 | 253 / 209 |
+
+**七條實庫外鍵會連帶刪除。** 三次檢查都見以下差異。快照顯示 `SET NULL`，實庫為 `CASCADE`。這些是資料庫的物理約束，應用可能先封存、阻止移除或解除關係。
+
+| 來源欄 | 指向 |
+|---|---|
+| `code_packages.site_id` | `sites.id` |
+| `content_packages.site_id` | `sites.id` |
+| `integration_keys.site_id` | `sites.id` |
+| `inventory_reservations.product_id` | `products.id` |
+| `inventory_reservations.site_id` | `sites.id` |
+| `package_restore_points.site_id` | `sites.id` |
+| `package_versions.site_id` | `sites.id` |
+
+另有 **23 條**實庫 `SET NULL` 對應不可空的來源欄。若仍有子列，置空可能失敗。刪除前先核對引用數、保留政策、服務實際路徑及還原能力。上表只記錄觀察到的差異，資料保留政策仍待 Core 負責人確認。
+
+在 Docs 根目錄執行以下唯讀檢查。先核實連線服務指向對應的隔離庫，設定 `SNAPSHOT` 為相應版本最後一份 migration JSON 的路徑。三個庫各執行一次。
+
+```bash
+set -o pipefail
+psql "service=demo_restore" -XqAt -v ON_ERROR_STOP=1 -f scripts/catalog.sql |
+  node scripts/compare-database.mjs "${SNAPSHOT:?}"
+```
+
+工具列出每個差異的來源欄、目標、刪除行為和可空性，另列出快照未載的欄位。最後核對表名、欄名和可空性、索引定義及外鍵組合的排序摘要。新版空庫和升級庫摘要相同。未識別快照、遺漏、新增或摘要改變都以非零狀態結束。先核對 PostgreSQL 版本與輸出格式，保留兩邊清單、人手審查變更及保留政策，再決定是否更新基準。這不涵蓋資料值、觸發器、角色、欄位型別與預設值的完整等價性。
 
 ## 備份應包含甚麼
 
@@ -127,6 +167,22 @@ pg_restore --exit-on-error --no-owner --no-privileges --dbname="service=demo_res
 
 **版本回退不會自動回退資料庫。** 若新結構仍兼容，先驗證舊應用可讀寫。若需復原資料，先決定如何保存備份後的新寫入，再由獲授權人員執行和驗收。
 
+### 從新版切回舊版時如何補回近期寫入
+
+本機另做了一次單筆寫入演練。`2f7c632a` 已建置的應用使用從示例組裝的模組。備份時同一頁有不同的公開版和草稿，另有一份公開及一份受限檔案。將備份副本升至 `9018e8ae` 後，透過 Local API 只改草稿標題一次。復原目標為**舊應用配還原後的舊結構**。本例未讓舊應用直接連上新結構。
+
+| 時點 | 動作 | 放行證據 |
+|---|---|---|
+| 切回前 | 暫停新增寫入，列出備份截止後的事件 | 本例一筆。記錄事件 ID、站點、頁面、原版更新時間與內容摘要、預期差異及處理決定 |
+| 0 至 0.63 秒 | 還原至獨立空庫 | 236 張表逐表比對筆數，全數相符 |
+| 至 0.67 秒 | 還原媒體至空目錄 | 兩檔 SHA-256 各自相符 |
+| 至 10.49 秒 | 用舊版對原草稿、站點、路徑、內容及更新時間，依事件套用已核准的標題差異一次，再讀回 | 1 筆已補、0 筆放棄、0 筆待處理。讀回的公開標題、草稿標題、站點、頁面及版面摘要與新版演練結果相符 |
+| 至 13.68 秒 | 啟動舊應用，分別經網站及作者來源讀回 | 公開首頁 200，無草稿標題。匿名請求草稿 404，公開檔案 200，受限檔案的兩個路徑均 403。授權後受限檔案、草稿及公開版各 200，內容相符 |
+
+發現重複事件先核對是否已套用。前置版本不符、相同欄位有衝突或權限不明就保留差異，交負責人裁決，停止切換。每筆記錄補回、已存在、經批准放棄或待處理，附回讀依據。不要整份覆蓋，也不要為補草稿而發佈。離線腳本使用 `disableRevalidate`，因為沒有 Next 請求上下文。快取與語意索引須另行核對。
+
+計時由開始還原至最後一次 HTTP 驗收。應用已預先建置，沒有外部流量。約 13.7 秒只供了解本機量級，未涵蓋故障發現、批准、角色重建、套件檔、物件儲存、DNS 切換或真實併發。正式 RTO 必須由故障起計至用戶端可用。
+
 ### 演練決策紀錄
 
 | 記錄項目 | 填寫內容 |
@@ -164,3 +220,5 @@ pg_restore --exit-on-error --no-owner --no-privileges --dbname="service=demo_res
 - `apps/cms/src/migrations/20261209_073220_storefront_variants.ts`
 - `apps/cms/src/migrations/20261209_135512_commerce_sites_languages.ts`
 - `apps/cms/src/migrations/20261228_101528_ltcms_520_521_shared_approval.json`
+- `apps/cms/src/collections/Pages/hooks/revalidatePage.ts`
+- `apps/cms/src/ai/search.ts`

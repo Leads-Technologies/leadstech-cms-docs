@@ -24,8 +24,8 @@ description: "標明本文件所用的核心版本、API 索引口徑、MCP 證�
 ```mermaid
 flowchart TD
   accTitle: 介面索引的證據來源
-  accDescr: 同一版 Core 有兩種 HTTP 統計。互動表格按產物計算，補表按實際註冊差集。MCP 探索與執行測試分開呈現。
-  Rest["REST.md 976"] --> Old["扣除 3 組重疊<br/>互動索引 992"]
+  accDescr: 同一版 Core 有兩種 HTTP 統計。互動表格整合產物與實際註冊差集。MCP 探索與執行測試分開呈現。
+  Rest["REST.md 976"] --> Old["扣除 3 組重疊<br/>原產物聯集 992"]
   Next["具名 Next.js 路由 19"] --> Old
   Config["Payload 預設註冊 1,105"] --> Total["扣除 2 組重疊<br/>預設範圍 1,122"]
   Next --> Total
@@ -40,7 +40,7 @@ flowchart TD
 | 項目 | 統計規則與限制 |
 |---|---|
 | [應用路由](/docs/architecture/paths) | 69 個 Next.js 頁面、處理器、版面及 404 檔案，另有 22 個具名後台檢視。與 API 有交集。 |
-| [HTTP](/docs/api/explorer) | 按方法及標準化路徑計算。預設註冊 1,105 + 具名路由 19 − 重疊 2 = 1,122 組，合計 685 個路徑樣式。互動表格保留 REST.md 與 Next.js 的 992 組，另外 130 組在[註冊補表](/docs/api/registrations)。未逐一對正式站發送請求。 |
+| [HTTP](/docs/api/explorer) | 按方法及標準化路徑計算。預設註冊 1,105 + 具名路由 19 − 重疊 2 = 1,122 組，合計 685 個路徑樣式。互動表格整合 REST.md 與 Next.js 的 992 組及其餘 130 組。後者在[註冊補表](/docs/api/registrations)。未逐一對正式站發送請求。 |
 | [GraphQL](/docs/api/explorer?kind=graphql) | Query 283、Mutation 264。只數根欄位，含參數和輸出型別，不重複計算巢狀欄位。 |
 | [資源與權限](/docs/api/explorer?kind=resources) | 59 個集合及 9 個全域設定。未包含所有內部集合，帶條件或無法靜態判定的權限要另驗。 |
 | [欄位字典](/docs/content/dictionary) | 66 個集合與 9 個全域設定，935 個頂層欄位。包括沒有獨立 REST 資源表的 7 個框架集合。 |
@@ -51,21 +51,21 @@ Central、Code Host、其他實例及外部模型服務有各自的入口。它�
 
 ## 離線查詢與交叉核對
 
-以下 CSV 按 Core `2f7c632a` 固定，使用 UTF-8。可從 GitHub 的檔案頁下載原檔，在試算表匯入時選逗號分隔，將路徑、識別及預設值欄當成文字。表格只有介面描述和設定結構，沒有站點記錄、私密設定值及工具回應。
+以下 CSV 按 Core `2f7c632a` 固定，使用 UTF-8。連結固定到保存表格的 Docs 提交。可從 GitHub 的檔案頁下載原檔，在試算表匯入時選逗號分隔，將路徑、識別及預設值欄當成文字。下載後以 `shasum -a 256 檔案名稱` 核對同版文件庫 `data/review.json` 的 `tables` 紀錄。表格只有介面描述和設定結構，沒有站點記錄、私密設定值及工具回應。
 
 | 清單 | 一列代表甚麼 | 查找例子 |
 |---|---|---|
-| [HTTP 方法與路徑](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/http-2f7c632a.csv) | 1,122 組。`indexSection` 分開 992 組互動索引及 130 組補表 | 用 `path` 和 `method` 同時篩選，另看 `conditions`。補表的 REST 行號留空 |
-| [遞迴欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/fields-2f7c632a.csv) | 75 個資源的 5,587 條欄位路徑，含 4,268 條區塊內路徑 | 按 `resource`、`path` 找設定，或以 `relationTo` 追蹤引用。見[欄位判讀](/docs/content/dictionary) |
-| [GraphQL 根欄位與引數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/graphql-2f7c632a.csv) | 547 個根欄位的 2,254 個引數，另保留 16 列無引數欄位 | 以 `operation`、`field` 和 `argument` 找輸入型別，行號指向已提交 SDL |
-| [現有 MCP 工具與參數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/mcp-2f7c632a.csv) | 23 個工具的 365 個頂層輸入，另保留一列無參數的 `listSitePackages` | 以 `tool` 及 `parameter` 對照 `permission` 和 `toolNotes`，另驗證實際金鑰的工具清單 |
-| [MCP 提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/mcp-proposals-2f7c632a.csv) | 16 項新工具、1 項既有搜尋擴充。未安裝 | 按 `priority` 和 `acceptance` 檢視提案。`searchContent` 在本表只描述建議的新增行為 |
+| [HTTP 方法與路徑](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/http-2f7c632a.csv) | 1,122 組。`indexSection` 分開 992 組原產物聯集及 130 組補表 | 用 `path` 和 `method` 同時篩選，對照 `state`、`effectiveCheck` 及 `inactiveVersionTemplate`。補表的 REST 行號留空 |
+| [遞迴欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/fields-2f7c632a.csv) | 75 個資源的 5,587 條欄位路徑，含 4,268 條區塊內路徑 | 按 `resource`、`path` 找設定，或以 `relationTo` 追蹤引用。見[欄位判讀](/docs/content/dictionary) |
+| [GraphQL 根欄位與引數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/graphql-2f7c632a.csv) | 547 個根欄位的 2,254 個引數，另保留 16 列無引數欄位 | 以 `operation`、`field` 和 `argument` 查詢，`effectiveCheck` 列條件，行號指向已提交 SDL |
+| [現有 MCP 工具與參數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/mcp-2f7c632a.csv) | 23 個工具的 365 個頂層輸入，另保留一列無參數的 `listSitePackages` | 以 `tool` 及 `parameter` 對照 `permission` 和 `toolNotes`。`boundaryResult` 是邊界測試結果，`readback` 列出業務核對要求 |
+| [MCP 提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/mcp-proposals-2f7c632a.csv) | 16 項新工具、1 項既有搜尋擴充。未安裝 | 按 `priority` 和 `acceptance` 檢視提案。`searchContent` 在本表只描述建議的新增行為 |
 
 各表的空白參數列為了保留無輸入的操作。統計輸入項目時，先排除空白欄。這些清單只供查詢，不能直接用作批次執行計劃或角色授權表。
 
 ## 版本差異與操作前核對
 
-這份手冊的固定基線為 `2f7c632a`。以下是 2026-12-30 以另一份乾淨副本重建 `9018e8ae` 設定後的差異，不能用來推斷任何站點的實際部署。
+手冊的固定基線為 `2f7c632a`。下表保留 2026-12-30 兩個指定版本的歷史對照，不能用來推斷任何站點的實際部署。
 
 | 項目 | `2f7c632a` | `9018e8ae` |
 |---|---|---|
@@ -74,7 +74,7 @@ Central、Code Host、其他實例及外部模型服務有各自的入口。它�
 | HTTP 註冊及具名路徑 | 1,122 組 | 1,125 組 |
 | GraphQL 根欄位 | 547 | 547。輸入及巢狀型別可有變化。 |
 
-新增的三條路徑是 `GET /api/payload-folders/trash-roots`、`POST /api/payload-folders/:id/trash-tree` 和 `POST /api/payload-folders/:id/restore-tree`。媒體刪除審批在後一版改為設定 `deletedAt`。若使用後一版，另核對回收、還原、素材版本衝突及下載條件。未在這一輪對後一版執行全部資料遷移或外部整合。
+新增的三條路徑是 `GET /api/payload-folders/trash-roots`、`POST /api/payload-folders/:id/trash-tree` 和 `POST /api/payload-folders/:id/restore-tree`。媒體刪除審批在後一版改為設定 `deletedAt`。若使用後一版，另核對回收、還原、素材版本衝突及下載條件。在隔離 PostgreSQL 17 分別從空庫套用 136 和 138 個遷移，另以基線副本升級至 138 個遷移。實體結構及回復演練見[資料庫與遷移](/docs/operations/database)。未連接正式實例或外部整合。
 
 這次比對還有 72 個模型宣告及 858 個既有頂層欄位的來源行號移動。這些行號變化與新增兩個欄位分開統計。更新版本時以資源 slug 及欄位名重新定位，保留原來的實測版本及日期。
 
@@ -87,7 +87,7 @@ Central、Code Host、其他實例及外部模型服務有各自的入口。它�
 1. 確認 Git 版本、套件鎖檔及遷移清單。讀取對應 ADR 和實際註冊點。
 2. 在隔離的核心副本執行 `./pnpmw generate:api-docs`，比較 REST 和 GraphQL 差異，再核對 `route.ts` 的具名方法。
 3. 以限定工具的金鑰及完整示範金鑰各自取得清單，核對輸入、預設值、錯誤和讀回結果。詳見[本機驗證紀錄](/docs/ai/validation)。
-4. 文件庫的 `npm run check:core -- ../leadstech-cms-core` 可核對版本、來源路徑及索引。原始回應、憑證及執行環境細節留在受控測試環境。
+4. 文件庫的 `npm run check:core -- ../leadstech-cms-core` 可核對版本、來源路徑及索引。先以 `npm run check:delta -- <另一版副本>` 列出差異，再按[驗收流程](/docs/operations/testing)更新核對紀錄。原始回應、憑證及執行環境細節留在受控測試環境。
 5. 更新內容、圖、索引和總數，通過靜態驗證及瀏覽器測試後才發佈文件。
 
 ## 原廠參考
@@ -95,6 +95,20 @@ Central、Code Host、其他實例及外部模型服務有各自的入口。它�
 - Payload 的 [REST](https://payloadcms.com/docs/rest-api/overview)、[Local API](https://payloadcms.com/docs/local-api/overview)、[GraphQL](https://payloadcms.com/docs/graphql/overview) 用作查閱通用介面。實際欄位和版本由此快照決定。
 - MCP 的[架構說明](https://modelcontextprotocol.io/docs/learn/architecture)、[生命週期](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)及[傳輸規格](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)用於辨識協議層次。
 - [Codex MCP 設定](https://developers.openai.com/codex/mcp/)用於設定已內建 Client 的開發主機。其他主機的配置格式可能不同。
+
+## 字型與建置依賴
+
+本網站自行提供 [Inter 授權原文](pathname:///licenses/inter-OFL.txt) 及 [JetBrains Mono 授權原文](pathname:///licenses/jetbrains-mono-OFL.txt)。兩份 OFL 文件均隨網站交付。建置時核對套件內的 LICENSE、靜態副本與最終產物。
+
+以下三個舊套件缺少 lockfile 的單一 `license` 欄位。安裝鎖定依賴後在 Docs 根目錄執行 `npm explain 套件名` 查完整引入路徑。下表只記錄實際附帶的證據，授權適用性仍須由發行負責人判斷。
+
+| 版本 | 其中一條引入鏈 | 在相應套件目錄核對 |
+|---|---|---|
+| `eval@0.1.8` | Docusaurus Core → eval | `LICENSE`、`package.json` 的 licenses 陣列，MIT |
+| `format@0.2.2` | Docusaurus Core → MDX Loader → remark-frontmatter → mdast-util-frontmatter → micromark-extension-frontmatter → fault → format | `Readme.md` 第 40 至 45 行及 licenses 陣列，MIT |
+| `require-like@0.1.2` | Docusaurus Core → eval → require-like | `License` 及 `Readme.md` 第 49 至 51 行，MIT |
+
+開發服務經 webpack-dev-server → sockjs 引入的 `uuid@8.3.2` 有棄用訊息。本版以 npm override 僅將 sockjs 的 uuid 鎖到 `11.1.1`。該版本超出上游原宣告範圍。用 Node 22 執行乾淨安裝，檢查 `npm ls uuid`、CommonJS `v4()` 及本機開發服務的瀏覽器查詢。日後升級先檢查上游相容版本，移除覆寫後重新驗證。
 
 ## 原始碼索引
 

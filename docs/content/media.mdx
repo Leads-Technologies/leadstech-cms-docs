@@ -32,6 +32,14 @@ flowchart TD
 
 **分享。** `asset-collections` 可用 `/:id/items` 更新成員、`/:id/share` 管理分享。分享路由會按集合、狀態、檔名和下載規則判斷。測試時另用沒有管理員 Cookie 的瀏覽器確認。分享連結應按存取憑證處理。
 
+產生圖片描述或批次補替代文字前，先審核[圖片及最多 100 個現有標籤送到模型的範圍](/docs/ai/assistant)。批次補字會直接寫入素材，兩種語言可能只成功其中一種。
+
+## 素材標籤遷移
+
+`20261209_235900_unify_media_tags` 讀取舊 `media-tags`，在共用標籤樹的 Media assets 分支比對或建立標籤，為舊 `media.tags` 關聯補上 `media.tagTree`。反向遷移保留兩套關聯，避免丟失後續編輯。
+
+`findMediaTags` 查舊集合。上載與目前 DAM 篩選要從可讀的 `tags` 樹按站點、路徑及標題確認 ID，再交給 `tagTree`。舊 ID 即使碰巧相同也不可直接套用。
+
 ## 圖片交付
 
 `GET /api/media/:id/rendition` 可使用預設規格或傳入尺寸。示範查詢為 `?w=960&h=540&fit=focal&fmt=webp&q=82`。
@@ -70,3 +78,5 @@ flowchart TD
 - `apps/cms/src/dam/metadataSchemas.ts`
 - `apps/cms/src/dam/collections.ts`
 - `apps/cms/src/dam/usage.ts`
+- `apps/cms/src/migrations/20261209_235900_unify_media_tags.ts`
+- `apps/cms/src/tags/collection.ts`

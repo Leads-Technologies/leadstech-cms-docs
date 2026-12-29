@@ -1,3 +1,4 @@
+import {transcribe} from './transcript.ts';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
@@ -48,7 +49,8 @@ export default function diagrams() {
     visit(tree, 'code', node => {if (node.lang === 'mermaid') blocks.push(node);});
     for (const node of blocks) {
       try {
-        node.value = await renderDiagram(node.value);
+        const svg = await renderDiagram(node.value);
+        node.value = JSON.stringify({svg,steps:transcribe(node.value).steps});
       } catch (cause) {
         throw new Error(`Mermaid ${file.path} 第 ${node.position?.start.line} 行無法繪製`,{cause});
       }

@@ -4,8 +4,8 @@ export const normalize = (s:string) => s.normalize('NFKC').toLowerCase().replace
 
 export function prepareSearch(entries:Entry[]) {
   return entries.map(entry=>({
-    entry, title:normalize(entry.title),label:normalize(entry.label),category:normalize(entry.category),
-    sections:entry.sections.map(source=>({source,heading:normalize(source.heading),text:normalize(source.text),
+    entry, parameters:entry.parameters?.map(normalize), title:normalize(entry.title),label:normalize(entry.label),category:normalize(entry.category),
+    sections:entry.sections.map(source=>({source,heading:normalize(source.heading),text:normalize(source.text), labels:normalize(source.diagram?.labels||''),
       caption:normalize(source.diagram?.title||'')})),
   }));
 }
@@ -14,13 +14,13 @@ export function search(index:ReturnType<typeof prepareSearch>, query:string) {
   const phrase=normalize(query);
   if (!phrase) return [];
   const terms=[...new Set(phrase.split(' '))];
-  return index.flatMap(({entry,title,label,category,sections})=>{
+  return index.flatMap(({entry,parameters,title,label,category,sections})=>{
     const header=title+' '+label+' '+category;
     const extra=terms.filter(t=>!header.includes(t));
-    if (!sections.length || extra.some(t=>!sections.some(s=>s.text.includes(t)||s.heading.includes(t)))) return [];
+    if (!sections.length || extra.some(t=>!sections.some(s=>s.text.includes(t)||s.heading.includes(t)||s.labels.includes(t)))) return [];
     const relevant=extra.length?extra:terms;
-    const scores=sections.map(({heading,text,caption,source})=>
-      relevant.reduce((n,t)=>n+(source.anchor && heading.includes(t)?10:0)+(caption.includes(t)?8:0)+(text.includes(t)?3:0),0)
+    const scores=sections.map(({heading,text,caption,source,labels})=>
+      relevant.reduce((n,t)=>n+(source.anchor && heading.includes(t)?10:0)+(caption.includes(t)?8:0)+(text.includes(t)?3:labels.includes(t)?2:0),0)
       + (heading===phrase?15:0)+(caption===phrase?30:0));
     const best=scores.indexOf(Math.max(...scores));
     const {source:{heading,text,anchor},text:normalizedText}=sections[best];
@@ -28,7 +28,10 @@ export function search(index:ReturnType<typeof prepareSearch>, query:string) {
     const start=Math.max(0,offset-19);
     const snippet=(anchor?heading+'  ·  ':'')+(start?'…':'')+text.slice(start,start+85)+(text.length>start+85?'…':'');
     const exactPath = entry.id.startsWith('http-') && title.slice(title.indexOf(' ')+1)===phrase;
-    const score=scores[best] + (exactPath ? (title.startsWith('get ')?95:90):0)+(title.includes(phrase)?26:0)+(label.includes(phrase)?14:0)
+    // A complete identifier followed by argument names should beat substrings of longer names.
+    const qualified = terms.length>1 && terms.includes(title) && (entry.id.startsWith('mcp-')||entry.id.startsWith('graphql-'));
+    const parameter = parameters?.includes(phrase);
+    const score=scores[best] + (parameter?38:0) + (qualified?140:0) + (exactPath ? (title.startsWith('get ')?95:90):0)+(title.includes(phrase)?26:0)+(label.includes(phrase)?14:0)
       +(title===phrase||label===phrase?110:0)+(entry.category==='技術索引'?-12:0)
       +(entry.id.startsWith('proposal-')?-8:0);
     const path=entry.path+(anchor && (extra.length || scores[best]>=18)?'#'+encodeURIComponent(anchor):'');

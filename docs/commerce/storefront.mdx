@@ -47,9 +47,27 @@ flowchart TB
 
 ## 顧客帳戶何時建立
 
-服務核對 Host、請求帶來的 Origin 及 Cloudflare Access JWT。驗證包含簽發者、該主機的 audience、有效期、主體及電子郵件。成功後以網站及主體尋找 `storefront-customers`，首次使用才建立。遇上同時首次登入，唯一索引配合重新查詢處理。
+依 Host 配對站點，若帶 Origin 須符合該站，再查 Cloudflare Access JWT。驗證包含簽發者、該主機的 audience、有效期、主體及電子郵件。成功後以網站及主體尋找 `storefront-customers`，首次使用才建立。遇上同時首次登入，唯一索引配合重新查詢處理。
 
 `POST /api/storefront/account` 回傳電郵及名稱。地址簿用 `GET` 與 `POST /api/storefront/addresses`，個人訂單用 `GET /api/storefront/orders`。這些流程與[職員登入](/docs/operations/identity)分開。診斷資料只保留狀態碼、匿名化請求識別和站點範圍。
+
+### 哪些呼叫會先新增顧客
+
+以下相對 `/api/storefront`。每列都要配對商店 Host。「驗身」指上述 Origin 及顧客身分驗證，這些路徑共用 `findOrCreateStorefrontCustomer`。請用隔離測試身分，比較首次及第二次呼叫的顧客數量與業務紀錄。
+
+| 方法與路徑 | 驗身 | 首次建立顧客與後續條件 |
+|---|---|---|
+| GET /catalog | 否 | 不建客，另驗 slug 與語言 |
+| GET /media/:id | 否 | 不建客，檢查同站、公開下載、檔名及格式 |
+| POST /account | 是 | 查找或建立後回帳戶 |
+| GET /addresses | 是 | 可先建立，再讀最多 25 筆地址 |
+| POST /addresses | 是 | 可先建立，再驗證及儲存地址 |
+| GET /orders | 是 | 先檢查訂單 ID 格式，通過後可建客，最多回 50 筆 |
+| POST /cart | 是 | 即使只讀摘要也可先建立 |
+| PUT /cart | 是 | 可先建立，再驗證及更新商品 |
+| PATCH /cart | 是 | 可先建立，再核對示範站。非示範站回 404 仍可能已建客 |
+
+後段的 400 或 404 不能證明沒有寫入。既有顧客再呼叫同站端點應沿用原帳戶。公開商品及素材入口不走顧客驗身，仍要核對實際路由及內容可見性。
 
 接下來可讀[結帳與付款](/docs/commerce/checkout)或在 [HTTP 索引](/docs/api/explorer?q=storefront)過濾商店路徑。
 
@@ -65,3 +83,8 @@ flowchart TB
 - `apps/cms/src/commerce/storefrontMedia.ts`
 - `apps/cms/src/commerce/bundledProducts.ts`
 - `apps/cms/src/app/(payload)/api/storefront/catalog/route.ts`
+- `apps/cms/src/app/(payload)/api/storefront/account/route.ts`
+- `apps/cms/src/app/(payload)/api/storefront/addresses/route.ts`
+- `apps/cms/src/app/(payload)/api/storefront/cart/route.ts`
+- `apps/cms/src/app/(payload)/api/storefront/media/[id]/route.ts`
+- `apps/cms/src/app/(payload)/api/storefront/orders/route.ts`

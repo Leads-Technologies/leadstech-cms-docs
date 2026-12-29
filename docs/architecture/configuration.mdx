@@ -26,6 +26,17 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 | `PAYLOAD_SECRET`、`PREVIEW_SECRET`、`CRON_SECRET` | 分別用於應用秘密、預覽及特定排程請求 | 各自獨立管理。變更應用秘密須重驗[整合金鑰及預覽](/docs/operations/database) |
 | `JOBS_AUTORUN` | production 且值非 `off` 時由應用輪詢指定工作 | 停用後另查有沒有專用 runner。接受工作不保證它已被處理 |
 
+### 啟動與測試邊界
+
+| 名稱 | 讀取位置與判斷 |
+|---|---|
+| `NEXT_RUNTIME` | `instrumentation.ts` 僅於 nodejs 執行授權及 Central 啟動探測。其他 runtime 沒有這筆紀錄並不代表探測成功 |
+| `VERCEL_PROJECT_PRODUCTION_URL` | URL 工具及 sitemap 的後備來源。前者可補 HTTPS，sitemap 要另驗證輸出確為完整網址。分別查伺服器、瀏覽器和索引結果 |
+| `ALLOW_SEED` | `/next/seed` 是有清除內容風險的重建入口。需要平台管理員且受執行環境限制。在正式環境保持停用，勿以呼叫測試。與帶資料庫確認的 OOTB 示範腳本分開 |
+| `CENTRAL_HOST`、`CENTRAL_PORT` | Central 服務端預設為 loopback 與 4300。與 CMS 的 Central 用戶端設定分開 |
+| `CENTRAL_DATABASE_URL`、`CENTRAL_ADMIN_TOKEN` | Central 啟動時檢查，缺一就失敗退出。必須使用獨立資料庫，確認目標後啟動時會執行其遷移 |
+| `CENTRAL_LICENSE_PRIVATE_KEY`、`CENTRAL_LICENSE_PUBLIC_KEY` | Central 讀入 PEM，簽發需要私鑰。缺簽發能力和無法啟動分開排查。勿將私鑰交給 CMS 或前端 |
+
 ## 登入、授權及功能
 
 | 名稱 | 判讀 |
@@ -54,6 +65,8 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 | `COMMERCE_STOREFRONT_HOST`、`COMMERCE_STOREFRONT_ACCESS_ISSUER`、`COMMERCE_STOREFRONT_ACCESS_AUDIENCE` | 先核對當前 Host 及站點，再核對驗證來源和 audience。個別主機可用 `COMMERCE_ACCESS_AUDIENCE_<HOST_KEY>`。預設 audience 有 Host 條件 |
 | `COMMERCE_STOREFRONT_STRIPE_SECRET_KEY`、`COMMERCE_STOREFRONT_STRIPE_PUBLISHABLE_KEY`、`COMMERCE_STOREFRONT_STRIPE_WEBHOOK_SECRET` | 預設 profile 使用這三項。其他 profile 改以 `COMMERCE_STRIPE_<PROFILE>` 為前綴。這份解析器只接受測試格式的私鑰和公開鍵。Webhook 秘密另查，不可只以瀏覽器的結果確認訂單 |
 
+**動態名稱。** `COMMERCE_ACCESS_AUDIENCE_<HOST_KEY>` 將 Host 每個非英數字元換成底線再轉大寫，例如 `demo.invalid` 對應 `DEMO_INVALID`。付款非預設 profile 轉大寫後，以 `COMMERCE_STRIPE_<PROFILE>` 配 `_SECRET_KEY`、`_PUBLISHABLE_KEY`、`_WEBHOOK_SECRET`。模型依 `ai/catalog.ts` 和 `ai/gateway.ts` 檢查提供者宣告的名稱。本機只驗證名稱與是否存在，排查時不輸出值。
+
 ## 程式套件及交付
 
 | 名稱 | 啟用與診斷 |
@@ -64,8 +77,14 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 | `CDN_PROVIDER`、`CDN_CLOUDFLARE_ZONE_ID`、`CDN_CLOUDFLARE_TOKEN` | 套件交付的 Cloudflare 分支只在 provider 為 cloudflare 時生效。區域識別及 token 要另外核實，區分未啟用與設定無效 |
 | `PUBLISH_SOURCE`、`PUBLISH_DIRECTORY`、`PUBLISH_ROUTES`、`PUBLISH_SIGNAL_FILE` | 快照 worker 需要這四項。缺漏會阻止該程序正常啟動。確認 CMS 與 worker 所見的信號位置一致 |
 | `PUBLISH_DISCOVERY_PREFIXES`、`WEBSITE_DYNAMIC_PATHS` | 發現公開路徑的前綴及要排除的動態路徑。未列入排除的互動表單仍可能令建置失敗 |
+| `PUBLISH_CLOUDFLARE_ZONE`、`PUBLISH_CLOUDFLARE_TOKEN`、`PUBLISH_PUBLIC_ORIGIN` | 快照 worker 的選配清除功能。三項全缺時停用。啟用須填 32 位十六進位 zone、非空且有權清除目標的 token、純 HTTPS 來源（例如 `https://demo.invalid`，可有結尾斜線，不含帳密、子路徑、查詢或片段）。只填部分或格式錯誤會在進入更新迴圈前拋錯。有效格式仍可能被服務拒絕 |
+| `CMS_ORIGIN`、`CMS_PREFIX`、`CMS_MEDIA_ORIGIN`、`EDS_SOURCE_PORT` | 獨立 EDS BYOM 示範來源需要有效來源及小寫英數與連字號路徑前綴。可另指定資產來源，預設只在本機 3270 服務。見[內容轉換](/docs/api/publisher) |
 | `PUBLISH_PORT`、`PUBLISH_HOME_ROUTE`、`PUBLISH_NOINDEX` | 快照讀取服務另需要 `PUBLISH_DIRECTORY`。預設在 loopback 的 3392 監聽。noindex 只在字串為 `true` 時生效 |
 | `LEADSTECH_TRACKING`、`LEADSTECH_TRACKING_SITE_DOMAINS` | 主開關值要為 `on`。還要符合獲准站點網域、有效識別及環境。原生及快照行為見[追蹤驗收](/docs/api/discovery) |
+
+不要混用 `CDN_*` 和 `PUBLISH_*`。前者用於套件交付，後者在快照 manifest 切換後處理頁面和資產。兩條路徑各自核對權限及結果。可用[離線清除測試](/docs/api/publisher)驗證停用、錯誤及重試。
+
+本表涵蓋範本及另外查核的程序讀取點。組合鍵（例如不同整合的自訂變量）、外部部署層與依環境注入的值要另按啟動清單核對。只記錄變量名、是否提供、負責程序和停止條件。
 
 ## 原始碼索引
 
@@ -93,3 +112,12 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 - `apps/publish/worker.mjs`
 - `apps/publish/server.mjs`
 - `apps/code-host/src/main.ts`
+- `apps/publish/cloudflare.mjs`
+- `apps/cms/src/app/(frontend)/next/seed/route.ts`
+- `apps/cms/src/shared/utils/getURL.ts`
+- `apps/cms/src/website/seo/sitemap.ts`
+- `apps/cms/src/instrumentation.ts`
+- `apps/cms/src/ai/catalog.ts`
+- `apps/central/src/server.ts`
+- `apps/central/src/license.ts`
+- `scripts/eds/source.mjs`

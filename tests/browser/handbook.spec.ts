@@ -31,7 +31,7 @@ test('Home traces all four operations and links the last one to delivery',async 
     ['MCP 調用','3 MCP 入口','金鑰'],['內容交付','3 網站授權','預覽'],
   ]) {
     await map.getByRole('button',{name:flow,exact:true}).click();
-    const node=map.getByRole('button',{name:step,exact:true});
+    const node=map.getByRole('button',{name:new RegExp('^0'+step+' ')});
     await node.click();
     await expect(node).toHaveAttribute('aria-pressed','true');
     await expect(map.locator('p[aria-live]')).toContainText(word);
@@ -106,7 +106,7 @@ test('API tabs and URL filters stay in sync after typing, pagination and reloadi
   await visit(page,'api/explorer');
   const shell=page.locator('[data-reference]');
   const input=shell.getByLabel('篩選索引');
-  await expect(shell.getByRole('status')).toHaveText('992 / 992 項');
+  await expect(shell.getByRole('status')).toHaveText('1122 / 1122 項');
   await shell.getByRole('button',{name:'下一頁'}).click();
   await expect(shell.getByLabel('選擇頁數')).toHaveValue('2');
   await shell.getByLabel('篩選類別').selectOption('GET');

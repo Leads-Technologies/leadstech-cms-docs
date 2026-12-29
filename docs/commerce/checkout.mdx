@@ -68,6 +68,57 @@ sequenceDiagram
 - 新交易重新檢查購物車及小計。示範商店另有資料列鎖、香港配送、運費及折扣邏輯，總額至少 50 美分。這些設定只描述示範分支。
 - `POST /api/payments/stripe/confirm-order` 需要 `cartID` 和 `paymentIntentID`。網站、顧客、購物車及付款識別須唯一匹配同一交易，再用交易保存的語言和設定確認。
 
+### 先在本機驗證付款輸入
+
+兩個地址都必填，各自是 `strict` 物件，未知鍵、合併的 `name` 或把可選值寫成 null 都會失敗。長度按 JavaScript 字串計算。除 `country` 外按欄位先 `trim`。不要把字數上限當作實際郵政規則。
+
+| 鍵名 | 必填 | 限制 |
+|---|---|---|
+| `firstName`、`lastName` | 各自必填 | 各 1 至 70 |
+| `addressLine1`、`city` | 是 | 依次 1 至 100、1 至 80 |
+| `addressLine2`、`state`、`postalCode` | 否 | 上限依次 80、70、20，可以是空字串 |
+| `country` | 是 | 兩個 ASCII 大寫字母，無自動去空白 |
+
+`begin` 和 `finish` 的外層物件按 Zod 預設剔除多餘鍵。兩者都會將 `cartID` 轉成數字，再檢查正整數。`begin.locale` 可省略，否則限 `en` 或 `zh-Hant`，還須是本站允許語言。`finish.paymentIntentID` 必須由 `pi_` 加最少八個 ASCII 英文字母或數字組成。格式正確後仍須核對顧客、站點、購物車、交易及付款結果。
+
+以下在已安裝依賴的 Core `apps/cms` 目錄執行，只取地址、完成付款和[出貨動作](/docs/commerce/orders)的解析規則，不連資料庫、支付服務或郵件。示範識別沒有交易效力。
+
+```bash
+node --input-type=module <<'NODE'
+import assert from 'node:assert/strict'
+import { z } from 'zod'
+const address = z.object({
+  firstName: z.string().trim().min(1).max(70), lastName: z.string().trim().min(1).max(70),
+  addressLine1: z.string().trim().min(1).max(100), addressLine2: z.string().trim().max(80).optional(),
+  city: z.string().trim().min(1).max(80), state: z.string().trim().max(70).optional(),
+  postalCode: z.string().trim().max(20).optional(), country: z.string().regex(/^[A-Z]{2}$/),
+}).strict()
+const finish = z.object({
+  cartID: z.coerce.number().int().positive(),
+  paymentIntentID: z.string().regex(/^pi_[A-Za-z0-9]{8,}$/),
+})
+const ship = z.object({
+  action: z.literal('ship'),
+  trackingNumber: z.string().trim().min(1).max(100).regex(/^[\p{L}\p{N} ._/-]+$/u),
+}).strict()
+const demo = { firstName: 'Demo', lastName: 'Test', addressLine1: 'Demo', city: 'Demo', country: 'HK' }
+assert(address.safeParse({ ...demo, firstName: 'x'.repeat(70) }).success)
+for (const patch of [
+  { firstName: undefined, lastName: undefined, name: 'Demo Test' },
+  { firstName: 'x'.repeat(71) }, { addressLine1: 'x'.repeat(101) },
+  { city: '  ' }, { country: 'hk' }, { country: ' HK ' }, { note: 'demo' },
+]) assert(!address.safeParse({ ...demo, ...patch }).success)
+const ok = { cartID: '1', paymentIntentID: 'pi_DEMO1234' }
+assert.deepEqual(finish.parse({ ...ok, extra: true }), { ...ok, cartID: 1 })
+assert(!finish.safeParse({ ...ok, paymentIntentID: 'pi_1234567' }).success)
+assert(ship.safeParse({ action: 'ship', trackingNumber: '示範-A/12' }).success)
+for (const trackingNumber of ['A#1', 'A'.repeat(101), '  '])
+  assert(!ship.safeParse({ action: 'ship', trackingNumber }).success)
+assert(!ship.safeParse({ action: 'ship', trackingNumber: 'ABC', extra: 1 }).success)
+console.log('PASS · 15 local checks')
+NODE
+```
+
 ## 庫存預留的覆蓋範圍
 
 `inventory-reservations` 保存商品、購物車、數量、到期時間、狀態及可選的付款識別。計算其他結帳佔用量時，排除當前購物車、非 active 和已到期的紀錄。預留期限為 30 分鐘。
@@ -97,3 +148,4 @@ sequenceDiagram
 - `apps/cms/src/commerce/demoPricing.ts`
 - `apps/cms/src/commerce/plugin.ts`
 - `apps/cms/src/commerce/storefrontStripeWebhook.ts`
+- `apps/cms/src/commerce/orderOperations.ts`

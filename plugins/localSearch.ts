@@ -1,21 +1,24 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import type {LoadContext, Plugin} from '@docusaurus/types';
+import {load} from 'cheerio';
 import {createSlugger} from '@docusaurus/utils';
+import {transcribe} from './transcript.ts';
 import {renderDiagram} from './diagrams.ts';
 import groups from '../navigation.json';
-import http from '../data/http.json';
-import gql from '../data/graphql.json';
+import {http,graphql as gql} from '../src/contracts.ts';
 import resources from '../data/resources.json';
 import tools from '../data/mcp.json';
 import routes from '../data/routes.json';
 import models from '../data/models.json';
 import ideas from '../data/proposals.json';
 
-export type Diagram = {title:string; summary:string};
+import aliases from '../data/figureAliases.json';
+const historicalTerms:Record<string,string[]>=aliases;
+export type Diagram = {title:string; summary:string; labels?:string};
 export type Figure = Diagram & {category:string; path:string; article:string};
 export type Entry = {
-  id:string; path:string; title:string; label:string; category:string;
+  id:string; path:string; title:string; label:string; category:string; parameters?:string[];
   sections: {heading:string; text:string; anchor?:string; diagram?:Diagram}[];
 };
 
@@ -70,7 +73,22 @@ export default function localSearch({siteDir}: LoadContext): Plugin {
           const blocks=[...mdx.matchAll(/^```mermaid\n([\s\S]*?)\n```/gm)];
           for (const [i,s] of article.sections.filter(s=>s.diagram).entries()) {
             const key=article.path+'#'+encodeURIComponent(s.anchor!);
-            try { previews[key]=await renderDiagram(blocks[i][1]); }
+            try {
+              const svg=await renderDiagram(blocks[i][1]);
+              previews[key]=svg;
+              // Read what the diagram actually displays, including participants and edge labels.
+              const $=load(svg,{xmlMode:true});
+              const lines=$('text').toArray().flatMap(el=>{
+                const spans=$(el).find('tspan');
+                return [$(el).text(),spans.toArray().map(t=>$(t).text()).join(' ')];
+              });
+              const {labels:nodes,steps}=transcribe(blocks[i][1]);
+              const labels=[...new Set([...nodes,...steps,...lines]
+                .filter(Boolean).map(key=>key.replace(/\s+/g,' ').trim()))].join(' · ');
+              // Historical search aliases must never be shown as current instructions.
+              s.diagram!.labels=[labels,...(historicalTerms[s.diagram!.title]??[])].join(' · ');
+              s.text+='　圖中標籤　'+labels;
+            }
             catch (error) {throw new Error('無法繪製 '+key+' '+String(error));}
           }
           return article;
@@ -80,7 +98,7 @@ export default function localSearch({siteDir}: LoadContext): Plugin {
       }]:[]));
       const entries=[
         ...articles,
-        ...tools.map(t=>reference('mcp',t.name,'MCP 工具',t.purpose+' '+t.permission+' '+t.note,'ai/tools')),
+        ...tools.map(t=>({...reference('mcp',t.name,'MCP 工具',t.purpose+' '+t.permission+' '+t.note+'　參數　'+t.parameters.map(p=>p.name).join(' · '),'ai/tools'),parameters:t.parameters.map(p=>p.name)})),
         ...ideas.map(t=>reference('proposal',t.name,'建議功能',t.purpose,'ai/proposals')),
         ...resources.map(r=>reference('resources',r.slug,r.kind,r.name+' '+r.group)),
         ...models.map(m=>({
@@ -94,10 +112,10 @@ export default function localSearch({siteDir}: LoadContext): Plugin {
           label:'應用路由',title:r.pattern+' · '+r.label,category:'技術索引',
           sections:[{heading:r.purpose,text:r.area+' '+r.purpose+' '+r.file+' '+r.component}],
         })),
-        ...gql.map(g=>reference('graphql',g.field,g.operation,g.purpose+' '+g.type)),
-        ...http.map(h=>reference('http',h.method+' '+h.path,'HTTP',h.purpose+' '+h.group)),
+        ...gql.map(g=>({...reference('graphql',g.field,g.operation,g.state+' '+g.condition+' '+g.purpose+' '+g.type+'　引數　'+g.args),parameters:g.args==='無'?[]:g.args.split(', ').map(arg=>arg.split(':')[0])})),
+        ...http.map(h=>reference('http',h.method+' '+h.path,'HTTP',h.state+' '+h.purpose+' '+h.group+' '+h.condition)),
       ];
-      return {entries,figures,previews};
+      return {entries,figures,previews:Object.fromEntries(figures.map(f=>[f.path,previews[f.path]]))};
     },
     async contentLoaded({content,actions}) {
       const {entries,figures,previews}=content as {entries:Entry[]; figures:Figure[];previews:Record<string,string>};

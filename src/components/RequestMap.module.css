@@ -25,3 +25,5 @@
 @container map (max-width:540px){.point{width:26%;flex-direction:column;gap:3px;height:88px}.point svg{width:16px;height:16px}.point small{font-size:9px;letter-spacing:-.2px}.point b{font-size:13px}.caption{flex-direction:column;align-items:flex-start;gap:7px}.tabs button{font-size:13px}.canvas{height:269px}}
 @media(max-width:540px){.point{flex-direction:column;gap:3px;height:88px}.point svg{width:16px;height:16px}.point b,.tabs button{font-size:12px}.point small{font-size:9px;letter-spacing:-.2px}.canvas{height:264px}.caption{padding:13px 16px}.tabs{padding:0 2px}}
 @media(max-width:380px){.point b{font-size:11px}.tabs button{font-size:11px}.point small{font-size:8px}}
+.point small{overflow-wrap:anywhere}
+@media(max-width:540px){.point{flex-wrap:nowrap;height:94px}.point small{font-size:10px;padding-inline:3px}}

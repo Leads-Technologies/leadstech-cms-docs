@@ -77,6 +77,21 @@ flowchart TD
 | `reject` | `note` 去空白後 1 至 2,000 字 | rejected，清除受理人，安排通知 |
 | `approve` | `note` 可省略，最多 2,000 字 | 下一級、expired、scheduled 或執行結果，視當下狀態判斷 |
 
+### 決定格式與拒絕條件
+
+下列是 `POST /api/editorial-approvals/:id` 的 JSON。每項正例只表示通過輸入格式，實際執行前仍要有獨立的示範申請、合資格受理人及相同目標版本。錯誤格式應在改動申請前被拒絕。請逐次回讀狀態、受理人、標註及公開版本。
+
+| 操作 | 符合格式 | 不符合格式 |
+|---|---|---|
+| 核准 | `{"action":"approve","note":"示範核對完成"}` | `{"action":"approve","recipient":12}` 含未知外層鍵 |
+| 駁回 | `{"action":"reject","note":"請修正示範標題"}` | `{"action":"reject","note":" "}` 去空白後無原因 |
+| 委派 | `{"action":"delegate","recipient":12}` | `{"action":"delegate","recipient":0}` 必須為正整數 |
+| 標註 | `{"action":"annotation","shape":{"kind":"arrow","x":0,"y":0,"endX":1,"endY":1,"note":"示範"}}` | `{"action":"annotation","shape":{"kind":"arrow","x":0,"y":0,"endX":1.1,"endY":1,"note":"示範"}}` 座標越界 |
+
+`decision` 的四個外層分支都嚴格拒絕未知鍵。巢狀 `shape` 使用一般物件規則，額外鍵會被剔除，不會寫入。核准、駁回或委派的 `note` 在去空白後達 2,001 字會被拒。委派給申請人即使 ID 合法，也會在業務判斷被拒，原有受理人應保持不變。
+
+建立申請用不帶 ID 的 POST。以示範頁為例，`{"target":"pages","documentId":7,"publishAt":"2030-06-10T09:00:00+08:00"}` 包含時區。移除 `+08:00` 且沒有 `Z` 時不通過格式檢查，不應新增申請。另查執行當刻時間、目標版本及操作是否支援排程。
+
 以下示範只在預覽圖留下評語。
 
 ```json
@@ -92,7 +107,7 @@ flowchart TD
 - `superseded` 表示版本或執行條件已變，應重新比較。`rejected` 先讀原因。最後核准前時間已過可能成為 `expired`。
 - `scheduled` 需要背景工作到期執行，`completed` 可代表移動等操作完成。驗收發佈要比對公開內容及版本，不能單看郵件。
 
-AI 產生內容預設只進入草稿。若擴充送審工具，最多代為提出清楚列明版本的申請，核准及上線仍交由有權人士決定。
+AI 產生的網站內容預設須人審後發佈。頁面等四種 MCP 原生寫入設有草稿保護。圖片 `describe-image` 僅回建議，`fill-alt` 可直接修改既有 Media，兩種語言可能只完成一種。須另核對[寫入結果與顯示位置](/docs/ai/assistant)，不能由此推斷已公開。若擴充送審工具，最多代為提出清楚列明版本的申請，核准及上線仍交由有權人士決定。
 
 ## 原始碼索引
 

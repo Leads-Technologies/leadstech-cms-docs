@@ -2,11 +2,21 @@ import React,{useState} from 'react';
 import Link from '@docusaurus/Link';
 import {ArrowRight, Database, Search, X} from 'lucide-react';
 import models from '../../data/models.json';
+import rules from '../../data/fieldRules.json';
+import flags from '../../data/registration.json';
 import {normalize} from '../search';
 import {useFilters} from './Reference';
 import search from './Reference.module.css';
 import styles from './Dictionary.module.css';
 
+type Rule={name:string; kind:string; required?:boolean; defaultKind?:string; virtual?:boolean; localized?:boolean;
+  hasMany?:boolean; unique?:boolean; access?:string[]; readOnly?:boolean; to?:string|string[]; blocks?:string[]};
+const byField:Record<string,Rule[]>=rules;
+function explain(r:Rule) {
+  return [r.kind,r.required?'設定必填':'未標記必填',r.defaultKind&&('預設來源 '+r.defaultKind),
+    r.localized&&'本地化',r.unique&&'唯一',r.hasMany&&'多值',r.virtual&&'虛擬',r.readOnly&&'後台唯讀',
+    r.access&&'欄位權限 '+r.access.join(' / '),r.to&&'關聯 '+[r.to].flat().join(' / '),r.blocks?.length&&'區塊 '+r.blocks.join(' / ')].filter(Boolean).join(' · ');
+}
 type Model = (typeof models)[number];
 type Field = Model['fields'][number];
 const groups = [...new Set(models.map(m=>m.group))];
@@ -30,13 +40,17 @@ function Neighbours({models:others,label}:{models:Model[];label:string}) {
   </div>;
 }
 
-function FieldType({field}:{field:Field}) {
+function FieldType({field,config}:{field:Field;config:Rule[]}) {
   const type = <code>{field.type}</code>;
   return <div className={styles.fieldType}>
     {field.type.length>112
       ? <details><summary>查看完整型別摘要</summary>{type}</details>
       : type}
     {field.keys.length>0 && <div className={styles.keys}>下層鍵名　{field.keys.join(' · ')}</div>}
+    {config.length>0 && <details className={styles.rules}>
+      <summary>Payload 設定 · {config.length} 項</summary>
+      {config.map(r=><p key={r.name}><code>{r.name}</code> {explain(r)}</p>)}
+    </details>}
     {field.links.length>0 && <div className={styles.refs}>
       {field.links.map(slug=><Link to={destination(slug)} key={slug}><ArrowRight size={13}/>{slug}</Link>)}
     </div>}
@@ -49,8 +63,14 @@ export default function Dictionary() {
   const selected = bySlug.get(requested) || models[0];
   const query = params.get('q') || '';
   const terms = normalize(query).split(' ');
+  const model=flags.flags.find(m=>m.slug===selected.slug);
+  const ruleMap=new Map<string,Rule[]>();
+  for(const r of byField[selected.slug]??[]){
+    const key=r.name.split(/[.[]/)[0];
+    ruleMap.set(key,[...(ruleMap.get(key)??[]),r]);
+  }
   const matches = selected.fields.filter(f=>{
-    const text = normalize([f.field,f.type,...f.links,...f.keys].join(' '));
+    const text = normalize([f.field,f.type,...f.links,...f.keys,...(ruleMap.get(f.field)??[]).map(r=>r.name+' '+explain(r))].join(' '));
     return terms.every(term=>text.includes(term));
   });
   const others = models.filter(m=>m!==selected);
@@ -58,6 +78,8 @@ export default function Dictionary() {
   const references = others.filter(m=>relates(selected,m));
   const base = '/api/'+(selected.kind==='Global' ? 'globals/' : '')+selected.slug;
   return <div className={search.box} data-dictionary={selected.slug}>
+    <noscript>下列為預設資源 pages。依網址切換資源及搜尋欄位需要 JavaScript。</noscript>
+    <div className={search.print}>資料資源　{selected.slug}{query?' · '+query:''}</div>
     <div className={search.filter}>
       <select aria-label="選擇資料資源" value={selected.slug} onChange={e=>set({resource:e.target.value},true)}>
         {groups.map(group=><optgroup key={group} label={group}>
@@ -87,6 +109,7 @@ export default function Dictionary() {
         <Link to={'/docs/api/explorer?kind=http&q='+base}>HTTP 介面</Link>
       </span>}
     </div>
+    <p className={search.hint}>版本{model?.versions?'已啟用':'未啟用'}　·　GraphQL {model?.graphQL?'已列入設定':'已關閉'}。展開 Payload 設定可查欄位規則。沒有列出設定的產生型別仍須查對應服務。</p>
     <div className={search.status}>
       <span role="status">{matches.length} / {selected.fields.length} 個欄位</span>
       {query && <button type="button" onClick={()=>set({q:''})}><X size={15}/>清除篩選</button>}
@@ -99,7 +122,7 @@ export default function Dictionary() {
       {matches.map(f=><div role="row" key={f.field}>
         <div role="rowheader"><b>{f.field}{f.optional?'?':''}</b>
           <small>第 {f.line} 行 · {f.optional?'可省略':'型別要求'}</small></div>
-        <div role="cell"><FieldType field={f}/></div>
+        <div role="cell"><FieldType field={f} config={ruleMap.get(f.field)??[]}/></div>
       </div>)}
     </div>:<p>這個資源沒有相符的欄位。請清除篩選或改選另一個集合。</p>}
   </div>;

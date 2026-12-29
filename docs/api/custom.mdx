@@ -19,7 +19,16 @@ description: "從預設 Payload 註冊補回三組操作，分開檢查身分、
 
 ## 更新資料夾
 
-`PATCH /api/payload-folders/:id/permissions` 需要編輯權。`name` 去空白後為 1 至 120 字。`nodeName` 使用小寫字母、數字及連字號，空白則從名稱推導。只改名時省略 `permissions`。
+`PATCH /api/payload-folders/:id/permissions` 需要編輯權。`name` 去空白後為 1 至 120 字。只改顯示名稱時省略 `permissions` 和 `nodeName`。
+
+| `nodeName` 輸入 | 處理 |
+|---|---|
+| 未提供 | 這段處理器不寫入新節點名 |
+| 空白字串 | 從新名稱或現有名稱推導，再驗證。推導後仍為空也會被拒絕 |
+| `demo-2`、80 個小寫 a | 符合格式，仍須通過權限及其他條件 |
+| `-demo`、`demo-`、`a--b`、大寫字母或 81 個 a | 400 |
+
+明確提供的字串去首尾空白後最長 80 字，須符合 `^[a-z0-9]+(?:-[a-z0-9]+)*$`。自動推導會正規化字元、轉小寫、把分隔符合併、裁至 80 字並去掉末端連字號。
 
 **修改權限會取代直接清單。** 另需 `canConfigureFolderPermissions` 通過。先讀回現況，核對差異並取得批准。每筆需要正整數 `userId` 及 `admin`、`reviewer`、`editor` 或 `viewer` 之一。服務正規化時會忽略不合法項目，同一人保留最後一筆。非陣列可轉成空清單。客戶端應拒絕不完整的資料，不能把格式錯誤當作「不變」。
 
@@ -48,3 +57,4 @@ description: "從預設 Payload 註冊補回三組操作，分開檢查身分、
 - `apps/cms/src/dam/folderAcl.ts`
 - `apps/cms/src/workflow/settings.ts`
 - `apps/cms/src/access/roles.ts`
+- `apps/cms/src/dam/assetDirectories.ts`

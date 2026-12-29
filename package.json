@@ -11,8 +11,15 @@
     "clear": "docusaurus clear",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "test": "node --import tsx --test tests/unit/*.test.ts",
-    "verify": "node scripts/verify-build.mjs",
+    "test": "node --import tsx --test tests/unit/*.test.ts tests/unit/*.test.mjs",
+    "verify": "node --import tsx scripts/verify-build.mjs",
+    "check:contracts": "node --import tsx scripts/check-contracts.mjs",
+    "check:negative": "node scripts/check-regressions.mjs",
+    "check:repro": "node scripts/compare-builds.mjs",
+    "check:archive": "node scripts/downloads.mjs",
+    "pin:references": "node scripts/downloads.mjs --pin",
+    "check:publication": "node scripts/scan-public.mjs",
+    "check:delta": "node scripts/core-delta.mjs",
     "check:core": "node scripts/check-core.mjs"
   },
   "engines": {
@@ -58,5 +65,10 @@
       "last 3 firefox versions",
       "last 5 safari versions"
     ]
+  },
+  "overrides": {
+    "sockjs": {
+      "uuid": "11.1.1"
+    }
   }
 }

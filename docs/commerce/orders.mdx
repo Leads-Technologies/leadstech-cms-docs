@@ -51,6 +51,8 @@ flowchart TB
 
 示範站的財務操作另需網站管理權，已出貨時先確認退貨收妥。操作歷史包括事件、時間、執行身分及適用時的代理身分。讀取摘要時同時檢查 `activity`、`returnState` 和 `shipmentEmail`。
 
+每個 `action` 都是嚴格物件。`cancel`、`refund`、`refreshRefund`、`receiveReturn` 僅有 action。`recordReturn` 另收去首尾空白後 1 至 250 的 `reason`。`ship` 另收 `trackingNumber`，去首尾空白後 1 至 100，只准 Unicode 字母、數字、普通空格、點、底線、斜線及連字號。`示範-A/12` 通過，`A#1` 或多附一個自訂鍵會失敗。可先跑[離線解析例](/docs/commerce/checkout)，不要用真訂單驗證格式。
+
 ## 為何退款先記錄再聯絡支付服務
 
 可退款交易必須唯一、成功、使用 Stripe、同站且訂單關聯、金額及幣別一致。系統儲存嘗試次數和 refunding 並提交交易，才聯絡支付服務。若對方回覆不確定，訂單仍保持待核實，暫停出貨。

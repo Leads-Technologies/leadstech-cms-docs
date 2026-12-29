@@ -4,11 +4,11 @@ sidebar_label: "HTTP 註冊補表"
 description: "逐項列出 REST 產物和具名路由未收錄的 130 組方法與路徑，區分自訂操作、版本樣板及框架內部入口。"
 ---
 
-**版本 `2f7c632a`。** [互動索引](/docs/api/explorer)列出 992 組，本頁列出其餘 **130 組**。兩者合計 1,122 組方法與路徑。可在本頁搜尋完整路徑或資源名稱。若只為一般業務整合，先看下列三個自訂操作。
+**版本 `2f7c632a`。** [互動索引](/docs/api/explorer)已整合 1,122 組方法與路徑。當中 992 組來自 REST 產物與具名處理器，本頁逐項解釋另 **130 組**。可在本頁搜尋完整路徑或資源名稱。若只為一般業務整合，先看下列三個自訂操作。
 
-對照方式是從固定依賴建立 Payload 預設配置，分別讀取應用、集合和全域設定的 endpoints，合併 Next.js 具名 HTTP 處理器，再按方法及正規化路徑去重。由此集合扣除互動索引即得下表。`:id` 是路徑參數，`:id?` 是框架樣板內的選填 ID。**註冊路徑並不保證功能已開啟、帳戶獲授權或對外可用。**
+對照方式是從固定依賴建立 Payload 預設配置，分別讀取應用、集合和全域設定的 endpoints，合併 Next.js 具名 HTTP 處理器，再按方法及正規化路徑去重。由此集合扣除 REST 產物與具名處理器的聯集即得下表。`:id` 是路徑參數，`:id?` 是框架樣板內的選填 ID。**註冊路徑並不保證功能已開啟、帳戶獲授權或對外可用。**
 
-[合併 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/http-2f7c632a.csv) 含互動索引和本頁所有方法，按路徑排列。如只想核對遺漏項，將 `indexSection` 篩選為「註冊補表」。
+[合併 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/http-2f7c632a.csv) 含互動索引和本頁所有方法，按路徑排列。如只想核對遺漏項，將 `indexSection` 篩選為「註冊補表」。
 
 ## Core 自訂操作
 
@@ -149,19 +149,21 @@ description: "逐項列出 REST 產物和具名路由未收錄的 130 組方法�
 
 ## 使用者偏好
 
-由登入身分讀取或儲存偏好。依鍵名與依 ID 的樣板分開列出。
+> **不要用省略 ID 的 POST 檢查偏好權限。** Payload 3.94.2 在相同方法採取第一個匹配。`POST /api/payload-preferences/access/:id?` 省略 ID 時會先命中 `POST /:key`，將 access 當成鍵名，可能建立或更新本人的偏好。帶 ID 才進入權限判定。請在整合中排除探測性寫入。
+
+基線示範帳戶的省略 ID 請求回 200，回應為文件，該帳戶的偏好已改變，第二帳戶無變更。另取實際註冊表，以相同版本的 `path-to-regexp` 及 `utilities/handleEndpoints.js` 的順序檢查八組匹配。包括 access 帶 ID 及省略 ID、count、versions、數字 ID 的 GET／DELETE／PATCH 和 versions 帶 ID。只確認會先匹配哪個處理器，沒有逐一送出請求。
 
 本組共 16 個方法與路徑組合。
 
 | 路徑 | 方法 | 判讀 |
 |---|---|---|
 | `/api/payload-preferences` | `GET`、`POST`、`PATCH`、`DELETE` | 框架內部 |
-| `/api/payload-preferences/:id` | `GET`、`PATCH`、`DELETE` | 框架內部 |
+| `/api/payload-preferences/:id` | `GET`、`PATCH`、`DELETE` | GET 及 DELETE 先按鍵名讀取或刪除。PATCH 另按 ID 判讀 |
 | `/api/payload-preferences/:id/duplicate` | `POST` | 框架內部 |
-| `/api/payload-preferences/:key` | `GET`、`POST`、`DELETE` | 框架內部 |
-| `/api/payload-preferences/access/:id?` | `POST` | 依請求身分檢查 |
-| `/api/payload-preferences/count` | `GET` | 框架內部 |
-| `/api/payload-preferences/versions` | `GET` | 版本未啟用 |
+| `/api/payload-preferences/:key` | `GET`、`POST`、`DELETE` | 按登入者與鍵名讀取、新增或更新、刪除 |
+| `/api/payload-preferences/access/:id?` | `POST` | **省略 ID 會寫入偏好**。帶 ID 才檢查權限 |
+| `/api/payload-preferences/count` | `GET` | 先讀鍵名 count，不能當作計數 |
+| `/api/payload-preferences/versions` | `GET` | 版本未啟用，先讀鍵名 versions |
 | `/api/payload-preferences/versions/:id` | `GET`、`POST` | 版本未啟用 |
 
 ## 核對基線

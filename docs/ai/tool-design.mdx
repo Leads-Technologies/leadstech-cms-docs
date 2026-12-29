@@ -41,12 +41,12 @@ flowchart TB
 import { z } from 'zod'
 
 export const pageContextInput = z.object({
-  id: z.number().int().positive(),
+  id: z.number().int().positive().safe().max(2147483647),
   version: z.enum(['draft', 'published']),
 }).strict()
 ```
 
-需要查看完整 `parameters`、handler、回應和開關時，請看[單筆狀態工具示範](/docs/extensions/core-development)。它只回傳公開版本時間，適合先驗證註冊與授權。
+需要查看完整 `parameters`、handler、回應和開關時，請看[單筆狀態工具示範](/docs/extensions/core-development)。零、負數、小數及大於 2,147,483,647 的數值都應被拒絕。本例的 PostgreSQL `serial` 比 JavaScript 安全整數範圍窄，MCP 僅收 JSON 數字。相連的示範只回傳公開版最後更新時間，適合先驗證註冊與授權。
 
 ## 第二步　從哪裏重用現有能力
 

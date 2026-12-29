@@ -9,9 +9,11 @@ import ApiExplorer from '@site/src/components/ApiExplorer';
 
 這裏是 Core `2f7c632a` 的靜態參考。輸入 `editor-save`、`/api/pages` 或 `allNews`，展開結果即可查看來源。篩選條件保留在網址內，請勿輸入憑證或真實內容。
 
-**先選查詢範圍。** 下方互動表格列出 992 組 HTTP 操作。查資料夾權限、工作流程測試信及內部路徑，請看[額外 130 組註冊補表](/docs/api/registrations)。查個別角色可執行的操作，另讀[權限判讀與反例](/docs/operations/permissions)。全站搜尋未涵蓋全部引數，請使用下方 GraphQL 分頁內的篩選欄。
+**先選查詢範圍。** HTTP 已整合 1,122 組方法與路徑。[註冊補表](/docs/api/registrations)解釋 130 組差額，包括資料夾權限、測試信及偏好寫入的路徑匹配。選「排除未啟用版本樣板」會隱藏 186 組，包括原索引 141 組與補表 45 組，保留 DAM 素材版本。離線表的 `inactiveVersionTemplate` 同樣標記這 186 組。當中 185 組的狀態顯示「版本未啟用」。另一組 `GET /api/payload-preferences/versions` 會先按偏好鍵讀取，狀態按實際匹配標示。這個篩選不能判斷使用者是否有權操作。
 
-離線篩選可用 [HTTP 完整盤點](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/http-2f7c632a.csv) 及 [GraphQL 引數表](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/main/static/reference/graphql-2f7c632a.csv)。若連結打開後沒有結果，先清除篩選條件，確認分頁、版本及 JavaScript 載入情況。每份檔案的欄位和計算方式見[版本與依據](/docs/operations/reference)。
+選「固定拒絕」查受限的標準寫入。另看[操作權限及 12 個版本集合](/docs/operations/permissions)。全站搜尋可使用 `Pages page`、`updatePages overrideLock` 等名稱加引數的組合。
+
+離線篩選可用 [HTTP 完整盤點](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/http-2f7c632a.csv) 及 [GraphQL 引數表](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/graphql-2f7c632a.csv)。若連結打開後沒有結果，先清除篩選條件，確認分頁、版本及 JavaScript 載入情況。每份檔案的欄位和計算方式見[版本與依據](/docs/operations/reference)。
 
 <ApiExplorer/>
 

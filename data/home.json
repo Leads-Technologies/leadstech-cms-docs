@@ -1,0 +1,122 @@
+[
+  {
+    "icon": "Network",
+    "summary": "了解元件邊界、請求流向與技術選擇。",
+    "start": "architecture/overview",
+    "links": [
+      {
+        "label": "程式庫",
+        "doc": "architecture/workspace"
+      },
+      {
+        "label": "網域路由",
+        "doc": "architecture/routing"
+      }
+    ]
+  },
+  {
+    "icon": "Database",
+    "summary": "由網站與語言樹找到頁面、文章和素材。",
+    "start": "content/model",
+    "links": [
+      {
+        "label": "內容模型",
+        "doc": "content/entries"
+      },
+      {
+        "label": "欄位字典",
+        "doc": "content/dictionary"
+      }
+    ]
+  },
+  {
+    "icon": "PenLine",
+    "summary": "追蹤畫布資料如何變成可審批的版本。",
+    "start": "editing/editor",
+    "links": [
+      {
+        "label": "範本政策",
+        "doc": "editing/templates"
+      },
+      {
+        "label": "審批流程",
+        "doc": "editing/approval"
+      }
+    ]
+  },
+  {
+    "icon": "Braces",
+    "summary": "對照 REST、GraphQL 及網站交付合約。",
+    "start": "api/overview",
+    "links": [
+      {
+        "label": "API 索引",
+        "doc": "api/explorer"
+      },
+      {
+        "label": "Delivery v1",
+        "doc": "api/delivery"
+      }
+    ]
+  },
+  {
+    "icon": "Waypoints",
+    "summary": "接駁現有工具，核對權限、模型與限制。",
+    "start": "ai/mcp",
+    "links": [
+      {
+        "label": "工具參數",
+        "doc": "ai/tools"
+      },
+      {
+        "label": "本機驗證",
+        "doc": "ai/validation"
+      }
+    ]
+  },
+  {
+    "icon": "Blocks",
+    "summary": "開發可重用區塊，了解安裝及隔離機制。",
+    "start": "extensions/blocks",
+    "links": [
+      {
+        "label": "內容套件",
+        "doc": "extensions/packages"
+      },
+      {
+        "label": "Code Host",
+        "doc": "extensions/code"
+      }
+    ]
+  },
+  {
+    "icon": "ShoppingBag",
+    "summary": "從商店路由追蹤顧客、結帳與訂單。",
+    "start": "commerce/storefront",
+    "links": [
+      {
+        "label": "結帳付款",
+        "doc": "commerce/checkout"
+      },
+      {
+        "label": "訂單操作",
+        "doc": "commerce/orders"
+      }
+    ]
+  },
+  {
+    "icon": "ServerCog",
+    "summary": "建立本機環境，驗證變更及排查故障。",
+    "start": "operations/local",
+    "links": [
+      {
+        "label": "測試門檻",
+        "doc": "operations/testing"
+      },
+      {
+        "label": "故障排查",
+        "doc": "operations/diagnostics"
+      }
+    ]
+  }
+]

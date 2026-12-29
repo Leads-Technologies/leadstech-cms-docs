@@ -4,6 +4,18 @@ import {themes} from 'prism-react-renderer';
 import localSearch from './plugins/localSearch.ts';
 import diagrams from './plugins/diagrams.ts';
 
+import registration from './data/registration.json';
+
+const colors:Record<string,string>={
+  'rgb(100, 102, 149)':'#c7bfff','rgb(0, 0, 128)':'#b5c2ff','#808080':'#abb7c2',
+  'rgb(106, 153, 85)':'#94c67c','rgb(209, 105, 105)':'#f18c8c',
+  '#999988':'#515d6a','#e3116c':'#a81858','#36acaa':'#00655e','#00a4db':'#005d88','#d73a49':'#ae2635',
+};
+function readable(theme:typeof themes.github) {
+  return {...theme,styles:theme.styles.map(rule=>({
+  ...rule,style:{...rule.style, ...(rule.style.color && colors[rule.style.color]?{color:colors[rule.style.color]}:{})},
+  }))};
+}
 const config: Config = {
   title: 'LeadsTech CMS 技術文件',
   tagline: '系統架構、資料模型、開發介面與維運手冊。',
@@ -41,11 +53,11 @@ const config: Config = {
     },
     footer: {
       style: 'light',
-      copyright: 'LeadsTech CMS　／　技術文件　·　Core 2f7c632a',
+      copyright: 'LeadsTech CMS　／　技術文件　·　Core '+registration.core.slice(0,8),
     },
     prism: {
-      theme: themes.github,
-      darkTheme: themes.vsDark,
+      theme: readable(themes.github),
+      darkTheme: readable(themes.vsDark),
       additionalLanguages: ['bash', 'json', 'graphql', 'yaml', 'http', 'sql', 'diff'],
     },
   } satisfies UserThemeConfig,

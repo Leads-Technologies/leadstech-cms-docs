@@ -47,3 +47,7 @@
 .figures p{font-size:.9rem;color:var(--muted);margin:0}
 .figures a:hover b{color:var(--accent)}
 @media(max-width:620px){.box .tabs button{font-size:.8rem;padding:6px 9px}.tabs{gap:6px}.filter{padding:9px}.row summary{gap:9px;padding:12px 10px}.row .tag{min-width:44px;font-size:.68rem;padding:3px 4px}.row summary b{font-size:.845rem}.row summary small{font-size:.82rem}.body{padding:13px 12px}.facts{grid-template-columns:1fr;gap:3px}.facts dd+dt{margin-top:8px}.facts dt{font-size:.81rem}.body table td,.body table th{min-width:68px!important;padding:7px!important;font-size:.8rem}.pager{gap:5px}.pager button{padding:7px 9px;gap:1px}.box select{padding:8px;font-size:.84rem}.input{flex-basis:100%}}
+.print{display:none}
+.box:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media print{.print{display:block;font-weight:600}.filter,.pager,.status button{display:none}}
+.figures a small{overflow-wrap:anywhere}

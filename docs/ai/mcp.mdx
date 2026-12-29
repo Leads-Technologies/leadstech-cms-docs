@@ -6,6 +6,10 @@ description: "接駁既有 Payload MCP Server，理解 AI 主機、Client、金�
 
 **CMS 已內建 MCP Server。用支援 MCP 的 AI 主機，一般毋須另建 Client 或 Server。** 例如 Codex 已有用戶端。只有自行開發尚未支援 MCP 的聊天應用，才需要在該應用的後端整合用戶端 SDK。
 
+> **試點範圍。** 只在隔離環境使用合成資料，伺服器和主機均只放行 `findPages`。維持正式客戶資料唯讀、語意搜尋、RAG、真實草稿寫入及自動審批發佈的停用狀態。兩版覆驗發現唯讀仍可見草稿、撤下後舊片段仍命中、更新可取代較新的人工草稿。詳見[已知問題與解除條件](/docs/operations/known-issues)。
+
+**已有主機仍需資料檢查。** 內建 Client 可做協議連線。若主機會把工具回應原封不動送給模型，先停在無模型的 SDK 驗證。試點要有可信服務在模型之前強制限制查詢、核對來源及裁減回應，不可只靠提示詞。以下為現有能力總圖，僅開放試點所需的一條查詢路徑。
+
 ## 誰負責什麼
 
 ```mermaid
@@ -28,9 +32,10 @@ AI 主機把可用工具及描述交給模型，接收模型提出的工具與�
 
 ## 以 Codex 接入
 
-1. 在獲准的示範實例，由平台管理員開啟 `/admin/collections/payload-mcp-api-keys`，選擇只獲所需網站權限的使用者。實際管理規則以 `overrideApiKeyCollection` 為準。
-2. 首次只啟用 `pages.find`。逐一確認其他選項關閉，包括 `searchContent`。空白設定在本版實測仍可能列出該工具。
-3. 把專用金鑰放入主機環境變數。以下用保留示範網域，須換成獲准的**後台來源**。切勿把金鑰放在網址或對話中。
+1. 平台管理員在隔離示範實例的 Settings 開啟 `/admin/collections/payload-mcp-api-keys`，建立新記錄。User 可能預填建立人，須換成只獲配示範站的專用 viewer。檢查使用者和站點後再發證。
+2. 只啟用 `pages.find`。明確關閉其餘開關，特別是 `searchContent`。空白設定仍可能列出搜尋工具。
+3. 用 API Key 欄的產生按鈕，直接存入受管秘密儲存。新記錄必須按儲存並確認成功，重新開啟檢查關聯使用者及開關。已有記錄的重新產生按鈕會直接更新，舊值可即時失效。舊指南的 `Enable API key` 是相容欄位。
+4. 由秘密儲存注入主機環境變數。以下用保留示範網域，須換成獲准的**後台來源**。切勿把金鑰放在網址或對話中。
 
 ```text
 [mcp_servers.leadstech]
@@ -42,6 +47,19 @@ enabled_tools = ["findPages"]
 `enabled_tools` 控制主機會使用的清單，CMS 一端也要設定權限。參考 [Codex MCP 接入文件](https://developers.openai.com/codex/mcp/)及[設定欄位](https://developers.openai.com/codex/config-reference/)。
 
 如後台只可經公司私人網絡存取，先確認執行 Client 的機器已有獲准連線，並核實後台來源與 TLS。收到登入頁 HTML、重新導向或代理拒絕時，先查網絡及外層身份驗證。切勿把 Bearer 金鑰轉送至登入頁、其他 Host 或公開網站。只有收到 MCP 協議回應後，才以 `initialize`、`tools/list` 和單次讀取分段定位問題。
+
+### 撤銷和 401 分流
+
+輪替時先以獨立新記錄驗證唯一工具、身分、跨站拒絕及草稿過濾，再開啟舊記錄的撤銷控制並確認。停止原連線、清除主機憑證及結果快取，驗證舊連線不可再讀、舊值重連 401、新值只列獲准工具。若懷疑外洩，應先撤銷和停用。勿在截圖或診斷中保留金鑰。
+
+| 觀察 | 核對位置 |
+|---|---|
+| 未取得協議回應或收到 HTML | 檢查私人網絡、後台來源、TLS、代理的登入要求及回應來源 |
+| 服務回 401 | 檢查程序有否收到指定變數、Bearer 標頭是否由可信代理轉交、記錄是否成功保存、撤銷或已輪替。另核對關聯使用者仍然有效。只記有無，不輸出值 |
+| 已初始化，工具集合有差異 | 對照儲存後開關、使用者有效角色與主機清單。重新連線，範圍不符立即停用 |
+| 有工具但查不到內容 | 比較示範站點、根、語言、版本及文字錯誤，不能當作發證失敗而提升權限 |
+
+判定依據見鎖定版 `@payloadcms/ui/dist/views/Edit/Auth/APIKey.js` 及 `@payloadcms/plugin-mcp/dist/endpoints/resolveAccessSettings.js`。
 
 ### 最低權限的驗收
 
@@ -117,6 +135,12 @@ sequenceDiagram
 
 `where` 是 JSON 字串，`select` 是物件。先檢查傳輸結果，再檢查 JSON-RPC error、工具的 `isError` 及實際文件。`findPages` 的可見內容仍按用戶權限，具有草稿權的帳戶即使只能 find，也可能讀取未發佈內容。
 
+### 驗收一筆公開頁面
+
+1. `seed-ootb.ts` 的預設英文根是 `/demo/en`，首頁 slug 為 `home`。從種子結果取得實際站點、根及首頁 ID。沿用上例改成英文與對應 ID，在 `where.and` 增加首頁 ID 相等條件，`limit` 改為 1，不設工具頂層 `id`。期望只回該筆，ID、站點、根、語言、公開狀態及時間戳均符合受控來源。這不是 `searchContent` 的正例，`/demo/en` 不等於向量流程預期的 `/en`。
+2. 兩類 viewer 的基線檢查即使沒有選 `id` 也額外收到頂層 `id`。此例的**文件接收清單**為 `id`、`title`、`_status`、`root`、`site`、`language`、`path`、`updatedAt`。分頁資訊另解析。不可把 `select` 的鍵直接當作接收清單。缺鍵、額外敏感欄位、巢狀關聯或多筆都應停下。
+3. 可信服務再按目前公開來源核對這八項，只把本次獲准的標題及路徑交給模型。若需讀多筆要逐項判斷，無資料時不要自行改查草稿。任何可見性異常均應撤銷試點並查受影響紀錄。
+
 進一步查閱[工具及輸入參數](/docs/ai/tools)、[本機驗證](/docs/ai/validation)與 [Payload MCP 外掛文件](https://payloadcms.com/docs/plugins/mcp)。
 
 ## 取得回應後怎樣決定下一步
@@ -132,7 +156,9 @@ sequenceDiagram
 | 一次更新顯示 `Updated: 1` 和 `Errors: 1` | 局部成功示意。按 ID 分別回讀，記錄失敗項。不可將整個批次標為成功或原樣重送 |
 | 未識別格式、缺少必要欄位、衝突或多出資料 | 停止後續工具，保留已遮蔽的診斷資料，交由人覆核 |
 
-寫入前顯示目標單筆 ID、版本、原文與修改差異，取得人工確認。不要把 `where` 傳給更新工具。傳 `overrideLock:false`，寫入後回讀同一 ID 的草稿及已發佈內容，確認前者有預期差異、後者維持原值。既有工具未提供原子式比對版本的保證。
+**寫入只供隔離驗收。** 四個 update 工具的單筆測試用原文件 ID，`overrideLock:false` 可要求檢查既有文件鎖。建立與安裝沒有此參數。兩版共四次交錯測試，單一 ID 及 ID 配舊 `updatedAt` 條件均覆寫較新的人工草稿，公開版本維持不變。`where`、讀回和畫面確認都無法取代原子的版本檢查。
+
+放行前需在服務端綁定核准者、目標、版本、差異及有效期。同一版本的兩位寫入者只可一方成功，另一方取得明確衝突。重送同一請求不能增加版本。以既有 ID 驗證更新、以新 ID 驗證建立和安裝，並演練復原原稿、公開版及其他語言不變。
 
 ## 原始碼索引
 
@@ -144,3 +170,4 @@ sequenceDiagram
 - `apps/cms/src/access/sites.ts`
 - `apps/cms/src/customer/fieldPaths.ts`
 - `apps/cms/src/ai/assist.ts`
+- `apps/cms/scripts/seed-ootb.ts`

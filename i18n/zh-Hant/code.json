@@ -1,0 +1,15 @@
+{
+  "theme.common.skipToMainContent": {
+    "message": "跳至主要內容",
+    "description": "Skip navigation and move to the main content."
+  },
+  "theme.NotFound.title": {
+    "message": "找不到這個頁面"
+  },
+  "theme.NotFound.p1": {
+    "message": "舊教學與練習檔已下架。請從上方的系統架構、API 索引或 AI 與 MCP 進入技術手冊。"
+  },
+  "theme.NotFound.p2": {
+    "message": "如從現行文件進入，請保留原頁及目標網址，交由文件維護者核對。"
+  }
+}

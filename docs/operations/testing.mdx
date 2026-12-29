@@ -65,9 +65,19 @@ node apps/cms/scripts/check-no-puck-on-public.mjs
 
 本版核心 `.github/workflows/ci.yml` 在同一倉庫 PR 和 main 更新時，使用暫時的 PostgreSQL 17，執行鎖檔安裝、遷移、型別、lint、單元測試、建置及無 Puck 檢查。該檔案沒有列入全部整合、E2E 或實例視覺回歸。應按改動補上相關證據，再依[發行流程](/docs/operations/release)驗收。
 
+## 文件發佈前的自動檢查
+
+| 執行處 | 命令與判定 |
+|---|---|
+| 持有指定版本的維護者 | `npm run check:core` 核對來源路徑、行號、簽名及工具輸入。提供乾淨且已安裝依賴的固定版本副本和隔離環境的 SDK 清單，用 `check:contracts -- --record` 重建核對紀錄，人工覆核差異。 |
+| 只有公開文件的 CI | `npm run check:contracts` 比對已覆核的 commit、合約鍵值、圖表、依據、五份 CSV 和授權檔。紀錄超過 90 日便須重新核對。`npm run check:negative` 在暫存副本刻意變更輸入，必須偵測到預期錯誤。 |
+| 建置後 | `npm run build:pages -- --test` 驗證產物、搜尋命中、連結、下載檔、內容掃描及 Chromium 互動。Pages CI 會加上 `DOCS_WEBKIT=1`，連同 WebKit 測試。`npm run check:archive` 需要完整 Git 歷史，核對五個下載檔在固定提交的 SHA-256。 |
+
+Pages 不會讀取私有 Core 或實例。已提交的核對紀錄只能攔截與證據不一致的修改。若連證據一起改，仍須核對原始輸入及人工審查。部署版本前進時要重新比較，不能由日期或雜湊推論目前線上行為。
+
 ## 技術文件的人工驗收
 
-文件庫的 `npm run check:core` 可以核對指定版本、來源行號、簽名及部分工具輸入。Pages 工作流程只讀文件庫的已提交資料，取不到私有 Core 實例。結構檢查通過時，操作意義、圖中關係及證據描述仍可能出錯。以下列出每次更新時應以固定版本另外核對的反例。
+每次更新時應以固定版本另外核對操作意義、圖中關係及證據描述。
 
 | 抽查對象 | 合格例子 | 應阻止發行的反例 |
 |---|---|---|

@@ -9,8 +9,11 @@ function centerEntry(panel: HTMLDivElement) {
 
 // Only SVG compiled from the site's own MDX. Move the image to a native
 // dialog while keeping its original layout box and a single set of SVG IDs.
-export default function Mermaid({value:svg}: Props) {
+export default function Mermaid({value}: Props) {
+  const {svg,steps}=React.useMemo(()=>JSON.parse(value) as {svg:string;steps:string[]},[value]);
   const frame = useRef<HTMLDivElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const origin = useRef({left:0,top:0});
   const dialog = useRef<HTMLDialogElement>(null);
   const [box,setBox] = useState<{width:number;height:number} | null>(null);
   const [narrow,setNarrow] = useState(false);
@@ -18,7 +21,9 @@ export default function Mermaid({value:svg}: Props) {
   const [zoom,setZoom] = useState(1);
   const expanded = !!box;
   const natural = Number(svg.match(/viewBox="[^ ]+ [^ ]+ ([\d.]+) /)?.[1]) || 680;
-  const readingWidth = Math.round(natural * .76);
+  const readingWidth = Math.ceil(natural * .91);
+  const summary=svg.match(/<desc[^>]*>([^<]+)<\/desc>/)?.[1] || '';
+  const description=summary.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
   const clipped = narrow && !inlineFit;
   useEffect(() => {
     if (expanded) {
@@ -53,6 +58,7 @@ export default function Mermaid({value:svg}: Props) {
   function open() {
     const body = frame.current?.firstElementChild;
     if (!body) return;
+    origin.current={left:frame.current?.scrollLeft||0,top:frame.current?.scrollTop||0};
     setBox({width:body.clientWidth,height:body.clientHeight});
     setZoom(Math.max(1,Math.min(1.5,Math.floor(window.innerWidth*.88/natural*4)/4)));
     dialog.current?.showModal();
@@ -73,12 +79,32 @@ export default function Mermaid({value:svg}: Props) {
         {inlineFit ? '分段閱讀' : '顯示全圖'}
       </button>}
       <button type="button" onClick={download} aria-label="下載 SVG"><Download size={15}/>SVG</button>
-      <button type="button" onClick={open}><Maximize2 size={15}/>放大圖表</button>
+      <button ref={expandButton} type="button" aria-haspopup="dialog" onClick={open}><Maximize2 size={15}/>放大圖表</button>
     </div>
-    <div ref={frame} className="diagram-scroll" tabIndex={clipped?0:undefined}>
+    <details className="diagram-description">
+      <summary>文字說明與逐項關係（{steps.length}）</summary>
+      <p>{description}</p>
+      <ol>{steps.map((step,i)=><li key={i}>{step}</li>)}</ol>
+    </details>
+    {narrow && inlineFit && <div className="diagram-description"><small>全圖用來看流程方向。按「分段閱讀」還原字級，或按「放大圖表」逐段查看。</small></div>}
+    <div ref={frame} className="diagram-scroll" tabIndex={clipped?0:undefined}
+      role={clipped?'region':undefined} aria-label={clipped?title+'，可橫向捲動':undefined}
+      onKeyDown={e=>{
+        if(!clipped || e.currentTarget!==e.target || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+        const el=e.currentTarget;
+        if(!['Home','End','ArrowRight','ArrowLeft'].includes(e.key)) return;
+        e.preventDefault();
+        el.scrollLeft=e.key==='Home'?0:e.key==='End'?el.scrollWidth:el.scrollLeft+(e.key==='ArrowRight'?72:-72);
+      }}>
       {box ? <div aria-hidden="true" style={box}/> : picture}
     </div>
-    <dialog ref={dialog} className="diagram-dialog" onClose={()=>setBox(null)} aria-label="放大圖表">
+    <dialog ref={dialog} className="diagram-dialog" onClose={()=>{
+      setBox(null);
+      requestAnimationFrame(()=>{
+        frame.current?.scrollTo(origin.current);
+        expandButton.current?.focus({preventScroll:true});
+      });
+    }} aria-label="放大圖表">
       <div className="diagram-controls">
         <button type="button" disabled={zoom<=.5} onClick={()=>setZoom(x=>Math.max(.5,x-.25))} aria-label="縮小"><Minus size={17}/></button>
         <span aria-live="polite">{Math.round(zoom*100)}%</span>
@@ -86,7 +112,7 @@ export default function Mermaid({value:svg}: Props) {
         <button type="button" onClick={fit}>符合寬度</button>
         <button type="button" onClick={()=>dialog.current?.close()} aria-label="關閉圖表"><X size={19}/></button>
       </div>
-      <div className="diagram-scroll" tabIndex={0}>{expanded && picture}</div>
+      <div className="diagram-scroll" role="region" aria-label={title} tabIndex={0}>{expanded && picture}</div>
     </dialog>
   </figure>;
 }

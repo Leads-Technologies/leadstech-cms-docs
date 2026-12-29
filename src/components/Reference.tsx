@@ -1,4 +1,4 @@
-import React,{useMemo,useRef} from 'react';
+import React,{useEffect,useMemo,useRef} from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import {useHistory,useLocation} from '@docusaurus/router';
 import {ChevronDown,ChevronLeft,ChevronRight,Search,X} from 'lucide-react';
@@ -6,7 +6,7 @@ import {filterRows} from '../reference';
 import styles from './Reference.module.css';
 
 export type Row = {
-  name:string; tag:string; description:string; group:string; search?:string;
+  name:string; tag:string; description:string; group:string; search?:string; state?:string; disabled?:boolean;
   render:()=>React.ReactNode;
 };
 export type Dataset = {id:string; label:string; hint:string; rows:Row[]};
@@ -20,7 +20,9 @@ export function useFilters() {
     const next=reset?new URLSearchParams():new URLSearchParams(search);
     next.delete('page');
     for(const [key,value] of Object.entries(values)) value?next.set(key,value):next.delete(key);
-    history.replace({pathname, search:next.toString()});
+    const target={pathname,search:next.toString()};
+    if (!reset && Object.keys(values).length===1 && 'q' in values) history.replace(target);
+    else history.push(target);
   };
   return {params,set};
 }
@@ -32,21 +34,40 @@ export function Facts({values}:{values:Record<string,React.ReactNode>}) {
 export default function Reference({datasets}:{datasets:Dataset[]}) {
   const {params,set}=useFilters();
   const section=useRef<HTMLDivElement>(null);
+  const history=useHistory();
+  const {pathname}=useLocation();
+  useEffect(()=>history.listen((next,action)=>{
+    if(next.pathname===pathname && (action==='POP' || (action==='PUSH' && new URLSearchParams(next.search).has('page')))){
+      requestAnimationFrame(()=>section.current?.focus({preventScroll:true}));
+    }
+  }),[history,pathname]);
   const dataset=datasets.find(d=>d.id===params.get('kind'))||datasets[0];
   const query=params.get('q')||'';
-  const tag=params.get('tag')||'';
-  const group=params.get('group')||'';
-  const rows=useMemo(()=>filterRows(dataset.rows,query,tag,group),[dataset,query,tag,group]);
+  const rawTag=params.get('tag')||'';
+  const rawGroup=params.get('group')||'';
+  const tag=dataset.rows.some(r=>r.tag===rawTag)?rawTag:'';
+  const group=dataset.rows.some(r=>r.group===rawGroup)?rawGroup:'';
+  const rawState=params.get('state')||'';
+  const states=[...new Set(dataset.rows.map(r=>r.state).filter((s):s is string=>!!s))];
+  const canHide=dataset.rows.some(r=>r.disabled);
+  const state=states.includes(rawState)||(canHide && rawState==='exclude-inactive')?rawState:'';
+  const rows=useMemo(()=>filterRows(dataset.rows,query,tag,group).filter(r=>
+    state==='exclude-inactive' ? !r.disabled : !state || state===r.state
+  ),[dataset,query,tag,group,state]);
   const pages=Math.ceil(rows.length/size);
   const page=Math.max(1,Math.min(pages,Math.floor(Number(params.get('page'))||1)));
+  const discarded=state!==rawState || tag!==rawTag || group!==rawGroup ||
+    (params.has('kind')&&params.get('kind')!==dataset.id) ||
+    (params.has('page')&&params.get('page')!==String(page));
   const tags=[...new Set(dataset.rows.map(r=>r.tag))].sort();
   const groups=[...new Set(dataset.rows.map(r=>r.group))];
   const turn=(p:number)=>{
     set({page:String(p)});
     section.current?.scrollIntoView({block:'start'});
-    section.current?.focus({preventScroll:true});
   };
   return <div className={styles.box} ref={section} tabIndex={-1} data-reference={dataset.id}>
+    <noscript>這是預設索引首頁。指定網址條件、翻頁與搜尋須啟用 JavaScript。</noscript>
+    {discarded && <p role="alert">網址有無效的篩選條件或頁碼，已調整顯示結果。 <button type="button" onClick={()=>set({kind:dataset.id,q:query,tag,group,state,page:String(page)},true)}>更新網址</button></p>}
     {datasets.length>1 && <div className={styles.tabs} role="group" aria-label="選擇介面">
       {datasets.map(d=><button key={d.id} aria-pressed={d===dataset} onClick={()=>set({kind:d.id},true)}>{d.label} <small>{d.rows.length}</small></button>)}
     </div>}
@@ -54,6 +75,11 @@ export default function Reference({datasets}:{datasets:Dataset[]}) {
       <label className={styles.input}><Search size={18}/>
         <input type="search" aria-label="篩選索引" placeholder="搜尋名稱、路徑、用途或參數" value={query} onChange={e=>set({q:e.target.value})}/>
       </label>
+      {states.length>0 && <select aria-label="篩選操作狀態" value={state} onChange={e=>set({state:e.target.value})}>
+        <option value="">所有操作狀態</option>
+        {canHide && <option value="exclude-inactive">排除未啟用版本樣板</option>}
+        {states.sort().map(s=><option key={s}>{s}</option>)}
+      </select>}
       {tags.length>1 && <select aria-label="篩選類別" value={tag} onChange={e=>set({tag:e.target.value})}>
         <option value="">所有類別</option>{tags.map(t=><option key={t}>{t}</option>)}
       </select>}
@@ -62,10 +88,11 @@ export default function Reference({datasets}:{datasets:Dataset[]}) {
       </select>}
     </div>
     <p className={styles.hint}>{dataset.hint}</p>
+    <div className={styles.print}>{[dataset.label,query,tag,group,state,'第 '+page+' 頁'].filter(Boolean).join(' · ')}</div>
     <div className={styles.status}><span role="status">{rows.length} / {dataset.rows.length} 項</span>
-      {(query||tag||group)&&<button onClick={()=>set({kind:dataset.id},true)}><X size={15}/>清除篩選</button>}
+      {(query||tag||group||state)&&<button onClick={()=>set({kind:dataset.id},true)}><X size={15}/>清除篩選</button>}
     </div>
-    <div key={dataset.id+page+query+tag+group}>
+    <div key={JSON.stringify([dataset.id,page,query,tag,group,state])}>
       {!rows.length && <p>沒有符合條件的項目。可移除部分關鍵字或清除篩選。</p>}
       {rows.slice((page-1)*size,page*size).map((r,i)=>
         <details key={r.tag+r.name} className={styles.row} open={i===0 && !!query.trim()}>

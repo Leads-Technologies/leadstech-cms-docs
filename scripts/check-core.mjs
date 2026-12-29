@@ -1,4 +1,6 @@
 // Optional, read-only cross-check. No checkout, network access or CMS credentials are required by the Pages build.
+import {namedHandlers} from './handlers.mjs';
+import {sourceIndex, checkEnvironment} from './sources.mjs';
 import {describeRoutes} from './routes.mjs';
 import {describeModels} from './schema.mjs';
 import assert from 'node:assert/strict';
@@ -11,6 +13,7 @@ const data = name => JSON.parse(read('data/' + name + '.json'));
 const core = resolve(process.argv[2] || '../leadstech-cms-core');
 const file = name => read(join(core, name));
 const revision = execFileSync('git', ['-C', core, 'rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
+assert.equal(data('registration').core, revision, 'Core must match the runtime snapshot');
 const content = read('docs/operations/reference.mdx');
 assert.match(content, new RegExp(revision), 'Use the core revision documented in operations/reference');
 const cms = JSON.parse(file('apps/cms/package.json'));
@@ -25,18 +28,18 @@ console.log(layouts.length,'framework entries and admin views');
 const models = describeModels(core);
 assert.deepEqual(data('models'),models,'Review changes to the field dictionary');
 console.log(models.length,'models ·',models.flatMap(m=>m.fields).length,'top-level field types');
-const articles = JSON.parse(read('navigation.json')).flatMap(group => group.docs);
-const paths = new Set();
-for (const id of articles) {
-  const section = read('docs/' + id + '.mdx').split('## 原始碼索引')[1] || '';
-  for (const [,path] of section.matchAll(/^- `([^`]+)`/gm)) paths.add(path);
+const {core:paths,docs:docPaths} = sourceIndex();
+checkEnvironment(core);
+for(const rule of [...Object.values(data('access').closed),...Object.values(data('access').versions)]){
+  const [name,ranges]=rule.source.split(':');
+  const n=file('apps/cms/src/'+name).split('\n').length;
+  assert.ok(ranges.split(/[,–]/).every(x=>Number(x)>=1 && Number(x)<=n),rule.source);
 }
-for (const proposal of data('proposals')) for (const path of proposal.source.split('、')) paths.add('apps/cms/' + path);
 for (const path of paths) {
   assert.ok(!path.startsWith('/') && !path.split('/').includes('..'), path);
   assert.ok(statSync(join(core,path)).isFile(), path);
 }
-console.log('Core', revision, '·', paths.size, 'source references ·', migrationCount, 'migrations');
+console.log('Core', revision, '·', paths.length, 'Core paths ·', docPaths.length, 'Docs paths ·', migrationCount, 'migrations');
 
 const rest = file('docs/api/REST.md').split('\n');
 const routeRows = new Map();
@@ -77,17 +80,8 @@ for (const row of resources) {
   const {name,group,mcp,...actual} = row;
   assert.deepEqual(actual,entities.get(row.slug),row.slug);
 }
-const routes = 'apps/cms/src/app/(payload)/api/';
-for (const path of readdirSync(join(core,routes),{recursive:true})) {
-  if (!path.endsWith('/route.ts') || path.includes('[...slug]')) continue;
-  const url = '/api/' + path.slice(0,-9).replace(/\[([^\]]+)\]/g, ':$1');
-  for (const [i, line] of file(routes+path).split('\n').entries()) {
-    const method = line.match(/^export (?:const |(?:async )?function )(POST|PUT|PATCH|OPTIONS|GET|DELETE|HEAD)\b/);
-    if (!method) continue;
-    const key = method[1]+' '+url;
-    assert.ok(!routeRows.get(key)?.nextLine, key);
-    routeRows.set(key,{restLine:routeRows.get(key)?.restLine ?? null,nextLine:i+1});
-  }
+for (const [key,{nextLine}] of namedHandlers(core)) {
+  routeRows.set(key,{restLine:routeRows.get(key)?.restLine??null,nextLine});
 }
 const http = data('http');
 assert.equal(routeRows.size,http.length);
@@ -120,10 +114,33 @@ for (const [,group,body] of keys.matchAll(/^  '?([\w-]+)'?\?: \{([\s\S]*?)^  \};
 assert.deepEqual(switches.sort(), tools.map(t=>t.permission).sort());
 for (const t of tools) {
   const group = t.permission.split('.')[0];
+  const native=/^(find|create|update)([A-Z]\w+)$/.exec(t.name);
+  if(group==='payload-mcp-tool') assert.equal(t.permission,group+'.'+t.name,t.name+' permission');
+  else {
+    assert.ok(native,t.name);
+    assert.equal(t.permission,native[2][0].toLowerCase()+native[2].slice(1)+'.'+native[1],t.name+' permission');
+  }
   const value = group === 'payload-mcp-tool' ? "name: '"+t.name+"'" : group === 'mediaTags' ? "'media-tags':" : group+':';
   assert.ok(registrations[t.line-1].includes(value), t.name + ' registration');
 }
 console.log(tools.length,'registered tools and permission switches');
+
+function constraint(def) {
+  if(def.const === true) return '只接受 true'
+  if(def.enum) return def.enum.join('、')
+  if(def.items?.anyOf) return '可接受 '+def.items.anyOf.length+' 種結構'
+  if(def.items?.enum) return '陣列元素只接受 '+def.items.enum.join('、')+'。'
+  if(def.items?.type) return '元素 '+def.items.type
+  if(def.required?.length) return '物件必要欄位 '+def.required.join('、')
+  if(def.exclusiveMinimum === 0 && def.type==='integer' && def.maximum===Number.MAX_SAFE_INTEGER)
+    return '安全正整數，最大 9,007,199,254,740,991。'
+  const limits = []
+  for(const [key,label] of [['minimum','最小'],['maximum','最大'],['minLength','最短'],['maxLength','最長']]) {
+    if(def[key] !== undefined) limits.push(label+' '+def[key])
+  }
+  if(def.pattern) limits.push(def.pattern)
+  return limits.join('，') || '—'
+}
 
 function typeOf(p) {
   if (p.const !== undefined) return '固定 '+JSON.stringify(p.const);
@@ -133,6 +150,7 @@ function typeOf(p) {
 // Optional SDK response stays outside the documentation repository.
 if (process.argv[3]) {
   const listed = JSON.parse(read(process.argv[3])).tools;
+  assert.ok(listed.every(t=>t.outputSchema===undefined),'New MCP output contract requires review');
   assert.deepEqual(listed.map(t=>t.name).sort(),tools.map(t=>t.name).sort());
   for (const t of tools) {
     const schema = listed.find(v=>v.name === t.name).inputSchema;
@@ -143,6 +161,7 @@ if (process.argv[3]) {
       const label = t.name+'.'+p.name;
       assert.equal(p.presence, schema.required?.includes(p.name) ? '必填':'選填',label);
       assert.equal(p.type,typeOf(def),label);
+      assert.equal(p.rule,constraint(def),label+' rule');
       if (def.default !== undefined && !p.fallback.endsWith('（服務）')) assert.equal(p.fallback,String(def.default),label);
     }
   }

@@ -1,0 +1,110 @@
+import listed from '../data/http.json';
+import fields from '../data/graphql.json';
+import registration from '../data/registration.json';
+import resources from '../data/resources.json';
+import policy from '../data/access.json';
+
+type Row = Omit<(typeof listed)[number],'nextLine'|'restLine'> & {restLine:number|null; nextLine:number|null};
+type Context = {state:string; condition:string; sourceFile?:string; article?:string};
+const flags = new Map(registration.flags.map(c=>[c.slug,c]));
+const closed = new Set(resources.filter(r=>r.kind==='Collection' &&
+  [r.admin,r.anonymous,r.editor,r.viewer,r.reviewer].every(v=>v==='無')).map(r=>r.slug));
+const restrictions = new Map<string,{operations:string[];source:string;mutations:string[]}>(Object.entries(policy.closed));
+const versions = new Map(Object.entries(policy.versions));
+const custom:Record<string,[string,string,string]>={
+  'GET /api/payload-folders/:id/permissions':['讀取資料夾有效權限','須有後台身分和資料夾讀權。含直接及繼承權限，不可公開快取。','dam/folderAcl.ts:302'],
+  'PATCH /api/payload-folders/:id/permissions':['修改資料夾或直接權限','改名稱須有編輯權。改 permissions 另需管理權，提交的是整份直接設定。','dam/folderAcl.ts:364'],
+  'POST /api/globals/workflow-settings/test-email':['寄送工作流程測試信','只限平台管理員。實際寄信，先核准收件人及環境。','workflow/settings.ts:22'],
+};
+
+function preference(method:string,path:string):Context|undefined {
+  const leaf=path.slice('/api/payload-preferences/'.length);
+  const article='api/registrations';
+  if (method==='POST' && leaf==='access/:id?') {
+    return {state:'省略 ID 會寫入',article,condition:'省略 ID 時先匹配 POST /:key，對目前登入者新增或更新偏好。帶 ID 才到權限處理器。切勿以省略 ID 的 POST 探測權限。'};
+  }
+  if ((method==='GET' && ['count','versions',':id',':key'].includes(leaf))
+     || (method==='DELETE' && [':id',':key'].includes(leaf)) || (method==='POST' && leaf===':key')) {
+    const effect=method==='GET'?'讀取':method==='POST'?'新增或更新':'刪除';
+    return {state:'依偏好鍵'+effect,article,condition:'同方法先匹配 '+method+' /:key，按目前登入者及鍵名'+effect+'偏好。不能據路徑名稱推定一般文件操作。'};
+  }
+}
+function additional(key:string):Row {
+  const [method,path]=key.split(' ');
+  const entry=custom[key];
+  const group=entry?'CMS 自訂操作':path.startsWith('/api/globals/')?'全域通用樣板':'框架內部';
+  const pref=path.startsWith('/api/payload-preferences/')?preference(method,path):undefined;
+  const purpose=entry?.[0]??pref?.state??(path.includes('/versions')?'通用版本樣板':path.includes('/access')?'檢查資源權限':'框架內部操作');
+  return {method,path,scope:group,group,purpose,note:entry?.[1]??pref?.condition??'僅確認註冊路徑。請另核對帳戶權限與啟用設定。',
+    source:'Payload 註冊',restLine:null,nextLine:null,mcp:'—',proposed:'—'};
+}
+function versionContext(info:typeof policy.versions.pages, restore:boolean, single:boolean):Context {
+  const condition=restore?
+    '還原會寫入。按原文件 ID 及每個要寫入的狀態檢查 update，不能由讀取歷史推斷可還原。'+
+      (info.single==='EntryLayout'?'另受 packageInstall 限制。':''):
+    (single?'指定歷史版本 ID 另查 readVersions。':'清單按 readVersions 篩選。')+info.read;
+  return {state:restore?'還原須更新權':'版本已啟用',condition,article:'operations/permissions',
+    sourceFile:restore?undefined:info.source};
+}
+
+function context(h:Row, disabled:boolean):Context {
+  const {method,path,note}=h;
+  const op=method+' '+path;
+  const [, ,globalOrKey,...tail]=path.split('/');
+  const key=globalOrKey==='globals'?tail.shift()!:globalOrKey;
+  const article='operations/permissions';
+  if (custom[op]) return {state:'受限自訂操作',condition:custom[op][1],sourceFile:custom[op][2],article:'api/custom'};
+  if (key==='payload-preferences'){
+    const matched=preference(method,path);
+    if (matched) return matched;
+  }
+  if (disabled) return {state:'版本未啟用',condition:(key==='media'?'素材檔案歷史另用 /api/media/:id/versions。':'')+'此資源沒有啟用通用版本。請勿嘗試讀取或還原。',article:'api/explorer'};
+  const version=versions.get(key);
+  if (version && tail[0]==='versions') return versionContext(version,method==='POST',tail.length>1);
+  if (path==='/api/media/:id/versions') return {state:'DAM 素材版本',condition:'另查資料夾權限，屬素材檔案歷史。',article:'content/media'};
+  if (tail[0]==='access') return {state:'權限查詢',condition:'按請求身分檢查，回應仍須核對個別操作及資料條件。',article};
+  if (closed.has(key)) return {state:'封閉直接 CRUD',condition:'不開放一般直接讀寫。'+(key==='approval-requests'?'審批請使用 /api/editorial-approvals。':'改查此功能的專用流程。'),article};
+  const rule=restrictions.get(key);
+  const duplicate=method==='POST' && tail.join('/')===':id/duplicate';
+  if (rule && h.purpose.startsWith('固定拒絕')) return {state:'固定拒絕',condition:note,sourceFile:rule.source,article};
+  if (duplicate && rule?.operations.includes('create')) return {state:'複製受限',condition:'複製會執行 create，此資源拒絕一般建立。',sourceFile:rule.source,article};
+  if (key==='entry-layouts' && method!=='GET') return {state:'內部安裝條件',condition:'寫入取決於受信任的 packageInstall 上下文，拒絕一般直接寫入。',article};
+  if (key.startsWith('payload-')) return {state:'框架內部',condition:'後台或系統維護用途。依伺服器設定及授權判定。',article:'api/registrations'};
+  if (path.startsWith('/api/delivery/v1/')) return {state:method==='OPTIONS'?'跨域預檢':'限站點交付',condition:note,article:'api/delivery'};
+  if (op==='POST /api/users/verify/:id'||path.endsWith('/plugin-seo/generate-image')) return {state:'設定未啟用',condition:note};
+  if (path.startsWith('/api/sites/')&&(path.endsWith('/remove')||method==='DELETE'||path.endsWith('/removal')))
+    return {state:'移除前覆核',condition:note,article:'content/sites'};
+  if (path.startsWith('/api/storefront/')) return {state:'商店條件',condition:note,article:'commerce/storefront'};
+  if (path.startsWith('/api/media-tags')) return {state:'舊標籤',condition:'屬於舊 media.tags，現行素材庫按 tagTree 篩選。',article:'content/forms'};
+  if (op==='POST /api/content-entries/:id/editor-save') return {state:'完整值取代',condition:note,article:'content/entries'};
+  if (['/api/ai-models/describe-image','/api/ai-models/fill-alt'].includes(path)) return {state:'模型輸入含標籤',condition:note,article:'ai/assistant'};
+  if (path.startsWith('/api/ai-models/search')) return {state:'核實索引時效',condition:note,article:'ai/search'};
+  if (key==='pages'||key==='media') return {state:'按操作授權',condition:'另查所屬網站、資料夾及文件狀態。',article:'api/rest'};
+  return {state:'已登記',condition:note!=='—'?note:'需要符合入口、角色及資料條件。沒有逐一執行此操作。'};
+}
+
+export const http=[...listed,...registration.extra.map(additional)].map(h=>{
+  const version=h.path.match(/^\/api\/(?:globals\/)?([^/]+)\/versions(?:\/:id)?$/);
+  const disabled=Boolean(version && !flags.get(version[1])?.versions);
+  return {...h,disabled,...context(h,disabled)};
+});
+function graphqlContext(g:typeof fields[number]):Context{
+  const article='operations/permissions';
+  for(const [slug,rule] of restrictions){
+    if (rule.mutations.includes(g.field)) return {state:'固定拒絕',article,sourceFile:rule.source,condition:slug+' 拒絕此一般寫入，包括平台管理員。內部服務另計。'};
+    if (g.field.startsWith('duplicate') && rule.mutations.includes(g.field.replace(/^duplicate/,'create')))
+      return {state:'複製受限',article,sourceFile:rule.source,condition:'複製會執行 create，此資源拒絕一般建立。'};
+  }
+  for(const info of versions.values()){
+    if(g.field==='version'+info.single) return versionContext(info,false,true);
+    if(g.field==='versions'+info.list) return versionContext(info,false,false);
+    if(g.field==='restoreVersion'+info.single) return versionContext(info,true,true);
+  }
+  if(g.field==='verifyEmailUser')return {state:'電郵驗證未啟用',condition:'users.auth.verify 已停用。'};
+  if(g.field.startsWith('docAccess'))return {state:'權限查詢',condition:'回應須分操作及資料範圍解讀。',article};
+  if(/Payload[A-Z]/.test(g.field))return {state:'框架內部',condition:'後台或系統用途，沒有 REST 資源章節仍可能有 HTTP 註冊。',article:'api/graphql'};
+  if(/(?:CodePackage|PackageVersion)s?$/.test(g.field))return {state:'封閉直接 CRUD',condition:'不允許一般直接操作，請使用核准的套件流程。',article:'extensions/code'};
+  if(g.operation==='Mutation' && g.field.endsWith('EntryLayout'))return {state:'內部安裝條件',article,condition:'寫入須受信任的 packageInstall 上下文。'};
+  return {state:'按操作授權',article,condition:'根欄位已宣告。請另核對文件、欄位、站點與操作資格。'};
+}
+export const graphql=fields.map(g=>({...g,...graphqlContext(g)}));

@@ -23,10 +23,12 @@ jobs:
       contents: read
     outputs:
       homepage_sha256: ${{ steps.release.outputs.homepage_sha256 }}
+      downloads_sha256: ${{ steps.release.outputs.downloads_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -37,15 +39,23 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund --prefer-offline
 
+      - name: Verify reviewed Core contract, diagram facts and public sources
+        run: |
+          npm run check:contracts
+          npm run check:archive
+          npm run check:negative
+
       - name: Check TypeScript and unit tests
         run: |
           npm run typecheck
           npm test
 
-      - name: Install Chromium
-        run: npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Install Chromium and WebKit
+        run: npx --no-install playwright install --with-deps --only-shell chromium webkit
 
-      - name: Build, validate and test the Pages artifact in Chromium
+      - name: Build, validate and test the Pages artifact in Chromium and WebKit
+        env:
+          DOCS_WEBKIT: '1'
         run: npm run build:pages -- --test
 
       - name: Record the tested revision and homepage checksum
@@ -56,6 +66,7 @@ jobs:
         run: |
           printf '%s\n' "$GITHUB_SHA" > build/revision.txt
           echo "homepage_sha256=$(sha256sum build/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "downloads_sha256=$(cd build && sha256sum reference/*.csv licenses/*-OFL.txt | base64 -w 0)" >> "$GITHUB_OUTPUT"
 
       - name: Upload the tested static site
         if: steps.release.outcome == 'success'
@@ -99,6 +110,7 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           EXPECTED_HASH: ${{ needs.verify.outputs.homepage_sha256 }}
+          EXPECTED_DOWNLOADS: ${{ needs.verify.outputs.downloads_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -112,7 +124,14 @@ jobs:
               for path in docs/architecture/overview docs/architecture/atlas docs/architecture/paths docs/content/dictionary docs/api/explorer docs/ai/mcp docs/ai/tools docs/operations/local img/mark.svg; do
                 curl -fsSL --retry 2 --max-time 15 --proto '=https' "$base$path$query" -o /dev/null
               done
-              echo "Verified $GITHUB_SHA at $base" >> "$GITHUB_STEP_SUMMARY"
+              printf '%s' "$EXPECTED_DOWNLOADS" | base64 --decode > downloads.sha256
+              test "$(wc -l < downloads.sha256)" -eq 7
+              while read -r digest path; do
+                [[ "$path" =~ ^(reference/[a-z-]+-[a-f0-9]{8}\.csv|licenses/[a-z-]+-OFL\.txt)$ ]]
+                curl -fsS --retry 2 --max-time 20 --proto '=https' "$base$path$query" -o download.bin
+                echo "$digest  download.bin" | sha256sum --check --status
+              done < downloads.sha256
+              echo "Verified $GITHUB_SHA at $base including 5 CSV files and 2 font licences" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 5

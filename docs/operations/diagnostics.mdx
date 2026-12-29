@@ -81,6 +81,46 @@ flowchart TB
 
 由實例負責人按正常基準及可接受延遲定義告警門檻和通知人。上述是操作建議，本版沒有自動提供這整套監測。
 
+### 沒有收到觀測資料，或真的零失敗
+
+準備每個時間窗的預期探測數、最後心跳、最後成功時間、完成數和失敗數。先驗證資料來源仍在更新，再計算比例。零次執行、缺樣本、最後心跳過舊及分母為零都要標為「待確認」。例如預期每分鐘一筆，五分鐘只收到兩筆，不能用兩筆成功宣稱其餘三分鐘正常。先查時區、服務是否啟用、收集器、轉送及查詢範圍，再用獨立來源核對。
+
+以下為本機操作範例。假設已把**核准、去識別**的探測結果彙成 `demo-checks.csv`，首列是 `at,probe,result`，時間用含時區 ISO 格式，結果只用 `ok` 或 `fail`。這份檔案由演練者建立，Core 沒有自動產生。輸入只保留固定探測識別，避免任何請求正文。
+
+```bash
+python3 - <<'PY'
+import csv, datetime as dt
+now = dt.datetime.now(dt.timezone.utc)
+with open('demo-checks.csv', encoding='utf-8') as f:
+    rows = list(csv.DictReader(f))
+for name in ('author', 'delivery', 'observer'):
+    checks = [(dt.datetime.fromisoformat(r['at']), r['result'])
+              for r in rows if r['probe'] == name]
+    recent = [(t, s) for t, s in checks if 0 <= (now-t).total_seconds() < 300]
+    slots = {int((now-t).total_seconds() // 60) for t, _ in recent}
+    valid = len(slots) == len(recent) == 5 and all(s in ('ok', 'fail') for _, s in recent)
+    print(name, 'latest', max((t for t, _ in checks), default=None),
+          'last_ok', max((t for t, s in checks if s == 'ok'), default=None),
+          'failures', sum(s == 'fail' for _, s in recent) if valid else 'unknown')
+PY
+```
+
+這裏用五個相鄰 60 秒區間、每區恰一筆作示範，真實排程有抖動時應依任務 ID 去重並另給延遲容限。缺心跳時同時保留已知失敗，不能因收集器故障而清除服務告警。
+
+### 三個可重做的隔離案例
+
+| 故障與最小重現 | 首次失敗與最後成功依據 | 如何復原及解除 |
+|---|---|---|
+| 只給快照服務 `PUBLISH_PUBLIC_ORIGIN` | [離線測試](/docs/api/publisher)在初始化拋錯，接收器 0 次。最後成功版本仍以既有 manifest 的時間及摘要為準 | 改成有效三項或按設計全關。驗證 worker 啟動、下一次成功清單時間有前進，再讀來源及邊緣。只見程序存活不足以解除 |
+| 清除 21 條示範路徑，接收器回 403 | 第一批 20 條即失敗，沒有第二批。先比對磁碟清單與最後成功清除的時間，保留兩者的版本 | 修正示範接收器重試，觀察 20 及 1 都成功。實際環境還需抽查新增、更新、撤下的 URL，不可只靠接受訊號 |
+| 只移走 `observer` 最近一個時段的樣本，保留兩個服務的成功紀錄 | 查詢顯示服務各 0 次失敗、觀測器 `unknown`。比對 `latest`、`last_ok` 及來源原始計數，將第一次缺樣定位到採集階段 | 恢復採集並等一個完整窗口。三組都應有五個有效時段，獨立探測和原始紀錄相符才解除。不可人工把缺口填為成功 |
+
+前兩案驗證了程序內接收器，最後一案用合成時間序列。沒有驗收真實供應商或正式告警管道。
+
+## 英文搜尋頁沒有結果
+
+先查 `/en/search` 的 12 個英文語意候選。例外令 `hits = null` 時才可能回到關鍵字，零項陣列會顯示無結果。逐一檢查[四類查詢與兩版實測](/docs/ai/search)，特別是 `/demo/en` 的已發佈種子頁可由 `findPages` 取得，卻未必符合 `/en` 的向量前綴。
+
 ## 原始碼索引
 
 - `apps/cms/src/proxy.ts`
@@ -92,3 +132,4 @@ flowchart TB
 - `apps/cms/src/siteHealth/notFound.ts`
 - `apps/cms/src/ai/gateway.ts`
 - `apps/publish/worker.mjs`
+- `apps/cms/src/app/(frontend)/en/search/page.tsx`
