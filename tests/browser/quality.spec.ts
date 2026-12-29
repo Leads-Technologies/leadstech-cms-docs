@@ -167,9 +167,15 @@ test('Preview chunk failures leave a keyboard retry and working text links',asyn
     readFileSync('build/assets/js/'+name,'utf8').includes('"/docs/architecture/overview#') &&
     readFileSync('build/assets/js/'+name,'utf8').includes('<svg xmlns='))
   expect(chunks.length).toBe(1)
-  let failures=0
-  await page.route('**/'+chunks[0],route=>{
-    if(failures<2){failures++;return route.abort()}
+  // Hold the first retry in flight. An aborted request and React rendering the
+  // failure happen at different times, so wait for the actionable button.
+  let requests=0
+  let finishRetry!:()=>void
+  const pending=new Promise<void>(resolve=>{finishRetry=resolve})
+  await page.route('**/'+chunks[0],async route=>{
+    const attempt=++requests
+    if(attempt===2) await pending
+    if(attempt<=2) return route.abort()
     return route.continue()
   })
   await visit(page,'architecture/atlas?q=MCP')
@@ -180,11 +186,23 @@ test('Preview chunk failures leave a keyboard retry and working text links',asyn
   expect(expected).toBeGreaterThan(0)
   await expect(results.first()).toHaveAttribute('href',/\/docs\/.*#/)
   await retry.press('Enter')
-  await expect.poll(()=>failures).toBe(2)
-  await expect(retry).toBeVisible()
-  await retry.press('Space')
+  try {
+    await expect.poll(()=>requests).toBe(2)
+    await expect(retry).toBeDisabled()
+    await expect(retry).toBeFocused()
+    await expect(page.getByText('正在重新載入縮圖。')).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(retry).toBeDisabled()
+  } finally {
+    finishRetry()
+  }
+  await expect(retry).toBeEnabled()
+  await expect(retry).toBeFocused()
+  await page.keyboard.press('Space')
   await expect(results.locator('img')).toHaveCount(expected)
   await expect(retry).toHaveCount(0)
+  expect(requests).toBe(3)
+  await expect(page.getByLabel('搜尋圖表')).toBeFocused()
   await expect(page.getByLabel('搜尋圖表')).toHaveValue('MCP')
   await results.first().locator('img').dispatchEvent('error')
   await expect(results.first()).toContainText('縮圖未能顯示')

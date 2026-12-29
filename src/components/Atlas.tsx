@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import Link from '@docusaurus/Link';
 import {Search,X} from 'lucide-react';
 import figures from '@generated/cms-search/default/figures.json';
@@ -10,16 +10,31 @@ const groups=[...new Set(figures.map(f=>f.category))];
 export default function Atlas() {
   const {params,set}=useFilters();
   const [images,load]=useState<Record<string,string>>({});
-  const [failed,setFailed]=useState(false);
-  const [attempt,retry]=useState(0);
+  const query=useRef<HTMLInputElement>(null);
+  const retryButton=useRef<HTMLButtonElement>(null);
+  const [phase,setPhase]=useState<'initial'|'retrying'|'failed'|'ready'>('initial');
+  const [attempt,setAttempt]=useState(0);
+  const retrying=phase==='retrying';
+  function retry() {
+    if (retrying) return;
+    setPhase('retrying');
+    setAttempt(n=>n+1);
+  }
   const [broken,setBroken]=useState<string[]>([]);
   useEffect(()=>{
     let active=true;
-    setFailed(false);
-    setBroken([]);
     import('@generated/cms-search/default/previews.json')
-      .then(({default:all})=>{if(active) load(all)})
-      .catch(()=>{if(active) setFailed(true)});
+      .then(({default:all})=>{
+        if (!active) return;
+        // Keep keyboard focus when the successful retry removes its button.
+        if (retryButton.current && document.activeElement===retryButton.current) {
+          query.current?.focus({preventScroll:true});
+        }
+        load(all);
+        setBroken([]);
+        setPhase('ready');
+      })
+      .catch(()=>{if(active) setPhase('failed')});
     return ()=>{active=false};
   },[attempt]);
   const inputGroup=params.get('group')||'';
@@ -32,10 +47,15 @@ export default function Atlas() {
   return <div className={styles.box}>
     <noscript>篩選、縮圖及指定網址條件需要 JavaScript。下方列出所有圖表，可直接閱讀原文。</noscript>
     {inputGroup!==group && <p role="alert">網址的主題已失效，現顯示所有主題。</p>}
-    {(failed || broken.length>0) && <p role="alert">縮圖載入失敗，仍可按圖名開啟原文。 <button type="button" onClick={()=>retry(i=>i+1)}>重試縮圖</button></p>}
+    {(phase==='failed' || retrying || broken.length>0) && <p>
+      <span role={retrying?'status':'alert'}>
+        {retrying?'正在重新載入縮圖。':'縮圖載入失敗，仍可按圖名開啟原文。'}
+      </span>{' '}
+      <button ref={retryButton} type="button" aria-disabled={retrying} onClick={retry}>重試縮圖</button>
+    </p>}
     <div className={styles.filter}>
       <label className={styles.input}><Search size={18}/>
-        <input type="search" aria-label="搜尋圖表" placeholder="搜尋圖名、元件或流程" value={q} onChange={e=>set({q:e.target.value})}/>
+        <input ref={query} type="search" aria-label="搜尋圖表" placeholder="搜尋圖名、元件或流程" value={q} onChange={e=>set({q:e.target.value})}/>
       </label>
       <select aria-label="篩選主題" value={group} onChange={e=>set({group:e.target.value})}>
         <option value="">全部主題</option>{groups.map(g=><option key={g}>{g}</option>)}

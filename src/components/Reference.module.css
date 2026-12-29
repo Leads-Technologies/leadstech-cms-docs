@@ -2,7 +2,8 @@
 .box button,.box select,.box input{font:inherit;color:var(--ink)}
 .box button,.box select{cursor:pointer;font-size:.89rem;font-weight:550;border:1px solid var(--rule);border-radius:8px;background:var(--paper);padding:9px 12px;line-height:1.5;min-height:40px}
 .box button:disabled{cursor:default}
-.box button:enabled:hover,.box button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+.box button[aria-disabled=true]{cursor:wait}
+.box button:enabled:not([aria-disabled=true]):hover,.box button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
 .tabs,.filter,.pager,.status,.status button,.pager button{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tabs{margin-bottom:12px}
 .tabs button small{font-family:var(--ifm-font-family-monospace);font-size:.79rem;margin-left:3px}
