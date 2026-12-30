@@ -53,7 +53,7 @@ description: "按指定 Core 版本核對的資料可見性、語意索引、草
 |---|---|---|
 | K04 | 三版。同一表單在獨立網域收到空白 404，畫面顯示 500。查 `proxy.ts`、`blocks/Form/Component.tsx` 和 [Host 分流](/docs/content/forms) | 成功只增加一筆並按設定轉頁。拒絕不新增，空回應與 JSON 均保留正確狀態。維持後台路徑隔離 |
 | AT05 | 三版。快速失敗後畫面可能再次載入。查 `blocks/Form/Component.tsx` | 空白 404、斷線、JSON 錯誤與成功都測一秒前後。完成後再等一秒不見載入，單次提交只有一次請求 |
-| MCQ01 | 基線兩引擎。儲存空間已滿時舊對話可取代新記憶。查 [對話保留](/docs/ai/assistant) 和 `components/WorkspaceAssistant/history.ts`、`Chat.tsx` | 同一登入續問時保留最新回合，空間恢復後存回最近 12 輪。換登入時不沿用舊鍵，兩引擎各測容量和寫入失敗 |
+| MCQ01 | 基線兩引擎。儲存空間已滿時舊對話可取代新記憶。查 [對話保留](/docs/ai/assistant) 和 `components/WorkspaceAssistant/history.ts`、`components/WorkspaceAssistant/Chat.tsx` | 同一登入續問時保留最新回合，空間恢復後存回最近 12 輪。換登入時不沿用舊鍵，兩引擎各測容量和寫入失敗 |
 | K02 | 三版名稱差異。倉庫根目錄 `.env.example` 與 `instrumentation.ts`、`central/index.ts` 的本機授權變數不同 | 確認新舊名稱及相容期。未設、只設其一、同時設置四種組合均測啟動呼叫，日誌不得記錄值 |
 
 ### P3　工具自述
@@ -201,6 +201,9 @@ description: "按指定 Core 版本核對的資料可見性、語意索引、草
 
 ## 原始碼索引
 
+- `docs/api/REST.md`
+- `docs/api/schema.graphql`
+- `apps/cms/src/payload.config.ts`
 - `apps/cms/src/sites/remove.ts`
 - `apps/cms/src/sites/index.ts`
 - `apps/cms/src/dam/siteFolders.ts`

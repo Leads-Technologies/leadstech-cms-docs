@@ -56,7 +56,7 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 | `S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`、`S3_FORCE_PATH_STYLE` | 獨立儲存憑證。除非字串值為 `false`，這份配置使用 path style。啟用外掛不保證能成功讀寫 |
 | `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS` | `resolveSmtpConfig` 先看 workflow-settings 的相應欄位。端口預設 587。主機或有效寄件地址缺失會回空設定。商務出貨郵件另查環境及帳密配對 |
 | `EMAIL_FROM_ADDRESS`、`EMAIL_FROM_NAME`、`SMTP_REQUIRE_TLS` | 先核對工作流程的寄件人設定。此解析器以 `smtpSecure` 或端口 465 判斷 secure，未見它讀取 `SMTP_REQUIRE_TLS`。請在受控收件環境驗證傳輸設定，勿單憑範本推論 |
-| `OPENAI_API_KEY` 及 `AI_<NAME>_KEY` | 來自供應商設定的環境變數名稱。文字生成 `aiGenerate` 先核對登入、提示、任務和模型，再查適用的角色、預算及用量限制。建立模型時由 `buildLanguageModel` 驗證 `apiKeyEnv` 名稱格式。密鑰留在伺服器，不能直接從 UI 或 hook 呼叫模型 |
+| `OPENAI_API_KEY` 及 `AI_<NAME>_KEY` | 來自供應商設定的環境變數名稱。文字生成 `aiGenerate` 先查登入和提示，再依序檢查 AI 開關、一般角色、任務、模型及供應商。非免費模型另查適用的付費角色和月度預算，所有模型都要檢查適用的個人次數上限。建立模型時由 `buildLanguageModel` 驗證 `apiKeyEnv` 名稱格式。密鑰留在伺服器，不能直接從 UI 或 hook 呼叫模型 |
 
 **模型設定由哪一層拒絕。** Gateway 對非空的 `apiKeyEnv` 要求符合 `^(OPENAI_API_KEY|AI_[A-Z0-9_]+_KEY)$`。名稱不合法回 400，名稱合法但伺服器缺值回 503。沒有宣告名稱是另一分支，仍須滿足供應商類型與地址要求。基線合成測試分開核對小寫名稱及未設定的合法名稱，兩次都沒有發出模型要求。
 

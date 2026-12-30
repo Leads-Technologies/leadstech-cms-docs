@@ -158,7 +158,7 @@ curl --silent --show-error --fail-with-body --get \
 
 接收端先以未重新序列化的 body 驗證 `X-LeadsTech-Signature`，再處理 `X-LeadsTech-Event`。現有協定使用 HMAC-SHA256，核心有 `verifyDeliveryWebhook`。派送逾時為 5 秒。建議接收端記錄結果、容許同一路徑重複通知，並安排重新對帳。交付金鑰、預覽秘密和通知簽署秘密各有用途。
 
-**沒有通知時的對帳**　外部前端按自訂時限重讀 `GET /api/delivery/v1/site` 及受影響的 pages。解析 JSON 後先以 `body.site.id` 核對網站，再取頂層的 `body.layouts` 與 `body.roots`。三個欄位同層。按站點、語言、版面和內容摘要比對上次成功版本，對有變化的頁面重建快取，完成後從公開來源讀回。另記最後成功時間和未處理的路徑。以此覆蓋網絡失敗、版面更新及未派送事件。
+**沒有通知時的對帳**　外部前端按自訂時限重讀 `GET /api/delivery/v1/site` 及受影響的 pages。解析 JSON 後先以 `body.site.id` 核對網站，再取頂層的 `body.layouts` 與 `body.roots`。`site`、`layouts` 和 `roots` 在同一層，`id` 位於 `site` 內。按站點、語言、版面和內容摘要比對上次成功版本，對有變化的頁面重建快取，完成後從公開來源讀回。另記最後成功時間和未處理的路徑。以此覆蓋網絡失敗、版面更新及未派送事件。
 
 ## 原始碼索引
 

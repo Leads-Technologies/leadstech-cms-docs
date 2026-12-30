@@ -12,10 +12,12 @@ CMS 內需要模型的功能由 LeadsTech AI Gateway 統一處理。本版主要
 flowchart TD
   accTitle: 模型選擇與用量檢查
   accDescr: 生成任務先核對身分及設定，成功時會先嘗試記錄用量再回傳。未通過初檢或記錄本身出錯時，日誌可能不完整。
-  Req["aiGenerate"] --> Policy{"登入、角色、任務<br/>及模型設定有效？"}
+  Req["aiGenerate"] --> Policy{"登入、提示、AI 開關<br/>一般角色及任務均通過？"}
   Policy -->|否| Early["提早拒絕<br/>不保證有用量記錄"]
   Policy -->|是| Pick["指定模型、任務模型、預設模型<br/>檢查供應商"]
-  Pick --> Limit{"符合付費資格及適用額度？"}
+  Pick --> ModelOK{"模型和供應商可用？"}
+  ModelOK -->|否| Early
+  ModelOK -->|是| Limit{"符合付費資格及適用額度？"}
   Limit -->|否| Block["拒絕並按分支嘗試記錄 blocked"]
   Limit -->|是| Run["Gateway 呼叫模型"]
   Run -->|成功| Audit["等待 logUsage 嘗試寫入"]
@@ -32,7 +34,9 @@ flowchart TD
 | `ai-usage` | 任務、模型、狀態、時間、token、估算費用及可選文件關聯。 |
 | `ai-embeddings` | 搜尋用片段、向量、語言及來源。模型使用 searchModel。 |
 
-指定模型仍需通過檢查。生成服務的預設輸出上限為 2,000 tokens，預設逾時為 180 秒，個別入口可縮短或另設額度。連線成功不代表該模型支援圖片、結構化結果或嵌入。
+先核對登入和非空提示。`resolveModel` 依次檢查 AI 開關、`allowedRoles` 和停用任務，再依指定模型、任務模型、預設模型的順序選取一個。已選取的模型或供應商不可用時會拒絕，不會自動改試下一個。非免費模型另查適用的 `paidRoles` 及月度預算，最後檢查適用的個人月度次數。
+
+生成服務的預設輸出上限為 2,000 tokens，預設逾時為 180 秒，個別入口可縮短或另設額度。連線成功不代表該模型支援圖片、結構化結果或嵌入。
 
 ## 用量及成本口徑
 
