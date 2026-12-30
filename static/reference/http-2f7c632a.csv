@@ -315,11 +315,11 @@ POST,/api/customer-block-data,原始索引,內容交付,Next.js,取得編輯器�
 POST,/api/customer-block-html,原始索引,內容交付,Next.js,取得程式套件區塊標記,—,Next.js,,18,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 GET,/api/delivery/v1/collections/:collection,原始索引,內容交付,跨資源,只讀允許且有 site 欄位的集合。直接查 posts 會回傳 404。,網站交付金鑰,REST.md,1835,,限站點交付,網站交付金鑰,,api/delivery,False
 OPTIONS,/api/delivery/v1/collections/:collection,原始索引,內容交付,跨資源,跨來源預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,REST.md,1836,,跨域預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,,api/delivery,False
-GET,/api/delivery/v1/entries,原始索引,內容交付,跨資源,依模型、slug 或關鍵字查詢內容。q 只查已發佈版本。,網站交付金鑰,REST.md,1833,,限站點交付,網站交付金鑰,,api/delivery,False
+GET,/api/delivery/v1/entries,原始索引,內容交付,跨資源,依模型、slug 或關鍵字查詢內容。q 只查已發佈版本。,網站交付金鑰,REST.md,1833,,限站點交付,網站交付金鑰。q 字串去除首尾空白後非空才搜尋已發佈條目。空白或非字串仍可在有效預覽下讀取草稿。無匹配時可能省略 preview。,delivery/index.ts:387–440,api/delivery,False
 OPTIONS,/api/delivery/v1/entries,原始索引,內容交付,跨資源,跨來源預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,REST.md,1834,,跨域預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,,api/delivery,False
-GET,/api/delivery/v1/pages,原始索引,內容交付,跨資源,依路徑或根目錄讀取頁面,網站交付金鑰,REST.md,1831,,限站點交付,網站交付金鑰,,api/delivery,False
+GET,/api/delivery/v1/pages,原始索引,內容交付,跨資源,依路徑或根目錄讀取頁面,網站交付金鑰,REST.md,1831,,限站點交付,網站交付金鑰。按 path 或 root／分頁讀取，不處理 q。公開交付須確認 preview 為 false 並核對 page.status 或 docs[].status 及來源。,delivery/index.ts:300–378,api/delivery,False
 OPTIONS,/api/delivery/v1/pages,原始索引,內容交付,跨資源,跨來源預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,REST.md,1832,,跨域預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,,api/delivery,False
-GET,/api/delivery/v1/site,原始索引,內容交付,跨資源,網站資料、語言根目錄及已發佈版面,網站交付金鑰,REST.md,1829,,限站點交付,網站交付金鑰,,api/delivery,False
+GET,/api/delivery/v1/site,原始索引,內容交付,跨資源,網站資料、語言根目錄及已發佈版面,網站交付金鑰,REST.md,1829,,限站點交付,網站交付金鑰。核對 body.site.id，讀頂層 body.layouts 與 body.roots。回應沒有 preview 欄。,delivery/index.ts:272–289,api/delivery,False
 OPTIONS,/api/delivery/v1/site,原始索引,內容交付,跨資源,跨來源預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,REST.md,1830,,跨域預檢,預檢回 204，可反映 Origin。無需網站金鑰，不能推論 GET 已獲授權。,,api/delivery,False
 DELETE,/api/editor-comments,原始索引,審批與紀錄,集合標準操作,直接操作封閉 · 按條件批次刪除,五種靜態角色均未獲一般 CRUD 權。應由對應功能的受控服務處理。,REST.md,935,,封閉直接 CRUD,不開放一般直接讀寫。改查此功能的專用流程。,,operations/permissions,False
 GET,/api/editor-comments,原始索引,審批與紀錄,集合標準操作,直接操作封閉 · 列表及條件查詢,五種靜態角色均未獲一般 CRUD 權。應由對應功能的受控服務處理。,REST.md,940,,封閉直接 CRUD,不開放一般直接讀寫。改查此功能的專用流程。,,operations/permissions,False
@@ -715,31 +715,31 @@ GET,/api/page-version-labels/versions,原始索引,審批與紀錄,集合標準�
 GET,/api/page-version-labels/versions/:id,原始索引,審批與紀錄,集合標準操作,版本未啟用 · 讀取指定版本,通用樣板，該集合無 Payload 版本。不可據此假設可以讀取或還原。,REST.md,968,,版本未啟用,此資源沒有啟用通用版本。請勿嘗試讀取或還原。,,api/explorer,True
 POST,/api/page-version-labels/versions/:id,原始索引,審批與紀錄,集合標準操作,版本未啟用 · 還原版本,通用樣板，該集合無 Payload 版本。不可據此假設可以讀取或還原。,REST.md,969,,版本未啟用,此資源沒有啟用通用版本。請勿嘗試讀取或還原。,,api/explorer,True
 DELETE,/api/pages,原始索引,網站與頁面,集合標準操作,按條件批次刪除,—,REST.md,36,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
-GET,/api/pages,原始索引,網站與頁面,集合標準操作,列表及條件查詢,—,REST.md,41,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages,原始索引,網站與頁面,集合標準操作,列表及條件查詢,—,REST.md,41,,另查發佈狀態,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
 PATCH,/api/pages,原始索引,網站與頁面,集合標準操作,按條件批次更新,MCP 強制草稿,REST.md,45,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages,原始索引,網站與頁面,集合標準操作,建立文件,MCP 強制草稿,REST.md,35,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 DELETE,/api/pages/:id,原始索引,網站與頁面,集合標準操作,刪除單一文件,—,REST.md,37,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
-GET,/api/pages/:id,原始索引,網站與頁面,集合標準操作,讀取單一文件,—,REST.md,42,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages/:id,原始索引,網站與頁面,集合標準操作,讀取單一文件,—,REST.md,42,,另查發佈狀態,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
 PATCH,/api/pages/:id,原始索引,網站與頁面,集合標準操作,更新指定頁面,草稿須明示 draft=true 及 _status=draft，回讀草稿和公開版本。,REST.md,46,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
-GET,/api/pages/:id/compare,原始索引,網站與頁面,集合擴充,比較頁面版本,—,REST.md,30,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages/:id/compare,原始索引,網站與頁面,集合擴充,比較頁面版本,—,REST.md,30,,比較指定版本,須有後台資格和頁面讀權。left、right 指定兩個可讀版本，缺任一值回 400。另查各版本的頁面歸屬。,pageVersions/index.ts:510–554,editing/versions,False
 POST,/api/pages/:id/duplicate,原始索引,網站與頁面,集合標準操作,複製文件,—,REST.md,40,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
-GET,/api/pages/:id/editor-comments,原始索引,網站與頁面,集合擴充,讀取編輯留言,—,REST.md,27,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages/:id/editor-comments,原始索引,網站與頁面,集合擴充,讀取編輯留言,—,REST.md,27,,後台留言,需 users 登入、後台資格及目標讀權。檢查 target 和留言範圍。可讀留言不表示有權發言。,editor/data/comments.ts:63–104,editing/editor,False
 POST,/api/pages/:id/editor-comments,原始索引,網站與頁面,集合擴充,處理編輯留言,—,REST.md,28,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/:id/editor-save,原始索引,網站與頁面,集合擴充,儲存編輯器資料，部分操作可發佈,—,REST.md,24,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/:id/language-copy,原始索引,網站與頁面,集合擴充,建立語言副本或翻譯草稿,—,REST.md,20,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
-GET,/api/pages/:id/pending-shared-blocks,原始索引,網站與頁面,集合擴充,列出尚未發佈的共用區塊,—,REST.md,25,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages/:id/pending-shared-blocks,原始索引,網站與頁面,集合擴充,列出尚未發佈的共用區塊,—,REST.md,25,,待發佈共用區塊,須登入並能讀取指定頁。依草稿查 blocks 及 hidden，不能由清單推定所有區塊可發佈。,sharedBlocks/pending.ts:74–85,editing/approval,False
 POST,/api/pages/:id/restore-inheritance,原始索引,網站與頁面,集合擴充,恢復語言副本繼承,—,REST.md,22,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/:id/review,原始索引,網站與頁面,集合擴充,依工作流程更改審核狀態,此為頁面工作流程，與 /api/editorial-approvals 指定版本審批分開。,REST.md,15,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/:id/rollout,原始索引,網站與頁面,集合擴充,將來源變更同步到語言副本,—,REST.md,21,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/:id/snapshots,原始索引,網站與頁面,集合擴充,建立版本快照,—,REST.md,31,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 DELETE,/api/pages/:id/snapshots/:snapshotId,原始索引,網站與頁面,集合擴充,移除指定快照,—,REST.md,32,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
-GET,/api/pages/:id/timeline,原始索引,網站與頁面,集合擴充,查詢變更時間軸,—,REST.md,29,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages/:id/timeline,原始索引,網站與頁面,集合擴充,查詢變更時間軸,—,REST.md,29,,頁面時間軸,須有後台資格和頁面讀權。按 filter、page、limit 查時間軸，包含編輯及歷史資料。,"pageVersions/index.ts:80–97,110–130",editing/versions,False
 POST,/api/pages/:id/versions/:versionId/restore,原始索引,網站與頁面,集合擴充,還原指定歷史版本,—,REST.md,33,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/access/:id?,原始索引,網站與頁面,集合標準操作,查詢呼叫者權限,—,REST.md,38,,權限查詢,按請求身分檢查，回應仍須核對個別操作及資料條件。,,operations/permissions,False
-GET,/api/pages/count,原始索引,網站與頁面,集合標準操作,計算符合條件的文件數,—,REST.md,34,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
-GET,/api/pages/live-copy/overview,原始索引,網站與頁面,集合擴充,查閱語言副本狀態,—,REST.md,23,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages/count,原始索引,網站與頁面,集合標準操作,計算符合條件的文件數,—,REST.md,34,,文件計數,按 read、查詢條件與可見範圍計算 totalDocs。回應不含頁面清單，不能由筆數判斷頁面可公開。,,api/rest,False
+GET,/api/pages/live-copy/overview,原始索引,網站與頁面,集合擴充,查閱語言副本狀態,—,REST.md,23,,語言副本概覽,須登入。按獲准站點及讀權讀取草稿視圖。pages、ownPages 是比較資料，可含未發佈頁面。,"liveCopy/index.ts:552–577,661–668",content/locales,False
 POST,/api/pages/publish-with-shared-blocks,原始索引,網站與頁面,集合擴充,連同選定共用區塊發佈頁面,—,REST.md,26,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
-GET,/api/pages/site-tree,原始索引,網站與頁面,集合擴充,載入網站、地區、語言及頁面樹,—,REST.md,16,,按操作授權,draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。,,api/rest,False
+GET,/api/pages/site-tree,原始索引,網站與頁面,集合擴充,載入網站、地區、語言及頁面樹,—,REST.md,16,,後台網站樹,須登入。回傳可見的 sites、languages 和 tree，節點不能直接當公開文件。,siteTree/tree.ts:596–605,content/sites,False
 POST,/api/pages/site-tree/add-child,原始索引,網站與頁面,集合擴充,新增子頁面,先核對父頁與根。回應 copyFailures 可能非空，此時原頁可能已建立，按 ID 回讀。,REST.md,18,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/site-tree/move,原始索引,網站與頁面,集合擴充,預覽或移動頁面及處理引用,先預覽。提交 reviewKey、expectedRequiresApproval、adjustIds、republishIds。409 重新預覽，保留 false 及空陣列。,REST.md,17,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
 POST,/api/pages/site-tree/paste,原始索引,網站與頁面,集合擴充,將頁面複製到指定位置,—,REST.md,19,,按操作授權,另查所屬網站、資料夾及文件狀態。,,api/rest,False
@@ -952,18 +952,18 @@ GET,/api/site-roots/count,原始索引,網站與頁面,集合標準操作,計算
 GET,/api/site-roots/versions,原始索引,網站與頁面,集合標準操作,版本未啟用 · 版本紀錄,通用樣板，該集合無 Payload 版本。不可據此假設可以讀取或還原。,REST.md,689,,版本未啟用,此資源沒有啟用通用版本。請勿嘗試讀取或還原。,,api/explorer,True
 GET,/api/site-roots/versions/:id,原始索引,網站與頁面,集合標準操作,版本未啟用 · 讀取指定版本,通用樣板，該集合無 Payload 版本。不可據此假設可以讀取或還原。,REST.md,693,,版本未啟用,此資源沒有啟用通用版本。請勿嘗試讀取或還原。,,api/explorer,True
 POST,/api/site-roots/versions/:id,原始索引,網站與頁面,集合標準操作,版本未啟用 · 還原版本,通用樣板，該集合無 Payload 版本。不可據此假設可以讀取或還原。,REST.md,694,,版本未啟用,此資源沒有啟用通用版本。請勿嘗試讀取或還原。,,api/explorer,True
-DELETE,/api/sites,原始索引,網站與頁面,集合標準操作,按條件批次刪除,—,REST.md,660,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
+DELETE,/api/sites,原始索引,網站與頁面,集合標準操作,按條件批次刪除,—,REST.md,660,,直接刪除前覆核,限平台管理員。逐站執行 beforeDelete 和 prepareSiteHardDelete。K01 有私有共用變體時暫停。直接刪除不能代替移除預覽或封存。此處按原始碼判讀，未另實測傳輸結果。,"sites/index.ts:64,385–386、sites/remove.ts:834–867",content/sites,False
 GET,/api/sites,原始索引,網站與頁面,集合標準操作,列表及條件查詢,—,REST.md,665,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 PATCH,/api/sites,原始索引,網站與頁面,集合標準操作,按條件批次更新,—,REST.md,669,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 POST,/api/sites,原始索引,網站與頁面,集合標準操作,建立文件,—,REST.md,659,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
-DELETE,/api/sites/:id,原始索引,網站與頁面,集合標準操作,刪除單一文件,永久移除有額外保護，不能代替封存。移除後保留的變體可能讓其他站讀取，先查 K01。,REST.md,661,,移除前覆核,有私有共用變體時暫停移除。9018e8ae 的專用 REST 執行曾在清理資料夾時回 403，請先查版本差異。永久移除有額外保護，不能代替封存。移除後保留的變體可能讓其他站讀取，先查 K01。,,content/sites,False
+DELETE,/api/sites/:id,原始索引,網站與頁面,集合標準操作,刪除單一文件,永久移除有額外保護，不能代替封存。移除後保留的變體可能讓其他站讀取，先查 K01。,REST.md,661,,直接刪除前覆核,限平台管理員。逐站執行 beforeDelete 和 prepareSiteHardDelete。K01 有私有共用變體時暫停。直接刪除不能代替移除預覽或封存。此處按原始碼判讀，未另實測傳輸結果。,"sites/index.ts:64,385–386、sites/remove.ts:834–867",content/sites,False
 GET,/api/sites/:id,原始索引,網站與頁面,集合標準操作,讀取單一文件,—,REST.md,666,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 PATCH,/api/sites/:id,原始索引,網站與頁面,集合標準操作,更新單一文件,—,REST.md,670,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 POST,/api/sites/:id/delivery-keys,原始索引,網站與頁面,集合擴充,管理網站交付憑證,—,REST.md,654,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 POST,/api/sites/:id/duplicate,原始索引,網站與頁面,集合標準操作,複製文件,—,REST.md,664,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 POST,/api/sites/:id/languages,原始索引,網站與頁面,集合擴充,新增網站語言,—,REST.md,655,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
-GET,/api/sites/:id/removal,原始索引,網站與頁面,集合擴充,預覽網站移除影響,限平台管理員。預設站 409，有頁面可回 200，執行時才阻擋。須保留的站點或文章版面計入 kept，可能封存。私有變體先查 K01。,REST.md,656,,移除前覆核,有私有共用變體時暫停移除。9018e8ae 的專用 REST 執行曾在清理資料夾時回 403，請先查版本差異。限平台管理員。預設站 409，有頁面可回 200，執行時才阻擋。須保留的站點或文章版面計入 kept，可能封存。私有變體先查 K01。,,content/sites,False
-POST,/api/sites/:id/remove,原始索引,網站與頁面,集合擴充,移除或封存網站,限平台管理員。未封存站仍有頁面時 409。只有待保留版面可回 200 archived。解除關聯後變體可能讓其他站讀取，先查 K01。回讀站點及保留資料，不要盲目重送。,REST.md,657,,移除前覆核,有私有共用變體時暫停移除。9018e8ae 的專用 REST 執行曾在清理資料夾時回 403，請先查版本差異。限平台管理員。未封存站仍有頁面時 409。只有待保留版面可回 200 archived。解除關聯後變體可能讓其他站讀取，先查 K01。回讀站點及保留資料，不要盲目重送。,,content/sites,False
+GET,/api/sites/:id/removal,原始索引,網站與頁面,集合擴充,預覽網站移除影響,限平台管理員。預設站 409，有頁面可回 200，執行時才阻擋。須保留的站點或文章版面計入 kept，可能封存。私有變體先查 K01。,REST.md,656,,移除前覆核,有私有共用變體時暫停移除。RC02 僅指 9018e8ae 的專用 REST 執行在清理資料夾時曾回 403。限平台管理員。預設站 409，有頁面可回 200，執行時才阻擋。須保留的站點或文章版面計入 kept，可能封存。私有變體先查 K01。,,content/sites,False
+POST,/api/sites/:id/remove,原始索引,網站與頁面,集合擴充,移除或封存網站,限平台管理員。未封存站仍有頁面時 409。只有待保留版面可回 200 archived。解除關聯後變體可能讓其他站讀取，先查 K01。回讀站點及保留資料，不要盲目重送。,REST.md,657,,移除前覆核,有私有共用變體時暫停移除。RC02 僅指 9018e8ae 的專用 REST 執行在清理資料夾時曾回 403。限平台管理員。未封存站仍有頁面時 409。只有待保留版面可回 200 archived。解除關聯後變體可能讓其他站讀取，先查 K01。回讀站點及保留資料，不要盲目重送。,,content/sites,False
 POST,/api/sites/access/:id?,原始索引,網站與頁面,集合標準操作,查詢呼叫者權限,—,REST.md,662,,權限查詢,按請求身分檢查，回應仍須核對個別操作及資料條件。,,operations/permissions,False
 GET,/api/sites/count,原始索引,網站與頁面,集合標準操作,計算符合條件的文件數,—,REST.md,658,,已登記,需要符合入口、角色及資料條件。沒有逐一執行此操作。,,,False
 GET,/api/sites/versions,原始索引,網站與頁面,集合標準操作,版本未啟用 · 版本紀錄,通用樣板，該集合無 Payload 版本。不可據此假設可以讀取或還原。,REST.md,663,,版本未啟用,此資源沒有啟用通用版本。請勿嘗試讀取或還原。,,api/explorer,True

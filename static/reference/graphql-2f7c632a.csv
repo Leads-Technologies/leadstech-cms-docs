@@ -1749,8 +1749,8 @@ Mutation,updateSite,更新,data,mutationSiteUpdateInput!,Site,93601,按操作授
 Mutation,updateSite,更新,draft,Boolean,Site,93601,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,updateSite,更新,locale,LocaleInputType,Site,93601,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,updateSite,更新,trash,Boolean,Site,93601,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Mutation,deleteSite,刪除,id,Int!,Site,93602,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Mutation,deleteSite,刪除,trash,Boolean,Site,93602,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
+Mutation,deleteSite,刪除,id,Int!,Site,93602,直接刪除前覆核,限平台管理員。逐站執行 beforeDelete 和 prepareSiteHardDelete。K01 有私有共用變體時暫停。直接刪除不能代替移除預覽或封存。此處按原始碼判讀，未另實測傳輸結果。,"sites/index.ts:64,385–386、sites/remove.ts:834–867",content/sites
+Mutation,deleteSite,刪除,trash,Boolean,Site,93602,直接刪除前覆核,限平台管理員。逐站執行 beforeDelete 和 prepareSiteHardDelete。K01 有私有共用變體時暫停。直接刪除不能代替移除預覽或封存。此處按原始碼判讀，未另實測傳輸結果。,"sites/index.ts:64,385–386、sites/remove.ts:834–867",content/sites
 Mutation,duplicateSite,複製,id,Int!,Site,93603,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,duplicateSite,複製,data,mutationSiteInput!,Site,93603,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,createSiteRoot,建立,data,mutationSiteRootInput!,SiteRoot,93604,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
