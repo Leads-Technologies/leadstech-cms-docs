@@ -44,3 +44,58 @@ test('The API index shows version limits, failure side effects and the publicati
   assert.match(tools.find(t=>t.name==='listSitePackages')?.review||'',/viewer.*工具錯誤/);
   assert.equal(tools.filter(t=>t.review.trim()&&t.evidence&&t.boundaryResult).length,23);
 });
+
+test('Direct site deletion and page helper responses retain distinct contracts',()=>{
+  for(const row of [
+    ...['/api/sites','/api/sites/:id'].map(path=>http.find(r=>r.method==='DELETE'&&r.path===path)),
+    graphql.find(r=>r.field==='deleteSite'),
+  ]){
+    assert.match(row?.condition??'',/平台管理員.*beforeDelete.*K01.*暫停.*不能代替/)
+    assert.doesNotMatch(row?.condition??'',/RC02|9018e8ae|403/)
+  }
+  assert.match(http.find(r=>r.path==='/api/sites/:id/remove')?.condition??'',/RC02.*9018e8ae.*403/)
+  const reads=http.filter(r=>r.method==='GET'&&r.path.startsWith('/api/pages/'))
+  for(const [suffix,term] of [['count','totalDocs'],['site-tree','languages'],['live-copy/overview','ownPages'],
+    [':id/pending-shared-blocks','hidden'],[':id/editor-comments','target'],[':id/timeline','filter'],[':id/compare','left']]){
+    const text=reads.find(r=>r.path==='/api/pages/'+suffix)?.condition??''
+    assert.ok(text.includes(term),suffix)
+    assert.doesNotMatch(text,/逐筆核對 _status/)
+  }
+  for(const path of ['/api/pages','/api/pages/:id']){
+    assert.match(http.find(r=>r.method==='GET'&&r.path===path)?.condition??'',/draft=false.*_status/)
+  }
+  assert.equal(tools.filter(t=>/試點.*主機關閉.*Core 仍提供/.test(t.review)).length,9)
+})
+
+test('Delivery search is scoped to entries and the site shape is distinct from page lists',()=>{
+  const note=(part:string)=>http.find(r=>r.method==='GET'&&r.path==='/api/delivery/v1/'+part)?.condition??''
+  assert.match(note('entries'),/q 字串.*非空.*已發佈.*有效預覽.*無匹配.*省略 preview/)
+  assert.match(note('pages'),/不處理 q.*page\.status.*docs\[\]\.status/)
+  assert.match(note('site'),/body\.site\.id.*頂層 body\.layouts.*body\.roots.*沒有 preview/)
+  assert.match(read('api/delivery'),/全空白.*非空.*未命中.*preview/)
+})
+
+test('The repair list preserves issue ownership, priorities, scope and findability',()=>{
+  const id='operations/known-issues'
+  const md=read(id)
+  const article=indexArticle(id,'維運',md)
+  const index=prepareSearch([article])
+  for(const query of ['Core 修復清單','修復清單','Core 問題清單','Core 待修項目']){
+    const found=search(index,query)[0]
+    assert.equal(decodeURIComponent(found.path),article.path+'#core-修復清單')
+  }
+  const table=md.split('\n## Core 修復清單\n')[1].split('\n## ')[0]
+  const sets=table.split(/^### /m).slice(1)
+  const groups=sets.slice(0,4).map(block=>[...block.matchAll(/^\| ([A-Z]+-?[A-Z]*\d+) \|/gm)].map(m=>m[1]).sort())
+  assert.deepEqual(groups,[
+    ['K01','KC01','KC02','RC01','RC02'],['A15','API-N01','K03','KC03','KC04','MN04','RC03'],
+    ['AT05','K02','K04','MCQ01'],['M21']
+  ])
+  assert.deepEqual(sets.slice(0,4).map(s=>s.slice(0,2)),['P1','P2','P2','P3'])
+  assert.equal(sets[4].match(/^- \*\*/gm)?.length,4)
+  assert.match(sets[4],/created: 1.*淨增為零/)
+  assert.match(sets[4],/websiteZipRequest.*overwritten.*欄位不變/)
+  assert.match(sets[4],/外層交易.*未實測外部清理/)
+  assert.match(sets[4],/Code Host.*先處理目錄及舊容器.*後驗 token/)
+  assert.match(sets[5],/不計入上表/)
+})

@@ -363,3 +363,22 @@ test('Zero, midpoint and end survive zoom on a wide inline chart',async({page})=
     expect(Math.max(...delta)).toBeLessThanOrEqual(1)
   }
 })
+
+test('The homepage reaches the repair list and its separate acceptance scopes',async({page})=>{
+  await visit(page)
+  await page.getByRole('link',{name:'已知問題與修復清單'}).click()
+  const article=page.locator('article')
+  await article.getByRole('link',{name:'Core 修復清單',exact:true}).click()
+  const heading=article.locator('h2[id="core-修復清單"]')
+  await expect(heading).toBeInViewport()
+  expect(decodeURIComponent(new URL(page.url()).hash)).toBe('#core-修復清單')
+  const checked=await heading.evaluate(el=>{
+    const rows:number[]=[]
+    for(let node=el.nextElementSibling;node&&node.tagName!=='H2';node=node.nextElementSibling){
+      if(node.matches('table')||node.querySelector('table'))rows.push(node.querySelectorAll('tbody tr').length)
+    }
+    return rows
+  })
+  expect(checked).toEqual([5,7,4,1,4])
+  await expect(article.getByText('另列的四項補查',{exact:true})).toBeVisible()
+})

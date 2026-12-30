@@ -32,7 +32,7 @@ export default function Home() {
         <aside className={styles.snapshot}>
           <b>Core {version} 操作提示</b>
           <span>內容模型歷史可能跨站可見。暫停移除含私有變體的站點、正式語意搜尋及 AI 寫入。唯讀試點只限隔離示範資料。</span>
-          <Link to="/docs/operations/known-issues">已知問題與處置<ArrowRight size={15}/></Link>
+          <Link to="/docs/operations/known-issues">已知問題與修復清單<ArrowRight size={15}/></Link>
         </aside>
         <div className={styles.heading}><h2>按主題查閱</h2><span>{groups.length} 個主題　/　{groups.flatMap(g=>g.docs).length} 篇文件</span></div>
         <div className={styles.grid}>

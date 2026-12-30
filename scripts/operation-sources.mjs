@@ -121,7 +121,16 @@ export function originLabel(items) {
     return type+' '+slug+' '+prefix+' '+(positions.join(' or ')||'generated or unresolved, inspect manually')
   }).join(' + ')
 }
-export function operationChanges(before,now,origins,previous={}){
+// Retain paths and line numbers for every statically located handler, including
+// those already covered by REST.md. Do not publish functions or the raw scan.
+export function compareOperations(origins, before, registration) {
+  const digests=operationDigests(origins)
+  const customSources=Object.fromEntries(Object.entries(origins)
+    .filter(([,entries])=>entries.some(item=>item.matches.length))
+    .map(([key,entries])=>[key,originLabel(entries)]))
+  return {digests,customSources,edits:operationChanges(before,digests,origins,registration.customSources)}
+}
+function operationChanges(before,now,origins,previous={}){
   const edits=[]
   for(const key of stable([...Object.keys(before),...Object.keys(now)])){
     if(before[key]===now[key])continue
@@ -129,8 +138,8 @@ export function operationChanges(before,now,origins,previous={}){
     const [method,path]=key.split(' ')
     const [scope,object]=path.slice(5).split('/')
     const fallback=scope==='globals'?'Global '+object:'check previous mount '+scope
-    const detail=origins[key]??previous[key]
-    edits.push({key,method,path,state,review:'pending',source:detail?originLabel(detail):fallback})
+    const source=origins[key]?originLabel(origins[key]):previous[key]??fallback
+    edits.push({key,method,path,state,review:'pending',source})
   }
   return edits
 }

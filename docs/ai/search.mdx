@@ -12,7 +12,7 @@ description: "比較精確查詢、網誌關鍵字、條目搜尋與語意索引
 |---|---|---|
 | REST 或 `findPages` | 按 ID、前綴、路徑、條件或版本查頁面 | 按使用者權限。多站要指定目標根。 |
 | `search` 外掛集合 | 網誌 posts 的關鍵字索引 | 讀取規則另考慮網站成員模式。 |
-| `/api/delivery/v1/entries?q=…` | 指定網站的已發佈動態條目 | 不會回傳草稿搜尋結果。 |
+| `/api/delivery/v1/entries?q=…` | 指定網站的已發佈動態條目 | 字串 `q` 去除首尾空白後非空才搜尋。空值、空白或非字串不進入搜尋，具有效預覽條件時仍可讀草稿。見[交付判斷](/docs/api/delivery)。 |
 | `GET /api/ai-models/search`、`searchContent` | 已建立向量索引的 Pages 與 Posts | 需要可用 searchModel，兩入口的參數上限不同。 |
 
 > **暫停用於正式內容及 RAG。** 兩版隔離測試都曾在原件撤下後取得舊摘要。全量重建即使沒有回報錯誤也未必移除無效片段或補齊缺片。啟用單一工具的 MCP 試點請明確關閉 `searchContent`。

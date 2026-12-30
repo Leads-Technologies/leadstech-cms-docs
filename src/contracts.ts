@@ -51,6 +51,21 @@ function versionContext(info:typeof policy.versions.pages, restore:boolean, sing
     sourceFile:restore?undefined:info.source};
 }
 
+const hardDeleteSite:Context={
+  state:'直接刪除前覆核',
+  condition:'限平台管理員。逐站執行 beforeDelete 和 prepareSiteHardDelete。K01 有私有共用變體時暫停。直接刪除不能代替移除預覽或封存。此處按原始碼判讀，未另實測傳輸結果。',
+  article:'content/sites',sourceFile:'sites/index.ts:64,385–386、sites/remove.ts:834–867',
+};
+const pageReads:Record<string,Context>={
+  '/api/pages/count':{state:'文件計數',condition:'按 read、查詢條件與可見範圍計算 totalDocs。回應不含頁面清單，不能由筆數判斷頁面可公開。',article:'api/rest'},
+  '/api/pages/site-tree':{state:'後台網站樹',condition:'須登入。回傳可見的 sites、languages 和 tree，節點不能直接當公開文件。',article:'content/sites',sourceFile:'siteTree/tree.ts:596–605'},
+  '/api/pages/live-copy/overview':{state:'語言副本概覽',condition:'須登入。按獲准站點及讀權讀取草稿視圖。pages、ownPages 是比較資料，可含未發佈頁面。',article:'content/locales',sourceFile:'liveCopy/index.ts:552–577,661–668'},
+  '/api/pages/:id/pending-shared-blocks':{state:'待發佈共用區塊',condition:'須登入並能讀取指定頁。依草稿查 blocks 及 hidden，不能由清單推定所有區塊可發佈。',article:'editing/approval',sourceFile:'sharedBlocks/pending.ts:74–85'},
+  '/api/pages/:id/editor-comments':{state:'後台留言',condition:'需 users 登入、後台資格及目標讀權。檢查 target 和留言範圍。可讀留言不表示有權發言。',article:'editing/editor',sourceFile:'editor/data/comments.ts:63–104'},
+  '/api/pages/:id/timeline':{state:'頁面時間軸',condition:'須有後台資格和頁面讀權。按 filter、page、limit 查時間軸，包含編輯及歷史資料。',article:'editing/versions',sourceFile:'pageVersions/index.ts:80–97,110–130'},
+  '/api/pages/:id/compare':{state:'比較指定版本',condition:'須有後台資格和頁面讀權。left、right 指定兩個可讀版本，缺任一值回 400。另查各版本的頁面歸屬。',article:'editing/versions',sourceFile:'pageVersions/index.ts:510–554'},
+};
+
 function context(h:Row, disabled:boolean):Context {
   const {method,path,note}=h;
   const op=method+' '+path;
@@ -78,16 +93,22 @@ function context(h:Row, disabled:boolean):Context {
   if (duplicate && rule?.operations.includes('create')) return {state:'複製受限',condition:'複製會執行 create，此資源拒絕一般建立。',sourceFile:rule.source,article};
   if (key==='entry-layouts' && method!=='GET') return {state:'內部安裝條件',condition:'寫入取決於受信任的 packageInstall 上下文，拒絕一般直接寫入。',article};
   if (key.startsWith('payload-')) return {state:'框架內部',condition:'後台或系統維護用途。依伺服器設定及授權判定。',article:'api/registrations'};
+  if (op==='GET /api/delivery/v1/entries') return {state:'限站點交付',condition:'網站交付金鑰。q 字串去除首尾空白後非空才搜尋已發佈條目。空白或非字串仍可在有效預覽下讀取草稿。無匹配時可能省略 preview。',article:'api/delivery',sourceFile:'delivery/index.ts:387–440'};
+  if (op==='GET /api/delivery/v1/pages') return {state:'限站點交付',condition:'網站交付金鑰。按 path 或 root／分頁讀取，不處理 q。公開交付須確認 preview 為 false 並核對 page.status 或 docs[].status 及來源。',article:'api/delivery',sourceFile:'delivery/index.ts:300–378'};
+  if (op==='GET /api/delivery/v1/site') return {state:'限站點交付',condition:'網站交付金鑰。核對 body.site.id，讀頂層 body.layouts 與 body.roots。回應沒有 preview 欄。',article:'api/delivery',sourceFile:'delivery/index.ts:272–289'};
   if (path.startsWith('/api/delivery/v1/')) return {state:method==='OPTIONS'?'跨域預檢':'限站點交付',condition:note,article:'api/delivery'};
   if (op==='POST /api/users/verify/:id'||path.endsWith('/plugin-seo/generate-image')) return {state:'設定未啟用',condition:note};
-  if (path.startsWith('/api/sites/')&&(path.endsWith('/remove')||method==='DELETE'||path.endsWith('/removal')))
-    return {state:'移除前覆核',condition:'有私有共用變體時暫停移除。9018e8ae 的專用 REST 執行曾在清理資料夾時回 403，請先查版本差異。'+note,article:'content/sites'};
+  if(op==='DELETE /api/sites'||op==='DELETE /api/sites/:id')return hardDeleteSite;
+  if(op==='GET /api/sites/:id/removal'||op==='POST /api/sites/:id/remove')
+    return {state:'移除前覆核',condition:'有私有共用變體時暫停移除。RC02 僅指 9018e8ae 的專用 REST 執行在清理資料夾時曾回 403。'+note,article:'content/sites'};
   if (path.startsWith('/api/storefront/')) return {state:'商店條件',condition:note,article:'commerce/storefront'};
   if (path.startsWith('/api/media-tags')) return {state:'舊標籤',condition:'屬於舊 media.tags，現行素材庫按 tagTree 篩選。',article:'content/forms'};
   if (op==='POST /api/content-entries/:id/editor-save') return {state:'完整值取代',condition:note,article:'content/entries'};
   if (['/api/ai-models/describe-image','/api/ai-models/fill-alt'].includes(path)) return {state:'模型輸入含標籤',condition:note,article:'ai/assistant'};
   if (path.startsWith('/api/ai-models/search')) return {state:'核實索引時效',condition:'KC01 已撤下內容可能仍被命中，停用正式語意交付，逐一回讀公開來源與片段。'+note,article:'ai/search'};
-  if (key==='pages'||key==='media') return {state:'按操作授權',condition:key==='pages'&&method==='GET'?'draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。':'另查所屬網站、資料夾及文件狀態。',article:'api/rest'};
+  if (method==='GET'&&pageReads[path])return pageReads[path];
+  if (op==='GET /api/pages'||op==='GET /api/pages/:id')return {state:'另查發佈狀態',condition:'draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。',article:'api/rest'};
+  if (key==='pages'||key==='media') return {state:'按操作授權',condition:'另查所屬網站、資料夾及文件狀態。',article:'api/rest'};
   return {state:'已登記',condition:note!=='—'?note:'需要符合入口、角色及資料條件。沒有逐一執行此操作。'};
 }
 
@@ -112,6 +133,7 @@ function graphqlContext(g:typeof fields[number]):Context{
     if(g.field==='versions'+info.list) return versionContext(info,false,false);
     if(g.field==='restoreVersion'+info.single) return versionContext(info,true,true);
   }
+  if(g.operation==='Mutation'&&g.field==='deleteSite')return hardDeleteSite;
   if(g.field==='Page'||g.field==='Pages')return {state:'另查發佈狀態',condition:'draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。',article:'api/graphql'};
   if(g.field==='verifyEmailUser')return {state:'電郵驗證未啟用',condition:'users.auth.verify 已停用。'};
   if(g.field.startsWith('docAccess'))return {state:'權限查詢',condition:'回應須分操作及資料範圍解讀。',article};

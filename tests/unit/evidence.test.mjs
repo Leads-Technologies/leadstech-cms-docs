@@ -1,11 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {assertCSV,table,splitRecord} from '../../scripts/csv.mjs'
 import {inspectDiscovery} from '../../scripts/discovery.mjs'
-import {collectOrigins,operationDigests,operationChanges,requireReviewedOperations} from '../../scripts/operation-sources.mjs'
+import {collectOrigins,compareOperations,requireReviewedOperations} from '../../scripts/operation-sources.mjs'
 
 test('The five key schemas include blank inputs, quoted commas and duplicate detection',()=>{
   for(const [kind,labels,values] of [
@@ -52,7 +52,8 @@ test('Synthetic collection and global changes report the exact source, handler a
         endpoints:[{method:'get',path:'/test',handler}]}]})
       const a=make(()=>true), b=make(()=>false)
       for(const [before,after,state] of [[{},a,'added'],[a,{},'removed'],[a,b,'changed']]){
-        const changes=operationChanges(operationDigests(before),operationDigests(after),after,before)
+        const prior=compareOperations(before,{},{}),record=JSON.parse(JSON.stringify({customSources:prior.customSources}))
+        const {edits:changes}=compareOperations(after,prior.digests,record)
         assert.equal(changes.length,1)
         const [edit]=changes
         assert.equal(edit.state,state)
@@ -61,8 +62,27 @@ test('Synthetic collection and global changes report the exact source, handler a
         assert.match(edit.source,/mount=apps\/cms\/src\/demo.ts:3 definition=apps\/cms\/src\/demo.ts:4 handler=apps\/cms\/src\/demo.ts:1/)
         assert.throws(()=>requireReviewedOperations(changes),e=>e.message.includes(edit.key)&&e.message.includes(edit.source))
       }
-      const digest=operationDigests(a)
-      requireReviewedOperations(operationChanges(digest,digest,a))
+      const prior=compareOperations(a,{},{})
+      requireReviewedOperations(compareOperations(a,prior.digests,prior).edits)
     }
   }finally{rmSync(root,{recursive:true,force:true})}
+})
+
+test('Removed endpoints retain reviewed mount, definition and handler after the baseline is reloaded',()=>{
+  const registration=JSON.parse(readFileSync('data/registration.json','utf8'))
+  const base=JSON.parse(readFileSync('data/operationDigests.json','utf8'))
+  const cases=[
+    ['DELETE /api/media/:id/comments/:commentId','Media.ts:264','timeline.ts:227','timeline.ts:198'],
+    ['POST /api/globals/workflow-settings/test-email','settings.ts:22','settings.ts:23','settings.ts:26'],
+  ]
+  assert.ok(!registration.extra.includes(cases[0][0]))
+  for(const [key,mount,definition,handler] of cases){
+    const {edits}=compareOperations({},{[key]:base[key]},registration)
+    assert.equal(edits.length,1)
+    assert.equal(edits[0].review,'pending')
+    assert.equal(edits[0].state,'removed')
+    for(const part of [mount,definition,handler])assert.ok(edits[0].source.includes(part),part)
+    assert.throws(()=>requireReviewedOperations(edits),err=>err.message.includes(key)&&err.message.includes(edits[0].source))
+  }
+  for(const key of Object.keys(registration.customSources))assert.ok(Object.hasOwn(base,key),key)
 })

@@ -10,10 +10,10 @@
 
 | 離線清單 | 範圍 |
 |---|---|
-| [HTTP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/http-2f7c632a.csv) | 互動索引合計 1,122 組，包含 992 組原始索引與 [130 組補表](docs/api/registrations.mdx)。另列未啟用、內部及受限條件 |
-| [欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/fields-2f7c632a.csv) | 5,587 條配置路徑。互動字典另列 935 個 TypeScript 頂層欄位 |
-| [GraphQL](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/graphql-2f7c632a.csv) | 547 個根欄位、2,254 個引數 |
-| [現有 MCP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/mcp-2f7c632a.csv) 及 [提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/mcp-proposals-2f7c632a.csv) | 23 個工具、365 個輸入。另有 17 項待評估建議 |
+| [HTTP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/http-2f7c632a.csv) | 互動索引合計 1,122 組，包含 992 組原始索引與 [130 組補表](docs/api/registrations.mdx)。另列未啟用、內部及受限條件 |
+| [欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/fields-2f7c632a.csv) | 5,587 條配置路徑。互動字典另列 935 個 TypeScript 頂層欄位 |
+| [GraphQL](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/graphql-2f7c632a.csv) | 547 個根欄位、2,254 個引數 |
+| [現有 MCP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/mcp-2f7c632a.csv) 及 [提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/mcp-proposals-2f7c632a.csv) | 23 個工具、365 個輸入。另有 17 項待評估建議 |
 
 CSV 只收錄合約元資料。請勿以註冊項數量推定獲授權的操作。全站搜尋支援工具名稱加參數、GraphQL 根欄位加引數和圖中標籤，如 `updatePages overrideLock`、`Pages page`。特定欄位的詳細設定和批次核對以相應索引與下載檔為準。
 
@@ -82,7 +82,7 @@ npm run stage:references -- "$core" "$discovery" ../private-evidence/rehearsal
 ### 換版演練與採納
 
 1. 比較候選版可用 `npm run check:delta -- ../candidate --report`。不帶 `--report` 時，未採納的版本或未決差異會令檢查失敗。按規格分開核對版本標記、來源位移、欄位增減、旗標和行為。
-2. 用各版自己的 SDK 紀錄重跑 `stage:references`，每次指定新的私人輸出目錄。比對兩次輸出的 `reference/`、REST、SDL、欄位及來源。`operations.json` 的新增、移除及同鍵變動均要逐項判讀，移除時另取舊版 `origins.json` 查掛載點。摘要不分析函式所呼叫的所有相依服務。動態註冊可能只識別到資源或多個候選，應追溯實際掛載。核對 `review.json` 的未處理事項、型別差異及17 條下載連結。`--report` 及暫存輸出不具放行效力。
+2. 用各版自己的 SDK 紀錄重跑 `stage:references`，每次指定新的私人輸出目錄。比對兩次輸出的 `reference/`、REST、SDL、欄位及來源。`operations.json` 的新增、移除及同鍵變動均要逐項判讀，移除時按舊版 `registration.customSources` 取回已確認的掛載點、定義和處理器，包括原本已列於 REST 的操作。沒有靜態定位或有多個匹配時，須回到舊版私人 `origins.json` 和原始碼判讀。摘要不分析函式所呼叫的所有相依服務。動態註冊可能只識別到資源或多個候選，應追溯實際掛載。核對 `review.json` 的未處理事項、型別差異及17 條下載連結。`--report` 及暫存輸出不具放行效力。
 3. 工具描述、輸入規則、REST 與 GraphQL 語意、文章、圖及測試由維護者判定。新 SDK 結構需先更新人工對照，不沿用舊說明。依 `field-changes.json`、`source-lines.json` 及 `counts-for-review.json` 審核並更新 `data/approvedCounts.json`。更新模型和路由可在獨立 Docs 工作區執行 `node scripts/schema.mjs "$core"` 和 `node scripts/routes.mjs "$core"`。核對後才以受審的 `registration.json`、`fieldRules.json`、`operationDigests.json` 更新相應快照。完整來源與舊版案例不可當作新版實測。
 4. 將通過審查的五表一次切換到 `static/reference/`，移去不再引用的當前版檔案。只把表格存為單獨本機提交。執行 `npm run pin:references -- "$(git rev-parse HEAD)"` 固定下載提交、同步 10 處當前標記及 17 條下載連結。首頁徽章、操作提示及頁尾從 `registration.core` 取得版本。歷史實測保留日期和原 SHA。
 5. 用下列命令在可信環境重建及比對來源、鎖檔、三層 API、環境名稱和表格。`--record` 要求七日內的 SDK 探索。沒有資料庫連線的設定組裝無法取代合成資料的行為測試。按[技術文件驗收](docs/operations/testing.mdx)核對結果與公開範圍。

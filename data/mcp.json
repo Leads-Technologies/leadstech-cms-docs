@@ -453,7 +453,7 @@
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "updatePages",
@@ -801,7 +801,7 @@
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "findPosts",
@@ -1169,7 +1169,7 @@
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "updatePosts",
@@ -1429,7 +1429,7 @@
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "findEvents",
@@ -1797,7 +1797,7 @@
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "updateEvents",
@@ -2057,7 +2057,7 @@
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "findNews",
@@ -2393,7 +2393,7 @@
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "updateNews",
@@ -2621,7 +2621,7 @@
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "findMedia",
@@ -3332,7 +3332,7 @@
     "readback": "檢查新 ID、path、draft，確認原頁未變且新頁未上線",
     "boundary": "缺少必填鍵",
     "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
-    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
+    "review": "試點須在金鑰及主機關閉，Core 仍提供此工具。KC02 未解除。只核對註冊和輸入，未重跑寫入及逐次版本回讀。"
   },
   {
     "name": "searchContent",

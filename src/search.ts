@@ -26,6 +26,9 @@ const topics=new Map<string,string>([
   ['草稿衝突','文件鎖不能防止舊版本覆寫'],
   ['跨站歷史','內容模型的歷史讀權'],
   ['離線表單','表單的網絡狀態與畫面不一致'],
+  ['修復清單','core 修復清單'],
+  ['core 問題清單','core 修復清單'],
+  ['core 待修項目','core 修復清單'],
 ]);
 
 export function search(index:ReturnType<typeof prepareSearch>, query:string) {

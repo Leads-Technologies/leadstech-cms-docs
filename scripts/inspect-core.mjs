@@ -1,7 +1,7 @@
 // Run with the isolated CMS workspace's pinned Node and tsx. Do not load application .env files.
 import {declarations,diffDeclarations,digestDeclarations,requireReviewedSchema} from './schema-diff.mjs';
 import {rebuildRest} from './rebuild-rest.mjs';
-import {collectOrigins,operationDigests,operationChanges,originLabel,requireReviewedOperations} from './operation-sources.mjs';
+import {collectOrigins,compareOperations,requireReviewedOperations} from './operation-sources.mjs';
 import {namedHandlers} from './handlers.mjs';
 import {compareCSV,table} from './csv.mjs';
 import {createRequire} from 'node:module';
@@ -57,14 +57,9 @@ stage('REST.md',rest);
 stage('schema.graphql',sdl);
 const origins=collectOrigins(root,config);
 stage('origins.json',origins);
-const keyHashes=operationDigests(origins);
 const oldHashes=existsSync(join(docs,'data','operationDigests.json'))?load('operationDigests'):{};
 const earlier=load('registration');
-const knownSources=earlier.customSources??{};
-const edits=operationChanges(oldHashes,keyHashes,origins);
-for(const e of edits){
-  if(e.state==='removed'&&knownSources[e.key])e.source=knownSources[e.key];
-}
+const {digests:keyHashes,customSources,edits}=compareOperations(origins,oldHashes,earlier);
 stage('operations.json',edits);
 if(!process.argv.includes('--write')){
   if(delta){
@@ -112,7 +107,7 @@ console.log('Matched',examples.length,'preference routing cases without reading 
 const resources=[...config.collections,...config.globals];
 const flags=resources.map(c=>({slug:c.slug,versions:!!c.versions,drafts:!!c.versions?.drafts,graphQL:c.graphQL!==false,verify:!!c.auth?.verify}));
 data('registration',{core,registrations:routes.length,routeDigest:fingerprint(routes.join('\n')),unionDigest:fingerprint(union.join('\n')),extra,flags,
-  customSources:Object.fromEntries(extra.filter(k=>origins[k].some(r=>r.matches.length)).map(k=>[k,originLabel(origins[k])])),
+  customSources,
   rest:restSummary,
   schema:{committed:fingerprint(checked),reconstructed:fingerprint(sdl),
     committedAST:digestDeclarations(previous),reconstructedAST:digestDeclarations(live),difference}});

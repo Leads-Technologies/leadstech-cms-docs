@@ -55,11 +55,11 @@ Central、Code Host、其他實例及外部模型服務有各自的入口。它�
 
 | 清單 | 一列代表甚麼 | 查找例子 |
 |---|---|---|
-| [HTTP 方法與路徑](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/http-2f7c632a.csv) | 1,122 組。`indexSection` 分開 992 組原產物聯集及 130 組補表 | 用 `path` 和 `method` 同時篩選，對照 `state`、`effectiveCheck` 及 `inactiveVersionTemplate`。補表的 REST 行號留空 |
-| [遞迴欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/fields-2f7c632a.csv) | 75 個資源的 5,587 條欄位路徑，含 4,268 條區塊內路徑 | 按 `resource`、`path` 找設定，或以 `relationTo` 追蹤引用。見[欄位判讀](/docs/content/dictionary) |
-| [GraphQL 根欄位與引數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/graphql-2f7c632a.csv) | 547 個根欄位的 2,254 個引數，另保留 16 列無引數欄位 | 以 `operation`、`field` 和 `argument` 查詢，`effectiveCheck` 列條件，行號指向已提交 SDL |
-| [現有 MCP 工具與參數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/mcp-2f7c632a.csv) | 23 個工具的 365 個頂層輸入，另保留一列無參數的 `listSitePackages` | 以 `tool` 及 `parameter` 對照 `permission` 和 `toolNotes`。`review` 記錄第三輪驗到的範圍。`boundaryResult` 是邊界測試結果，`readback` 列出業務核對要求 |
-| [MCP 提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/mcp-proposals-2f7c632a.csv) | 16 項新工具、1 項既有搜尋擴充。未安裝 | 按 `priority` 和 `acceptance` 檢視提案。`searchContent` 在本表只描述建議的新增行為 |
+| [HTTP 方法與路徑](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/http-2f7c632a.csv) | 1,122 組。`indexSection` 分開 992 組原產物聯集及 130 組補表 | 用 `path` 和 `method` 同時篩選，對照 `state`、`effectiveCheck` 及 `inactiveVersionTemplate`。補表的 REST 行號留空 |
+| [遞迴欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/fields-2f7c632a.csv) | 75 個資源的 5,587 條欄位路徑，含 4,268 條區塊內路徑 | 按 `resource`、`path` 找設定，或以 `relationTo` 追蹤引用。見[欄位判讀](/docs/content/dictionary) |
+| [GraphQL 根欄位與引數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/graphql-2f7c632a.csv) | 547 個根欄位的 2,254 個引數，另保留 16 列無引數欄位 | 以 `operation`、`field` 和 `argument` 查詢，`effectiveCheck` 列條件，行號指向已提交 SDL |
+| [現有 MCP 工具與參數](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/mcp-2f7c632a.csv) | 23 個工具的 365 個頂層輸入，另保留一列無參數的 `listSitePackages` | 以 `tool` 及 `parameter` 對照 `permission` 和 `toolNotes`。`review` 記錄第三輪驗到的範圍。`boundaryResult` 是邊界測試結果，`readback` 列出業務核對要求 |
+| [MCP 提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/mcp-proposals-2f7c632a.csv) | 16 項新工具、1 項既有搜尋擴充。未安裝 | 按 `priority` 和 `acceptance` 檢視提案。`searchContent` 在本表只描述建議的新增行為 |
 
 各表的空白參數列為了保留無輸入的操作。統計輸入項目時，先排除空白欄。這些清單只供查詢，不能直接用作批次執行計劃或角色授權表。
 
@@ -108,7 +108,7 @@ npm run stage:references -- ../core-copy ../evidence/list.json ../evidence/rehea
 
 | 私人輸出 | 使用方式 |
 |---|---|
-| `origins.json`、`operations.json` | 逐項查新增、移除、同鍵變更，核對來源類別、slug、掛載檔、定義和處理器行號。動態註冊若無法唯一判斷，回到授權的來源逐項查證 |
+| `origins.json`、`operations.json` | 逐項查新增、移除、同鍵變更，核對來源類別、slug、掛載檔、定義和處理器行號。移除時使用原基線 `registration.customSources` 的檔案和行號，包括原本已列於 REST 的處理器。動態註冊或多個匹配須回到受控版本查證 |
 | `field-changes.json`、`source-lines.json` | 先按資源和路徑查欄位增減或設定變化，再單查行號位移 |
 | `registration.json`、`REST.md`、`schema.graphql` | 對照重建及提交檔。已知偏差也須列明影響範圍，不把產物一致性與執行結果混合 |
 | `counts-for-review.json`、`review.json` | 核對筆數、五份摘要及未處理事項。不可直接用作已簽核紀錄 |

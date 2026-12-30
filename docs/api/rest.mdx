@@ -33,6 +33,8 @@ flowchart TD
 
 後台同來源通常透過 `POST /api/users/login` 取得 `payload-token` Cookie。伺服器腳本可用 `Authorization: JWT <token>`。從非瀏覽器用 Cookie 時亦要符合允許的 Origin。MCP 與 Delivery 使用各自的金鑰。
 
+**先看回應形態。** 以下的交付核對只適用於 `GET /api/pages` 的文件列表及 `GET /api/pages/:id` 的單筆文件。`GET /api/pages/count` 只提供 `totalDocs`。網站樹、語言副本、待發佈共用區塊、編輯留言、時間軸和版本差異都有各自的回應及存取條件。查 [API 索引](/docs/api/explorer) 後才選擇解析方法。
+
 ## 查已發佈頁面
 
 **不要把 `draft=false` 當作已發佈過濾器。** 從未發佈的文件亦可能被獲授權的讀者按 ID 讀到。只需要公開資料，先用列表交集限制，再按下方守衛核對每一筆。以下是唯讀示範。`CMS_ORIGIN` 代表獲准的後台來源，`CMS_ROOT_PREFIX` 來自該實例的示範語言根。匿名讀取仍受存取規則限制。

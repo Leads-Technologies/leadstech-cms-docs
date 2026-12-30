@@ -93,6 +93,7 @@ export function snapshot() {
   const added=keys.filter(key=>!registered.has(key))
   if(missing.length||added.length)throw Error('http.json / operationDigests.json mismatch: '+[...missing,...added].join(' / '))
   state['operationDigests.json']=byKey(Object.entries(operations))
+  state['registration.json / customSources']=byKey(Object.entries(reg.customSources))
   state['registrations.mdx']=checkSupplement(reg.extra)
   state['sources']=byKey(Object.entries(references))
   state['links and navigation']=byKey(['home','retiredSections'].map(k=>[k,load(k)]))
@@ -117,6 +118,7 @@ export function snapshot() {
     ['ai/assistant','圖片建議與批次寫入'],
     ['api/registrations','使用者偏好'],
     ['operations/known-issues','四項應先暫停的操作'],
+    ['operations/known-issues','Core 修復清單'],
     ['ai/mcp','以 Codex 接入'],
     ['ai/validation','23 個工具的獨立驗收表'],
   ]

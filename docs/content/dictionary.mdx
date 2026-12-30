@@ -41,7 +41,7 @@ import Dictionary from '@site/src/components/Dictionary';
 
 ## 從命名區塊找出巢狀欄位
 
-[欄位路徑 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/fields-2f7c632a.csv) 以本版鎖定依賴載入預設配置，逐層走訪集合、全域設定、群組、頁籤、陣列及區塊。沒有名稱的版面容器不佔路徑，純介面欄位略過。相同欄位出現在不同資源或巢狀位置會分開計算。共 5,587 條路徑，當中 4,268 條在區塊內。這與上面的 TypeScript 頂層字典有不同的計算範圍。
+[欄位路徑 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/ed58f63c059b803de50663471f1e9a221b9d9ee7/static/reference/fields-2f7c632a.csv) 以本版鎖定依賴載入預設配置，逐層走訪集合、全域設定、群組、頁籤、陣列及區塊。沒有名稱的版面容器不佔路徑，純介面欄位略過。相同欄位出現在不同資源或巢狀位置會分開計算。共 5,587 條路徑，當中 4,268 條在區塊內。這與上面的 TypeScript 頂層字典有不同的計算範圍。
 
 以 `pages` 的 `layout.[cta].links.link.reference` 為例，先在 `layout` 選取對應的 `cta` 區塊，再查 `links` 陣列內的 `link.reference`。`relationTo` 可見 `pages,posts`，表示可選目標集合。`hasMany` 為 False，表示這個關聯欄位只接受單一目標。方括號是清單內的區塊標記，不能原樣傳給 REST 或 GraphQL。
 

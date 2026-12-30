@@ -145,6 +145,32 @@ flowchart TD
 
 `/api/package-manager/website-archives/:site` 下包含 build-plan、build、contents、edits、install、publish、uninstall、check-website 及 refresh-cdn 等操作。碰撞政策可選 skip 或 overwrite，先檢查新增、覆寫、跳過與相同的筆數。若依賴特定網站程式版本，安裝及公開時分別檢查相容性。
 
+### 為何 created 為 1 但頁面沒有增加
+
+三個版本各用全新示範庫，把同一個雙語 ZIP 交給 `websiteZipRequest`。第一次匯入後，只將繁中頁發佈再另存草稿。英文內容與來源相同，且從未發佈。從這個狀態依序執行下表兩次重裝。每次重新取得預覽，沒有套用已儲存 ZIP 的 `pending` 或 `live` 流程。
+
+| 操作 | 計劃與安裝統計 | 頁面筆數 | 英文／繁中歷史版本數 |
+|---|---|---:|---:|
+| 首次匯入 | `created: 2` | 0 → 2 | 3／3 |
+| 只改繁中後 | 公開版和新草稿各保存一次 | 2 → 2 | 3／5 |
+| `skip` 重裝 | 英文 create、繁中 skip。`created: 1`、`skipped: 1` | 2 → 2 | 4／5 |
+| `overwrite` 重裝 | 英文 create、繁中 overwrite。`created: 1`、`overwritten: 1` | 2 → 2 | 5／6 |
+
+三版分別是 `2f7c632a`、`9018e8ae` 和 `5ca8d07d`。兩次重裝均沿用兩個頁面 ID 和同一圖片 ID，繁中公開版維持原值。讀公開版時有額外限制 `_status`。歷史數量來自示範的實際回讀，不保證每次匯入都新增相同數目的版本。測試替代了快取通知。
+
+`websiteInstall.ts` 的 `decide` 會把與來源相同、沒有公開版的目的草稿計作 `create`。計劃仍可帶既有 ID，安裝會沿用該 ID 寫入草稿。`created` 按計劃動作計數。**不要用它推算新增頁數，也不要將 `skip` 解作整個 ZIP 不寫入。** Core 須分開核對統計定義與測試預期，保留逐頁策略、前後 ID、歷史版本及公開內容的驗收。
+
+### 為何表單計入覆寫但內容仍舊
+
+在 `2f7c632a`、`9018e8ae`、`5ca8d07d` 各建一個來源站和目標站，兩站都有同名表單，欄位不同。按 `overwrite` 預覽並確認。以下只描述合成樣本。三版結果相同，沒有外寄表單或操作客戶網站。
+
+| 入口 | 確認後回讀目標 | 接下來核對甚麼 |
+|---|---|---|
+| 直接上載 ZIP 的 `websiteZipRequest` | 頁面草稿已更新，公開版不變。`categories.forms.overwritten` 是 1，但同一表單 ID 的欄位仍為舊值 | **停在此處核對。** 統計來自計劃，不表示表單已改。這條路徑沒有產生可供後續 publish 的安裝日誌 |
+| 已儲存 ZIP 的一般安裝 | 安裝後表單仍為舊值，`pendingOverwrites` 有該 ID | 本例獨立 publish 後欄位才更新，待辦轉入日誌。live 重裝另有即時處理條件 |
+
+在 `websiteInstall.ts` 處理 `RECORD_SPECS` 時，未要求立即套用的既有記錄覆寫會進入區域清單。直接入口沒有傳入 `lifecycle`，因此不會經 `complete` 保存該清單。這組資料只驗證表單，不能推論所有非頁面類型的前後狀態。重試前按類別檢查實際 ID、草稿、公開版和安裝日誌。
+
 ## 回復與對帳
 
 - `websiteArchiveService.ts` 維護變更日誌，卸載或回復前比對安裝後的新編輯，按可用選項決定保留或復原。先檢查目前版與上一版關係。

@@ -36,7 +36,7 @@ sequenceDiagram
 |---|---|---|
 | `/site` | 網站金鑰 | `site`、`roots`、`layouts`。roots 包含 region、language、prefix 及 master。版面資料可帶繼承資訊。 |
 | `/pages` | `path`，或 `root`、`page`、`limit` | 提供完整 path 時回單一 `page`，否則回 `docs`。root 為前綴，如 `/demo/en`。 |
-| `/entries` | `model`、`slug`、`q`、`page`、`limit` | 模型名稱有歧義時用數字 ID。搜尋字串截至 200 字，q 只搜尋已發佈資料。 |
+| `/entries` | `model`、`slug`、`q`、`page`、`limit` | 模型名稱有歧義時用數字 ID。僅對字串 `q` 去除首尾空白並取前 200 個 UTF-16 單元。結果非空才搜尋已發佈資料。 |
 | `/collections/:collection` | 可選 `slug`、`page`、`limit` | 同時檢查允許名單與集合是否有 site 欄位。events、news 和 media 受各自條件約束。 |
 
 列表預設 50 筆，最多 100 筆，回應包含 `docs`、`totalDocs`、`page` 和 `totalPages`。傳統 posts 雖在名單，因缺少所需的網站欄位會收到 404。media 只讀可公開下載項目，不提供草稿。單頁結果的 `path` 已包括前綴，`relativePath` 才是相對路徑。
@@ -47,7 +47,7 @@ sequenceDiagram
 |---|---|---|
 | site | 不用 slug，不提供 preview 欄 | 取 site、語言根和公開 layouts，不能以首頁快取推斷版面已刷新 |
 | pages | 按完整 path 或列表 root 查。單頁與列表支援預覽。 | path 沒有命中回 404。單筆讀 `page.status`，列表讀 `docs[].status`。`sanitizePageDoc` 將 `_status` 改名為 `status`，來源缺值時採 `published`。回應僅保留允許欄位和處理過的關聯。 |
-| entries | 可傳 slug。帶 q 時不會讀草稿。 | 名稱有多個模型回 400。條目可保留 `_status`，不要套用頁面解析器。找不到模型或搜尋沒有匹配，可能只有 docs、totalDocs、page、totalPages，缺 preview 鍵。 |
+| entries | 可傳 slug。只有有效非空查詢才排除草稿，空白查詢仍可預覽。 | 名稱有多個模型回 400。條目可保留 `_status`，不要套用頁面解析器。找不到模型或搜尋沒有匹配，可能只有 docs、totalDocs、page、totalPages，缺 preview 鍵。 |
 | collections/events | 可用 slug，可預覽 | title、slug、summary、body、image、startsAt、endsAt、timeZone、eventStatus 及其他允許的活動欄位 |
 | collections/news | 可用 slug，可預覽 | title、slug、summary、body、image、releaseDate、categories、sourceUrl 等 |
 | collections/media | 忽略 slug 和草稿，preview 為 false | 僅可公開下載素材。用回傳 ID 核對項目，勿拿第一筆當指定檔案。可見 alt、url、filename、尺寸等。 |
@@ -140,7 +140,17 @@ curl --silent --show-error --fail-with-body --get \
   "${CMS_ORIGIN}/api/delivery/v1/pages"
 ```
 
-**預覽要看回應。** 使用有效網站金鑰，再帶 `draft=true` 或 `draft=1` 與 `X-Preview-Secret`。預覽條件不成立時會走一般版本，不能只用 200 判斷已讀到草稿。檢查 `preview` 及已知草稿差異。`q` 查詢即使附預覽條件也讀公開版。交付回應設定 `no-store`，CORS 依網站允許來源判斷。
+**預覽要看回應。** 使用有效網站金鑰，再帶 `draft=true` 或 `draft=1` 與 `X-Preview-Secret`。預覽條件不成立時會走一般版本，不能只用 200 判斷已讀到草稿。檢查 `preview` 及已知草稿差異。交付回應設定 `no-store`，CORS 依網站允許來源判斷。
+
+**搜尋與預覽的優先次序。** 只有條目入口會作下列判斷。公開用戶端不要送預覽憑證，亦不能把 `q` 當成發佈狀態過濾器。
+
+| 入口與輸入 | 已有合法的預覽條件時 |
+|---|---|
+| `/entries`，`q` 是字串且 `q.trim().slice(0, 200)` 非空 | 只查已發佈條目。一般分頁結果 `preview` 為 false，未命中時該欄可能省略 |
+| `/entries`，沒有 `q`、空字串、全空白或解析後不是字串 | 不啟用搜尋，仍可讀草稿。另查 `model`、`slug` 與實際回應 |
+| `/pages`，不論是否傳 `q` | 這個入口不處理 `q`，依預覽條件和 `path` 或 `root` 讀取 |
+
+**三版程序內回讀。** 對 `2f7c632a`、`9018e8ae`、`5ca8d07d` 各放入同模型的一筆公開及一筆草稿。使用預覽時，不傳 `q`、空字串、全空白及解析為陣列的值，四組均取得兩筆。非空命中只取公開的一筆，未命中回空列表且沒有 `preview` 欄。全空白但不帶預覽密鑰時只取公開的一筆。同時驗證 `/pages` 帶搜尋字串和有效預覽仍可讀已知草稿，`/site` 的 `site`、`layouts`、`roots` 均在頂層。這些回應來自 Payload 路由，不包括實例 Proxy 或 CDN。
 
 ## 變更通知
 
@@ -148,7 +158,7 @@ curl --silent --show-error --fail-with-body --get \
 
 接收端先以未重新序列化的 body 驗證 `X-LeadsTech-Signature`，再處理 `X-LeadsTech-Event`。現有協定使用 HMAC-SHA256，核心有 `verifyDeliveryWebhook`。派送逾時為 5 秒。建議接收端記錄結果、容許同一路徑重複通知，並安排重新對帳。交付金鑰、預覽秘密和通知簽署秘密各有用途。
 
-**沒有通知時的對帳**　外部前端按自訂時限重讀 `site.layouts` 及受影響的 pages。按站點、語言、版面和內容摘要比對上次成功版本，對有變化的頁面重建快取，完成後從公開來源讀回。另記最後成功時間和未處理的路徑。以此覆蓋網絡失敗、版面更新及未派送事件。
+**沒有通知時的對帳**　外部前端按自訂時限重讀 `GET /api/delivery/v1/site` 及受影響的 pages。解析 JSON 後先以 `body.site.id` 核對網站，再取頂層的 `body.layouts` 與 `body.roots`。三個欄位同層。按站點、語言、版面和內容摘要比對上次成功版本，對有變化的頁面重建快取，完成後從公開來源讀回。另記最後成功時間和未處理的路徑。以此覆蓋網絡失敗、版面更新及未派送事件。
 
 ## 原始碼索引
 

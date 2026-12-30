@@ -118,7 +118,7 @@ flowchart TD
 | previewPagePackage | editor 通過預覽，測試成員及欠參數時被拒。沒有安裝 |
 | searchContent | 舊正例與本輪拒絕分開。仍須解決索引撤下及片段完整性 |
 
-**以下是停用期間保留的驗收規格。** 先由 Core 解決 [KC02](/docs/operations/known-issues)，再由負責人另行批准隔離寫入。不能用合計數、不相干的 Local API 測試或單次 preview 代替九個工具各自前後的差異。
+**以下是在試點禁寫期間保留的驗收規格。** Core 仍提供這些工具，管理員須在金鑰及 AI 主機關閉寫入。 先由 Core 解決 [KC02](/docs/operations/known-issues)，再由負責人另行批准隔離寫入。不能用合計數、不相干的 Local API 測試或單次 preview 代替九個工具各自前後的差異。
 
 1. 為每次呼叫另存請求識別碼、工具及參數鍵、操作者、站點和目標 ID、各自的草稿版本 ID、公開版 ID、更新時間、版本數與核准欄位摘要。只使用該工具的 `inputSchema` 允許的欄位，不把測試追蹤值塞入工具參數，不記原文和憑證。
 2. `updatePages` 用原文件 A，成功後仍是 A。`createPages` 要取得不同的新文件 B。`installPagePackageDraft` 的有效預覽加人工確認才可產生新文件 C，A、B、C 互不相同。B、C 只多出各自的新草稿，不能查到新公開版。`previewPagePackage` 前後零新增。記錄延遲後第二次回讀。

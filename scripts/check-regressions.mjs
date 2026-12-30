@@ -76,6 +76,10 @@ try {
 
   reject('global endpoint','data/registration.json',json(x=>x.extra=x.extra.filter(k=>!k.endsWith('/test-email'))),/test-email/)
   reject('collection endpoint','data/registration.json',json(x=>x.extra.push('GET /api/pages/demo-missing')),/demo-missing/)
+  reject('archived collection handler','data/registration.json',
+    json(x=>delete x.customSources['DELETE /api/media/:id/comments/:commentId']),/customSources .*DELETE .*commentId removed/)
+  reject('archived global handler','data/registration.json',
+    json(x=>x.customSources['POST /api/globals/workflow-settings/test-email']+=' shifted'),/customSources .*POST .*test-email changed/)
   reject('supplement','docs/api/registrations.mdx',s=>s.replace(/^.*test-email.*$/m,''),/test-email/)
   reject('equal-size HTTP substitution','data/http.json',json(x=>x[0].path+='/missing'),/http.json.*missing/)
   reject('OPTIONS policy','data/http.json',json(x=>x.find(h=>h.method==='OPTIONS').note='Requires a key'),/http.json.*OPTIONS/)
