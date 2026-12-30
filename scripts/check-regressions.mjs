@@ -44,6 +44,8 @@ try {
   execFileSync('git',['-C',tmp,'read-tree','HEAD'])
   for (const dir of ['.gitignore','scripts','src','plugins','data','static','docs','i18n','tests','vendor','.github','package.json',
     'tsconfig.json','navigation.json','docusaurus.config.ts','README.md']) cpSync(dir,join(tmp,dir),{recursive:true})
+  // Git treats a symlink differently from the ignored dependency directory.
+  writeFileSync(join(tmp,'.git/info/exclude'),'/node_modules\n')
   symlinkSync(resolve('node_modules'),join(tmp,'node_modules'),'junction')
   ok()
   reject('revision','data/registration.json',json(x=>x.core='0'.repeat(40)),/Core Git commit|Core SHA/)

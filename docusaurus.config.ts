@@ -21,7 +21,7 @@ const config: Config = {
   tagline: '系統架構、資料模型、開發介面與維運手冊。',
   url: process.env.SITE_URL || 'http://127.0.0.1:3280',
   baseUrl: process.env.BASE_URL || '/',
-  clientModules: [require.resolve('./src/mobileFocus.ts')],
+  clientModules: ['./src/mobileFocus.ts'],
   favicon: 'img/mark.svg',
   trailingSlash: false,
   onBrokenLinks: 'throw',
