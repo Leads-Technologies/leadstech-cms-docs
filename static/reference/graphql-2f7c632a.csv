@@ -1,20 +1,20 @@
 ﻿operation,field,purpose,argument,argumentType,returnType,schemaLine,state,effectiveCheck,sourceFile,article
-Query,Page,讀取,id,Int!,Page,2,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Page,讀取,draft,Boolean,Page,2,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Page,讀取,fallbackLocale,FallbackLocaleInputType,Page,2,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Page,讀取,locale,LocaleInputType,Page,2,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Page,讀取,select,Boolean,Page,2,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Page,讀取,trash,Boolean,Page,2,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,draft,Boolean,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,where,Page_where,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,fallbackLocale,FallbackLocaleInputType,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,locale,LocaleInputType,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,limit,Int,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,page,Int,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,pagination,Boolean,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,select,Boolean,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,sort,String,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Query,Pages,列表,trash,Boolean,Pages,3,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
+Query,Page,讀取,id,Int!,Page,2,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Page,讀取,draft,Boolean,Page,2,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Page,讀取,fallbackLocale,FallbackLocaleInputType,Page,2,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Page,讀取,locale,LocaleInputType,Page,2,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Page,讀取,select,Boolean,Page,2,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Page,讀取,trash,Boolean,Page,2,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,draft,Boolean,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,where,Page_where,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,fallbackLocale,FallbackLocaleInputType,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,locale,LocaleInputType,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,limit,Int,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,page,Int,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,pagination,Boolean,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,select,Boolean,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,sort,String,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
+Query,Pages,列表,trash,Boolean,Pages,3,另查發佈狀態,draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。,,api/graphql
 Query,countPages,計數,draft,Boolean,countPages,4,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Query,countPages,計數,trash,Boolean,countPages,4,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Query,countPages,計數,where,Page_where,countPages,4,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
@@ -156,19 +156,19 @@ Query,countContentDefinitions,計數,trash,Boolean,countContentDefinitions,28,�
 Query,countContentDefinitions,計數,where,ContentDefinition_where,countContentDefinitions,28,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Query,countContentDefinitions,計數,locale,LocaleInputType,countContentDefinitions,28,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Query,docAccessContentDefinition,文件權限,id,Int!,content_definitionsDocAccess,29,權限查詢,回應須分操作及資料範圍解讀。,,operations/permissions
-Query,versionContentDefinition,指定版本,id,Int,ContentDefinitionVersion,30,版本已啟用,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionContentDefinition,指定版本,fallbackLocale,FallbackLocaleInputType,ContentDefinitionVersion,30,版本已啟用,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionContentDefinition,指定版本,locale,LocaleInputType,ContentDefinitionVersion,30,版本已啟用,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionContentDefinition,指定版本,trash,Boolean,ContentDefinitionVersion,30,版本已啟用,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,where,versionsContentDefinition_where,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,fallbackLocale,FallbackLocaleInputType,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,locale,LocaleInputType,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,limit,Int,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,page,Int,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,pagination,Boolean,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,select,Boolean,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,sort,String,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
-Query,versionsContentDefinitions,版本列表,trash,Boolean,versionsContentDefinitions,31,版本已啟用,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionContentDefinition,指定版本,id,Int,ContentDefinitionVersion,30,跨站風險，暫停交付,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionContentDefinition,指定版本,fallbackLocale,FallbackLocaleInputType,ContentDefinitionVersion,30,跨站風險，暫停交付,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionContentDefinition,指定版本,locale,LocaleInputType,ContentDefinitionVersion,30,跨站風險，暫停交付,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionContentDefinition,指定版本,trash,Boolean,ContentDefinitionVersion,30,跨站風險，暫停交付,指定歷史版本 ID 另查 readVersions。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,where,versionsContentDefinition_where,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,fallbackLocale,FallbackLocaleInputType,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,locale,LocaleInputType,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,limit,Int,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,page,Int,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,pagination,Boolean,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,select,Boolean,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,sort,String,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
+Query,versionsContentDefinitions,版本列表,trash,Boolean,versionsContentDefinitions,31,跨站風險，暫停交付,清單按 readVersions 篩選。未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。,contentModels/dynamic.ts:134–145,operations/permissions
 Query,ContentEntry,讀取,id,Int!,ContentEntry,32,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Query,ContentEntry,讀取,draft,Boolean,ContentEntry,32,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Query,ContentEntry,讀取,fallbackLocale,FallbackLocaleInputType,ContentEntry,32,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
@@ -1517,8 +1517,8 @@ Mutation,deleteContentDefinition,刪除,id,Int!,ContentDefinition,93524,按操�
 Mutation,deleteContentDefinition,刪除,trash,Boolean,ContentDefinition,93524,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,duplicateContentDefinition,複製,id,Int!,ContentDefinition,93525,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,duplicateContentDefinition,複製,data,mutationContentDefinitionInput!,ContentDefinition,93525,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
-Mutation,restoreVersionContentDefinition,還原版本,id,Int,ContentDefinition,93526,還原須更新權,還原會寫入。按原文件 ID 及每個要寫入的狀態檢查 update，不能由讀取歷史推斷可還原。,,operations/permissions
-Mutation,restoreVersionContentDefinition,還原版本,draft,Boolean,ContentDefinition,93526,還原須更新權,還原會寫入。按原文件 ID 及每個要寫入的狀態檢查 update，不能由讀取歷史推斷可還原。,,operations/permissions
+Mutation,restoreVersionContentDefinition,還原版本,id,Int,ContentDefinition,93526,還原需另行審批,RC01 需另查版本歸屬和操作者，停止自動還原。還原會寫入。按原文件 ID 及每個要寫入的狀態檢查 update，不能由讀取歷史推斷可還原。,contentModels/dynamic.ts:134–145,operations/permissions
+Mutation,restoreVersionContentDefinition,還原版本,draft,Boolean,ContentDefinition,93526,還原需另行審批,RC01 需另查版本歸屬和操作者，停止自動還原。還原會寫入。按原文件 ID 及每個要寫入的狀態檢查 update，不能由讀取歷史推斷可還原。,contentModels/dynamic.ts:134–145,operations/permissions
 Mutation,createContentEntry,建立,data,mutationContentEntryInput!,ContentEntry,93527,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,createContentEntry,建立,draft,Boolean,ContentEntry,93527,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
 Mutation,createContentEntry,建立,locale,LocaleInputType,ContentEntry,93527,按操作授權,根欄位已宣告。請另核對文件、欄位、站點與操作資格。,,operations/permissions
