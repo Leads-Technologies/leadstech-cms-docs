@@ -69,6 +69,8 @@ flowchart TB
 
 計數採盡力寫入。計數失敗只記警告，訪客仍會收到 404。沒有站點欄位，跨網域的相同 path 可能合在一起，Proxy 或外部快取先拒絕的要求也可能未記入。不能拿來計算全站錯誤率。先在邊緣或應用紀錄核對 Host、時間和 HTTP 狀態，再判斷應補內容還是轉址。
 
+**故障邊界。** 在 `2f7c632a`、`9018e8ae`、`5ca8d07d` 分別讓計數的查詢、新增或更新拋出例外。三個版本各自的 `PayloadRedirects` 元件均只記一次警告，仍觸發 Next.js 的 `notFound()`。正常計數沒有警告。這組測試替代了資料存取和轉址快取，沒有模擬整個 CMS 無法初始化，亦沒有核實外層代理的狀態碼。
+
 ## 如何判斷服務已恢復
 
 | 訊號 | 量度及異常判讀 | 恢復驗收 |
@@ -141,3 +143,4 @@ PY
 - `apps/cms/src/ai/gateway.ts`
 - `apps/publish/worker.mjs`
 - `apps/cms/src/app/(frontend)/en/search/page.tsx`
+- `apps/cms/src/website/components/PayloadRedirects/index.tsx`

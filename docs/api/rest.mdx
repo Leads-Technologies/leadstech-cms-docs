@@ -106,7 +106,7 @@ export async function listPublishedPages(req: PayloadRequest, root: number) {
 |---|---|
 | `rest`、`restList` | 已核准的後台來源、JSON 回應、`depth=0`，分別取單筆及限定唯一 ID 的清單 |
 | `graphql`、`graphqlList` | 用 [Page 和 Pages 的選取欄位](/docs/api/graphql)。任何 `errors` 都停止，即使同時有 `data` |
-| `mcpList` | **只限隔離示範**。可信 Client 先核對工具、協議、`isError`、文字錯誤、文件及筆數。只有完全識別的結果才組裝為 `{ docs, totalDocs }`。原始 MCP 信封或文字不可直接代入 |
+| `mcpList` | **只限隔離示範**。可信 Client 先核對工具、協議、`isError`、文字錯誤、文件及筆數。可用 [onePageList 範例](/docs/ai/mcp)，只有完全識別的結果才組裝為 `{ docs, totalDocs }`。原始 MCP 信封或文字不可直接代入 |
 
 ```js
 function publicPage(source, httpStatus, body, approved) {
@@ -117,6 +117,7 @@ function publicPage(source, httpStatus, body, approved) {
   if (!record(approved) || ![approved.id, approved.site, approved.root].every(validId) ||
       !['en', 'zh-Hant', 'zh-Hans'].includes(approved.language) ||
       typeof approved.path !== 'string' || !approved.path.startsWith('/') ||
+      approved.path.startsWith('//') || /[\\\u0000-\u001f]/.test(approved.path) ||
       typeof approved.title !== 'string' || typeof approved.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(approved.updatedAt))) stop()
 
@@ -134,7 +135,8 @@ function publicPage(source, httpStatus, body, approved) {
     case 'mcpList': row = list(body); break
     default: stop()
   }
-  if (!record(row) || row._status !== 'published') stop()
+  if (!record(row) || row._status !== 'published' || 'error' in row || 'errors' in row) stop()
+  if (source === 'mcpList' && Object.keys(row).length !== 8) stop()
   const gql = source === 'graphql' || source === 'graphqlList'
   const site = gql ? row.site?.id : row.site
   const root = gql ? row.root?.id : row.root
@@ -158,6 +160,17 @@ function publicPage(source, httpStatus, body, approved) {
 | 已發佈後另有新草稿 | 200，published | 200，published | 一筆 published | 一筆 published，仍要核對來源 |
 
 MCP 只能在示範環境用 [單站 findPages](/docs/ai/mcp)。回讀已知一頁時，把 ID 條件放在清單的 `where.and`，同時限制網站、根、語言及公開狀態。不要另外傳工具頂層 `id`。
+
+### 執行範例的驗收條件
+
+另以相同三版、兩種 viewer 和以上兩種頁面狀態，直接驗證本頁的守衛、GraphQL 選取及 `findPages` 的單頁清單解碼。每次只選一個隔離示範站。REST 與 GraphQL 分開查單筆及清單，MCP 金鑰只列出 `findPages`，沒有執行任何寫入工具。
+
+| 每一版及每一種 viewer | REST 單筆、GraphQL 單筆 | REST、GraphQL 和 MCP 的公開清單 | 守衛結果 |
+|---|---|---|---|
+| 從未發佈 | 各收到一筆草稿 | 各零筆 | 五條分支都停止 |
+| 公開後再儲存其他草稿 | 各收到原公開版 | 各一筆原公開版 | 五條分支只回傳核准標題和相對路徑 |
+
+合共 60 次判定。獨立對照值由服務端按同站、同語言根、指定 ID、`_status=published` 及 `draft=false` 查詢取得，另查最新草稿確定標題不同。請求使用同程序的 Payload HTTP 處理器、Next.js GraphQL POST 和 SDK 傳輸介面。這些結果沒有覆蓋正式網站、CDN、所有角色或並行寫入。
 
 ## 寫入前的判斷
 

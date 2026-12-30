@@ -156,6 +156,38 @@ sequenceDiagram
 
 進一步查閱[工具及輸入參數](/docs/ai/tools)、[本機驗證](/docs/ai/validation)與 [Payload MCP 外掛文件](https://payloadcms.com/docs/plugins/mcp)。
 
+### 可直接驗證的單頁回讀
+
+只供上述 `limit: 1` 的 `findPages` 清單示範。在可信 Client 先核對連線、請求 ID 和實際呼叫的工具名稱。把 SDK 已解開的工具結果傳給這個函式。原始 JSON-RPC 信封、其他集合、按 ID 回應、多頁或多段文字都應停止。工具回傳文字的格式日後可能改變，應先用示範資料重新驗收。
+
+```js
+function onePageList(toolName, result) {
+  const stop = () => { throw new Error('無法核實 findPages 清單，停止交付') }
+  if (toolName !== 'findPages' || !result || typeof result !== 'object' ||
+      'error' in result || 'errors' in result || 'structuredContent' in result ||
+      (result.isError !== undefined && result.isError !== false) ||
+      !Array.isArray(result.content) || result.content.length !== 1) stop()
+  const part = result.content[0]
+  if (part?.type !== 'text' || typeof part.text !== 'string') stop()
+  const lines = part.text.split('\n')
+  if (lines[0] !== 'Collection: "pages"') stop()
+  if (lines[1] === 'Total: 0 documents' && /^Page: 1 of [01]$/.test(lines[2]) &&
+      lines.length === 4 && lines[3] === '') return { docs: [], totalDocs: 0 }
+  const fence = String.fromCharCode(96).repeat(3)
+  if (lines[1] !== 'Total: 1 documents' || lines[2] !== 'Page: 1 of 1' ||
+      lines[3] !== '' || lines[4] !== fence + 'json' || lines[6] !== fence ||
+      lines.length !== 7) stop()
+  const doc = JSON.parse(lines[5])
+  const allowed = ['id', 'site', 'root', 'title', 'path', 'language', '_status', 'updatedAt']
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc) ||
+      Object.keys(doc).length !== allowed.length ||
+      !allowed.every(key => Object.hasOwn(doc, key))) stop()
+  return { docs: [doc], totalDocs: 1 }
+}
+```
+
+將回傳值直接交給 [`publicPage`](/docs/api/rest) 的 `mcpList` 分支，同時傳入已驗證的 HTTP 狀態和獨立取得的 `approved`。先後兩步都成功才可使用回傳的標題及路徑。禁止將中間清單交給模型。空結果、欄位不符、解析例外或來源無法查證都不交付。
+
 ## 取得回應後怎樣決定下一步
 
 本版 `tools/list` 的 23 個工具均沒有 `outputSchema`。實測未宣告 Resources 和 Prompts。請按工具與分支解析 `result.content`，不能直接假設有 `result.docs`。
@@ -169,7 +201,7 @@ sequenceDiagram
 | 一次更新顯示 `Updated: 1` 和 `Errors: 1` | 局部成功示意。按 ID 分別回讀，記錄失敗項。不可將整個批次標為成功或原樣重送 |
 | 未識別格式、缺少必要欄位、衝突或多出資料 | 停止後續工具，保留已遮蔽的診斷資料，交由人覆核 |
 
-**寫入只供隔離驗收。** 四個 update 工具的單筆測試用原文件 ID，`overrideLock:false` 可要求檢查既有文件鎖。建立與安裝沒有此參數。兩版共四次交錯測試，單一 ID 及 ID 配舊 `updatedAt` 條件均覆寫較新的人工草稿，公開版本維持不變。`where`、讀回和畫面確認都無法取代原子的版本檢查。
+**現階段停用全部寫入。** 以下是過往隔離結果。四個 update 工具的單筆測試用原文件 ID，`overrideLock:false` 可要求檢查既有文件鎖。建立與安裝沒有此參數。兩版共四次交錯測試，單一 ID 及 ID 配舊 `updatedAt` 條件均覆寫較新的人工草稿，公開版本維持不變。`where`、讀回和畫面確認都無法取代原子的版本檢查。
 
 放行前需在服務端綁定核准者、目標、版本、差異及有效期。同一版本的兩位寫入者只可一方成功，另一方取得明確衝突。重送同一請求不能增加版本。以既有 ID 驗證更新、以新 ID 驗證建立和安裝，並演練復原原稿、公開版及其他語言不變。
 

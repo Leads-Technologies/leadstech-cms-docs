@@ -129,6 +129,10 @@ flowchart TD
 
 以三個版本各自的鎖檔、隔離示範帳戶和本機 Payload 處理器，透過 SDK 的 Streamable HTTP transport 列出工具。只容許 `initialize`、`notifications/initialized` 和 `tools/list`。各版皆有 23 個工具、365 項頂層輸入，按名稱排列的輸入 Schema 摘要相同。全數沒有 `outputSchema`。這次探索沒有執行 `tools/call`，不能用來更新歷史操作的成功率或解除禁寫。
 
+### 限制為單站唯讀的第二組檢查
+
+另用全新金鑰和單站 viewer，明確關閉其他開關，再次確認清單只有 `findPages`。對從未發佈和已發佈後另有新草稿的頁面，分別用舊式站點指派及站點成員身分呼叫[單頁清單及解碼範例](/docs/ai/mcp)。三版共 12 次該工具的唯讀請求。六次空清單停止，另六次僅交出經獨立對照的原公開頁標題及路徑。這項結果不可外推至單筆 ID 分支或其他工具。與 REST 及 GraphQL 的並列結果見[實測表](/docs/api/rest)。
+
 ## 如何重新驗證
 
 :::warning[目前不執行寫入測試]

@@ -55,3 +55,32 @@ test('Public read example rejects drafts, partial errors and stale or mismatched
   assert.throws(()=>approve('unknown',200,row,expected))
   assert.throws(()=>approve('mcpList',200,{content:[{type:'text',text:'error'}]},expected))
 })
+
+test('The printed SDK decoder and approval guard work together for findPages only',()=>{
+  const decode=example('ai/mcp','onePageList')
+  const authorize=example('api/rest','publicPage')
+  const approval={id:11,site:7,root:31,title:'Demo',path:'/sample',language:'en',updatedAt:'2026-01-01T01:02:03.000Z'}
+  const row={...approval,_status:'published'}
+  const fence=String.fromCharCode(96).repeat(3)
+  const text=doc=>'Collection: "pages"\nTotal: 1 documents\nPage: 1 of 1\n\n'+fence+'json\n'+JSON.stringify(doc)+'\n'+fence
+  const reply=message=>({content:[{type:'text',text:message}]})
+  const guard=body=>authorize('mcpList',200,decode('findPages',body),approval)
+  const success=reply(text(row))
+  assert.deepEqual(structuredClone(guard(success)),{title:'Demo',path:'/sample'})
+  const empty=reply('Collection: "pages"\nTotal: 0 documents\nPage: 1 of 1\n')
+  assert.deepEqual(structuredClone(decode('findPages',empty)),{totalDocs:0,docs:[]})
+  assert.throws(()=>guard(empty))
+  assert.throws(()=>decode('findMedia',success))
+  for(const body of [null,{},{...success,isError:true},{...success,structuredContent:{}},
+    {error:'failed',...success},reply('Error: invalid JSON'),reply(text(row)+'\nextra'),reply(text(row).replace('pages','posts')),
+    reply(text(row).replace('1 of 1','1 of 2')),reply(text(row).replace('1 documents','2 documents')),
+    reply(text({...row,privateNotes:'Demo'})),reply(text({...row,path:undefined})),reply(text({...row,_status:'draft'})),
+    reply(text({...row,root:91})),reply(text(row).replace('{"id":','{id:')),
+    {content:[...success.content,...success.content]}, {content:[{type:'image',text:text(row)}]}]) {
+    assert.throws(()=>guard(body))
+  }
+  for(const path of ['//invalid.example','/demo\\example','/a\nb']){
+    const other={...row,path}
+    assert.throws(()=>authorize('rest',200,other,other))
+  }
+})
