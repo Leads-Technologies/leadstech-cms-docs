@@ -1,4 +1,5 @@
-import {lstatSync, readdirSync, readFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {existsSync,lstatSync, readdirSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 
@@ -21,19 +22,34 @@ export function checkFiles(roots) {
       const info=lstatSync(path)
       assert.ok(!info.isSymbolicLink(),'Review symlink before publication')
       if(!info.isFile())continue
-      if (/(?:^|\/)(?:\.env(?:\.|$)|\.npmrc|\.netrc|credentials\.)|\.(?:pem|key|p12|pfx|dump|sql\.gz|sqlite|xlsx|bak|tgz|zip)$/i.test(path))
+      if (/(?:^|\/)(?:\.env(?:\.(?!example$)|$)|\.npmrc|\.netrc|credentials\.)|\.(?:pem|key|p12|pfx|dump|sql\.gz|sqlite|xlsx|bak|tgz|zip)$/i.test(path))
         throw new Error('Unexpected private or archive file in publication inputs')
-      if (/\.(?:png|ico|webp|jpe?g|woff2?|ttf|avif|gif)$/i.test(path))continue
       const source=readFileSync(path,'utf8')
       if(patterns.some(re=>re.test(source)))
         throw new Error('Review a possible sensitive value in '+path+' (match withheld)')
       count++
     }
   }
-  console.log('Scanned',count,'text files for publication risks (pattern checks only).')
+  console.log('Scanned',count,'files for publication risks (pattern checks only).')
 }
 
 export function checkSource() {
-  const rootFiles=readdirSync('.').filter(p=>lstatSync(p).isFile() && p!=='.git' && !p.startsWith('.env') && p!=='.DS_Store')
-  checkFiles(['docs','data','src','plugins','static','scripts','i18n','tests','.github','vendor',...rootFiles])
+  // Include new release inputs at any depth. Local, ignored credentials are
+  // outside this manifest. A tracked secret must fail even if now ignored.
+  if(existsSync('.git')){
+    const files=(...args)=>execFileSync('git',['ls-files','-z',...args],
+      {encoding:'utf8',maxBuffer:8*1024*1024}).split('\0').filter(Boolean)
+    const tracked=files('--cached')
+    const extras=files('--others','--exclude-standard').filter(name=>
+      !/(^|\/)\.(?:env(?:\.(?!example$).*|$)|npmrc$|netrc$)/.test(name))
+    const manifest=[...new Set([...tracked,...extras])].sort()
+    assert.ok(tracked.length,'Empty Git source list')
+    // Deleted tracked paths are not published by a clean checkout.
+    checkFiles(manifest.filter(p=>existsSync(p)||lstatSync(p,{throwIfNoEntry:false})?.isSymbolicLink()))
+  }else{
+    // Standalone copies used for negative controls have no .git directory.
+    const local=new Set(['node_modules','build','.docusaurus','.cache','.DS_Store',
+      'test-results','playwright-report','outputs','.npmrc','.netrc'])
+    checkFiles(readdirSync('.').filter(p=>!local.has(p)&&(!p.startsWith('.env')||p==='.env.example')))
+  }
 }

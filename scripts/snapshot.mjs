@@ -54,6 +54,7 @@ export function snapshot() {
   const home=read('src/pages/index.tsx')
   assert.match(home,/const version\s*=\s*registration\.core\.slice\(0,\s*8\)/,'Homepage must use the reviewed Core')
   assert.match(home,/CMS CORE\s*<span>\{version\}<\/span>/,'Homepage version binding')
+  assert.ok(home.includes('<b>Core {version} 操作提示</b>'),'Homepage notice revision binding');
   assert.match(read('docusaurus.config.ts'),/registration\.core\.slice\(0,\s*8\)/,'Footer version binding')
   const keys=http.map(h=>h.method+' '+h.path).sort()
   assert.equal(new Set(keys).size,keys.length,'Duplicate HTTP operation')
@@ -71,7 +72,7 @@ export function snapshot() {
       assert.equal(row.permission,resource[0].toLowerCase()+resource.slice(1)+'.'+op,row.name+' permission')
     }
     assert.equal(row.count,row.parameters.length,row.name+' parameter count')
-    for(const key of ['prerequisite','boundary','boundaryResult','readback','evidence'])
+    for(const key of ['prerequisite','boundary','boundaryResult','readback','evidence','review'])
       assert.ok(row[key]?.trim(),row.name+' '+key)
     for (const p of row.parameters) assert.ok(p.description.trim(),row.name+'.'+p.name+' description')
   }
@@ -84,7 +85,10 @@ export function snapshot() {
   group(state,'proposals.json',load('proposals'),p=>p.name)
   group(state,'routes.json',load('routes'),r=>r.label+' '+r.pattern)
   group(state,'models.json',load('models'),m=>m.slug)
-  for (const name of ['fieldRules','access','registration','figureAliases']) state[name+'.json']=byKey(Object.entries(load(name)))
+  for (const name of ['fieldRules','access','registration','figureAliases','approvedCounts']) state[name+'.json']=byKey(Object.entries(load(name)))
+  const operations=load('operationDigests')
+  assert.deepEqual(Object.keys(operations).sort(),keys,'Review registered handler keys')
+  state['operationDigests.json']=byKey(Object.entries(operations))
   state['registrations.mdx']=checkSupplement(reg.extra)
   state['sources']=byKey(Object.entries(references))
   state['links and navigation']=byKey(['home','retiredSections'].map(k=>[k,load(k)]))
@@ -108,7 +112,7 @@ export function snapshot() {
     ['content/entries','只改屬性時仍要傳完整欄位'],
     ['ai/assistant','圖片建議與批次寫入'],
     ['api/registrations','使用者偏好'],
-    ['operations/known-issues','三項應先暫停的操作'],
+    ['operations/known-issues','四項應先暫停的操作'],
     ['ai/mcp','以 Codex 接入'],
     ['ai/validation','23 個工具的獨立驗收表'],
   ]
@@ -118,6 +122,11 @@ export function snapshot() {
     return [id+' / '+heading,text[1].split('\n## ')[0].trim()]
   }))
 
+  // Capture figure captions, adjacent instructions, examples and interactive
+  // flow text as well as the exact Mermaid source and selected decisions.
+  state['reviewed guidance']=byKey(articles.map(id=>[id,read('docs/'+id+'.mdx')]));
+  state['interactive guidance']=byKey(['src/components/RequestMap.tsx','src/pages/index.tsx',
+    'plugins/transcript.ts','plugins/diagrams.ts','scripts/verify-vendor.cjs','vendor/README.md'].map(p=>[p,read(p)]));
   state['versions']=byKey(articles.flatMap(id=>{
     const matches=[...read('docs/'+id+'.mdx').matchAll(/\b[0-9a-f]{8}(?:[0-9a-f]{32})?\b/g)].map(m=>m[0])
     return matches.length?[[id,matches]]:[]
@@ -130,7 +139,7 @@ export function verifySnapshot(current, recorded) {
   assert.equal(current.core,recorded.core,'Core SHA does not match review.json')
   assert.equal(current.downloadsCommit,recorded.downloadsCommit,'Wrong immutable CSV download commit')
   const stamp=Date.parse(recorded.reviewedAt)
-  assert.ok(Number.isFinite(stamp) && stamp <= Date.now()+86400000 && stamp >= Date.now()-90*86400000,
+  assert.ok(Number.isFinite(stamp) && stamp <= Date.now()+300000 && stamp >= Date.now()-90*86400000,
     'Core evidence expired or has a future timestamp. Recheck the frozen revision in a private workspace.')
   const diff=[]
   for (const key of new Set([...Object.keys(current.state),...Object.keys(recorded.state)])) {

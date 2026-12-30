@@ -14,8 +14,22 @@ export function transcribe(code:string){
       labels.set(key,value);
       return key;
     }));
+    const groups:string[]=[];
     for(const line of stripped){
-      if(/^(?:subgraph )?\w+$/.test(line))continue;
+      const group=line.match(/^subgraph (\w+)$/);
+      if(group){
+        const title=label(group[1]);
+        groups.push(title);
+        steps.push('〔子圖開始〕'+title);
+        continue;
+      }
+      if(line==='end'){
+        const title=groups.pop();
+        if(!title)unsupported(line);
+        steps.push('〔子圖結束〕'+title);
+        continue;
+      }
+      if(/^\w+$/.test(line)){steps.push('節點　'+label(line));continue;}
       const edges=/(\w+)\s*(-->|-\.->)(?:\|([^|]+)\|)?\s*(?=(\w+))/g;
       const links=[...line.matchAll(edges)];
       if(!links.length || line.replace(edges,'')!==links.at(-1)![4]) unsupported(line);
@@ -24,6 +38,7 @@ export function transcribe(code:string){
         steps.push(label(from)+(via?' → 〔'+via+'〕':'')+' → '+label(to));
       }
     }
+    if(groups.length)unsupported('Unclosed subgraph '+groups.at(-1));
   }else if(header==='sequenceDiagram'){
     for(const line of lines){
       const participant=line.match(/^participant (\w+)(?: as (.+))?$/);
@@ -33,7 +48,13 @@ export function transcribe(code:string){
         steps.push(label(action[1])+(action[2]==='-->>'?' ⇢ ':' → ')+label(action[3])+'　'+action[4]);
         continue;
       }
-      if(line.startsWith('Note ')){steps.push('備註　'+line.slice(line.indexOf(':')+1).trim());continue}
+      const note=line.match(/^Note over (\w+)(?:,\s*(\w+))?:\s*(.+)$/);
+      if(note){
+        const [,from,to,message]=note;
+        const span=label(from)+(to?' 至 '+label(to):'');
+        steps.push('備註（'+span+'）　'+message);
+        continue;
+      }
       const blocks:Record<string,string>={alt:'條件',else:'其他分支',loop:'重複',opt:'選用',end:'分支或區段結束'};
       const [key,...args]=line.split(' ');
       if(!Object.hasOwn(blocks,key))unsupported(line);

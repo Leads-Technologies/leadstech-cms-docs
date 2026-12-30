@@ -662,9 +662,22 @@
       "verify": false
     }
   ],
+  "customSources": {
+    "GET /api/payload-folders/:id/permissions": "Collection payload-folders /api/payload-folders mount=apps/cms/src/dam/siteFolders.ts:589 definition=apps/cms/src/dam/folderAcl.ts:438 handler=apps/cms/src/dam/folderAcl.ts:302",
+    "PATCH /api/payload-folders/:id/permissions": "Collection payload-folders /api/payload-folders mount=apps/cms/src/dam/siteFolders.ts:589 definition=apps/cms/src/dam/folderAcl.ts:439 handler=apps/cms/src/dam/folderAcl.ts:364",
+    "POST /api/globals/workflow-settings/test-email": "Global workflow-settings /api/globals/workflow-settings mount=apps/cms/src/workflow/settings.ts:22 definition=apps/cms/src/workflow/settings.ts:23 handler=apps/cms/src/workflow/settings.ts:26"
+  },
+  "rest": {
+    "generator": "c7fd55120cc2b07486d4630304d274adc5a15ba3a7e81394cb99dc591dfe9505",
+    "committed": "d47f3762709aba372a45a391c7e3920f1cee85fbbb32eb9a6cf4ffc10104b484",
+    "reconstructed": "d47f3762709aba372a45a391c7e3920f1cee85fbbb32eb9a6cf4ffc10104b484",
+    "lines": []
+  },
   "schema": {
     "committed": "4b1be3d12ba5fd27024c4409696ac8b2b333abd77b9487f9873c4e1fd43eb930",
     "reconstructed": "57de1e98b4ab67161625aabcb004b0c788b98cec6bf5c7f40fea90d89402e8ba",
+    "committedAST": "d755fada36f45c26e7060cf01223cdc746fba518086ea8d30c0e4cb3cbf34b58",
+    "reconstructedAST": "cc37eafdaf4b88446b64698aa0c5f6f62a7ce45834f033c02dae8dbc80d66c88",
     "difference": [
       {
         "key": "ContentDefinition_site_operator.exists",

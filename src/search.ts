@@ -10,8 +10,27 @@ export function prepareSearch(entries:Entry[]) {
   }));
 }
 
+// Only whole, known questions are redirected to an existing section. Keep
+// parameter scoring and arbitrary exact identifier queries unchanged.
+const topics=new Map<string,string>([
+  ['資料庫遷移','結構變更的順序'],
+  ['資料庫移轉','結構變更的順序'],
+  ['數據庫遷移','結構變更的順序'],
+  ['資料庫回復','備份應包含甚麼'],
+  ['資料庫還原','最小還原演練'],
+  ['資料庫備份','備份應包含甚麼'],
+  ['如何判斷舊草稿是否被更新','文件鎖不能防止舊版本覆寫'],
+  ['舊草稿被覆蓋','文件鎖不能防止舊版本覆寫'],
+  ['草稿版本衝突','文件鎖不能防止舊版本覆寫'],
+  ['版本衝突','文件鎖不能防止舊版本覆寫'],
+  ['草稿衝突','文件鎖不能防止舊版本覆寫'],
+  ['跨站歷史','內容模型的歷史讀權'],
+  ['離線表單','表單的網絡狀態與畫面不一致'],
+]);
+
 export function search(index:ReturnType<typeof prepareSearch>, query:string) {
-  const phrase=normalize(query);
+  const input=normalize(query);
+  const phrase=topics.get(input.replace(/[？?]$/,'').trim())??input;
   if (!phrase) return [];
   const terms=[...new Set(phrase.split(' '))];
   return index.flatMap(({entry,parameters,title,label,category,sections})=>{

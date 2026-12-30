@@ -6,14 +6,14 @@
 
 ## 版本及已知限制
 
-本版以 Core `2f7c632a` 為準。請先閱讀[已知問題與重驗條件](docs/operations/known-issues.mdx)。有私有共用變體的站點先暫停移除。已撤下內容的索引可能仍可見，舊稿寫入亦可能取代較新人工修改。MCP 試點僅限隔離合成資料及獨立的 `findPages`。與 `9018e8ae` 的差異列在[版本與依據](docs/operations/reference.mdx)。文件庫的部署版本和 CMS 實例的版本分開核對。
+本版以 Core `2f7c632a` 為準。請先閱讀[已知問題與重驗條件](docs/operations/known-issues.mdx)。內容模型的歷史有跨站可見性風險。暫停向一般讀者和 AI 提供該歷史。有私有共用變體的站點先暫停移除。已撤下內容的索引可能仍可見，舊稿寫入亦可能取代較新人工修改。MCP 試點僅限隔離合成資料及獨立的 `findPages`。與 `9018e8ae`、`5ca8d07d` 的差異列在[版本與依據](docs/operations/reference.mdx)。文件庫的部署版本和 CMS 實例的版本分開核對。
 
 | 離線清單 | 範圍 |
 |---|---|
-| [HTTP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/http-2f7c632a.csv) | 互動索引合計 1,122 組，包含 992 組原始索引與 [130 組補表](docs/api/registrations.mdx)。另列未啟用、內部及受限條件 |
-| [欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/fields-2f7c632a.csv) | 5,587 條配置路徑。互動字典另列 935 個 TypeScript 頂層欄位 |
-| [GraphQL](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/graphql-2f7c632a.csv) | 547 個根欄位、2,254 個引數 |
-| [現有 MCP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/mcp-2f7c632a.csv) 及 [提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/mcp-proposals-2f7c632a.csv) | 23 個工具、365 個輸入。另有 17 項待評估建議 |
+| [HTTP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/http-2f7c632a.csv) | 互動索引合計 1,122 組，包含 992 組原始索引與 [130 組補表](docs/api/registrations.mdx)。另列未啟用、內部及受限條件 |
+| [欄位](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/fields-2f7c632a.csv) | 5,587 條配置路徑。互動字典另列 935 個 TypeScript 頂層欄位 |
+| [GraphQL](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/graphql-2f7c632a.csv) | 547 個根欄位、2,254 個引數 |
+| [現有 MCP](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/mcp-2f7c632a.csv) 及 [提案](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/mcp-proposals-2f7c632a.csv) | 23 個工具、365 個輸入。另有 17 項待評估建議 |
 
 CSV 只收錄合約元資料。請勿以註冊項數量推定獲授權的操作。全站搜尋支援工具名稱加參數、GraphQL 根欄位加引數和圖中標籤，如 `updatePages overrideLock`、`Pages page`。特定欄位的詳細設定和批次核對以相應索引與下載檔為準。
 
@@ -38,7 +38,7 @@ npx --no-install playwright install --only-shell chromium webkit
 DOCS_WEBKIT=1 npm run build:pages -- --test
 ```
 
-`check:archive` 要求完整 Git 歷史，用來核對連結指向的五個檔案及 SHA-256。從無 Git 目錄的原始碼封包建置時，只可做本機內容及表格比對。`check:negative` 會在暫存目錄改壞個別欄位，確認檢查會拒絕該項變更。
+驗收和發行需要完整 Git 歷史，以核對五個下載檔、欄位表基準及覆核紀錄。無 Git 歷史的原始碼封包可執行 `npm run build` 預覽，不能作為驗收依據。`check:negative` 會在暫存目錄改壞個別欄位，確認檢查會拒絕該項變更。
 
 如只需建置及檢查 HTML，可執行 `npm run build:pages`。一般根路徑建置則使用 `npm run build && npm run verify`。要重驗可重現性，在兩個乾淨副本用相同 Node、鎖檔及網址建置，寫入部署專用 `revision.txt` 前執行 `npm run check:repro -- ../docs-a ../docs-b`。會逐檔比對全站、圖集與搜尋 JSON，列出有差異的路徑。本機預覽 Pages 產物時，用相同環境值啟動。
 
@@ -65,27 +65,49 @@ SITE_URL=https://leads-technologies.github.io BASE_URL=/leadstech-cms-docs/ npm 
 
 ## 更新核心快照
 
-使用本機有權限的隔離副本。公開 CI 不取得 Core、測試金鑰或任何私有設定。委託人員複核時提供版本、差異和測試範圍即可。原始 SDK 回應保留在兩個 Git 目錄之外，以下路徑為示例。
+### 準備受控輸入
+
+只在有權限的私人環境使用已核准的 Core 副本。每版獨立安裝 `./pnpmw install --frozen-lockfile`，確認 Git 工作目錄乾淨，沒有 `.env`。這些命令會載入 Core 設定。勿用未受信任 PR 的程式讀取私人環境。公開 CI 不讀取 Core 或 SDK 原始回應。
+
+從隔離實例以 SDK 擷取未分頁的 `tools/list`。原有 `tools` 陣列旁須有同一次作業建立的 `capture`。必須以實測值記錄 `core`（完整 SHA）、`tree`（`git rev-parse 'HEAD^{tree}'`）、`discoveredAt`（UTC ISO 時間）、`discoveryOnly: true` 及依序為 `initialize`、`notifications/initialized`、`tools/list` 的 `methods` 陣列。本程序只核對工具及輸入，不執行工具。金鑰、原始回應及測試資料留在兩個 Git 目錄之外。只驗靜態來源時可在 `check:core` 省略探索檔。
 
 ```bash
-core=../leadstech-cms-core
-candidate=../core-comparison
-discovery=../private-evidence/tools-list.json
+core=../core-copy
+discovery=../private-evidence/list.json
 npm run check:core -- "$core" "$discovery"
-npm run check:delta -- "$candidate"
+npm run check:delta -- "$core"
+npm run stage:references -- "$core" "$discovery" ../private-evidence/rehearsal
 ```
 
-1. `check:core` 比對指定版本的 Git SHA、來源行、環境名稱、REST、GraphQL 及 MCP 權限。先在受控副本安裝完下述依賴，再執行 `check:delta` 或 `--record`。省略最後一項只做來源核對。提供 SDK `tools/list` 回應時，頂層應含 `tools` 陣列。`check:delta` 列出候選版的註冊、欄位及來源位置差異，不會切換基線。
-2. 檢查兩個 Core 副本各自的提交及鎖檔。用各自的 `./pnpmw install --frozen-lockfile` 安裝依賴。副本要乾淨，不含 `.env`。只在可信副本執行以下核對。工具會匯入 Core 設定、重建 GraphQL schema、註冊和欄位清單，沒有啟動資料庫或 CMS 服務。
-3. 只更新文章時可跳過重新匯出。需要換版本時，先在另一份 Docs 工作區按差異更新資料來源、規則、依據、範例及測試。`node scripts/schema.mjs "$core"` 和 `node scripts/routes.mjs "$core"` 會改寫 `data/models.json` 及 `data/routes.json`。`scripts/inspect-core.mjs` 的 `--write` 會更新配置快照和遞迴欄位表，須從乾淨 Core 副本的 `apps/cms` 以該副本鎖定的 Node 和 tsx 執行。逐項審查差集，另核實資料遷移、輸入型別、角色與業務結果。
-4. 若下載表有變動，覆核五表後先將表格存為獨立的本機 Git 提交。`npm run pin:references -- "$(git rev-parse HEAD)"` 只同步當前版本標籤及下載連結，歷史測試維持原版。核對無誤再更新覆核紀錄，所有提交一起發行。
-5. 在受控環境獨立完成 SDK 探索與示範驗證。以以下命令更新 `data/review.json`，人工核對 Git 差異，按[技術文件驗收](docs/operations/testing.mdx)覆核操作語意、示意圖及敏感資料。禁止只更新日期。重新執行上方完整檢查。
+### 換版演練與採納
+
+1. 比較候選版可用 `npm run check:delta -- ../candidate --report`。不帶 `--report` 時，未採納的版本或未決差異會令檢查失敗。按規格分開核對版本標記、來源位移、欄位增減、旗標和行為。
+2. 用各版自己的 SDK 紀錄重跑 `stage:references`，每次指定新的私人輸出目錄。比對兩次輸出的 `reference/`、REST、SDL、欄位及來源。`operations.json` 的新增、移除及同鍵變動均要逐項判讀，移除時另取舊版 `origins.json` 查掛載點。摘要不分析函式所呼叫的所有相依服務。動態註冊可能只識別到資源或多個候選，應追溯實際掛載。核對 `review.json` 的未處理事項、型別差異及17 條下載連結。`--report` 及暫存輸出不具放行效力。
+3. 工具描述、輸入規則、REST 與 GraphQL 語意、文章、圖及測試由維護者判定。新 SDK 結構需先更新人工對照，不沿用舊說明。依 `field-changes.json`、`source-lines.json` 及 `counts-for-review.json` 審核並更新 `data/approvedCounts.json`。更新模型和路由可在獨立 Docs 工作區執行 `node scripts/schema.mjs "$core"` 和 `node scripts/routes.mjs "$core"`。核對後才以受審的 `registration.json`、`fieldRules.json`、`operationDigests.json` 更新相應快照。完整來源與舊版案例不可當作新版實測。
+4. 將通過審查的五表一次切換到 `static/reference/`，移去不再引用的當前版檔案。只把表格存為單獨本機提交。執行 `npm run pin:references -- "$(git rev-parse HEAD)"` 固定下載提交、同步 10 處當前標記及 17 條下載連結。首頁徽章、操作提示及頁尾從 `registration.core` 取得版本。歷史實測保留日期和原 SHA。
+5. 用下列命令在可信環境重建及比對來源、鎖檔、三層 API、環境名稱和表格。`--record` 要求七日內的 SDK 探索。沒有資料庫連線的設定組裝無法取代合成資料的行為測試。按[技術文件驗收](docs/operations/testing.mdx)核對結果與公開範圍。
 
 ```bash
 npm run check:contracts -- --record "$core" "$discovery"
+git diff --check
+git status --short
 ```
 
-覆核紀錄有效期為 90 日。時效和雜湊可阻止遺漏或誤改，無法保證人工判讀正確。若來源與證據同時更新，需另外比對固定版本。公開資料檢查使用模式比對，不會檢出所有敏感資料，圖片、範例及客戶識別仍需人手覆核。
+### 保存核對紀錄
+
+將受審的文件、程式與 `data/review.json` 提交後，在同一條 Git 歷史內執行下列命令。`pin:review` 只在本機建立 `data/review-anchor.json`，需另行提交，與所有相關提交一併發行。勿將已被引用的提交壓成另一個版本。
+
+```bash
+npm run pin:review -- "$(git rev-parse HEAD)"
+npm run check:contracts -- --replay "$core" "$discovery"
+npm run check:contracts
+npm run check:archive
+npm run check:negative
+```
+
+核對紀錄在建立後 24 小時內提交，容許時鐘快五分鐘，九十日後需重驗。`--replay` 只重算原始紀錄，不更新日期。CI 驗證固定提交、完整位元組、各摘要、時間和祖先關係。PR 預設以基底提交的紀錄為準。可從受控管道提供獨立固定的 `EXPECTED_REVIEW_COMMIT`，Actions 對應倉庫變數 `DOCS_EXPECTED_REVIEW_COMMIT`，以實際發行流程為準。切換該值前應由負責人確認來源與核准範圍。
+
+Git 比對可發現單獨篡改日期、摘要或下載表。若有權同時更換檢查、紀錄及其錨點，仍需外部可信紀錄及獨立審核。這裡沒有自動產生管理者的簽名。掃描器只檢查已知敏感資料模式，圖片、例子及客戶識別仍需人工覆核。
 
 ## 發佈與回復
 

@@ -14,6 +14,7 @@ export default function Mermaid({value}: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const origin = useRef({left:0,top:0});
+  const entryPlaced = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [box,setBox] = useState<{width:number;height:number} | null>(null);
   const [narrow,setNarrow] = useState(false);
@@ -40,7 +41,12 @@ export default function Mermaid({value}: Props) {
     const observer = new ResizeObserver(([{contentRect}])=>{
       const needsScroll = contentRect.width + 1 < readingWidth;
       setNarrow(needsScroll);
-      if (needsScroll && !inlineFit && !el.scrollLeft) centerEntry(el);
+      // The far left is a valid reading position, including after closing
+      // the modal. Recreating this observer is not a new initial placement.
+      if (needsScroll && !inlineFit && !entryPlaced.current) {
+        centerEntry(el);
+        entryPlaced.current=true;
+      }
     });
     observer.observe(el);
     return ()=>observer.disconnect();
@@ -58,6 +64,7 @@ export default function Mermaid({value}: Props) {
   function open() {
     const body = frame.current?.firstElementChild;
     if (!body) return;
+    entryPlaced.current=true;
     origin.current={left:frame.current?.scrollLeft||0,top:frame.current?.scrollTop||0};
     setBox({width:body.clientWidth,height:body.clientHeight});
     setZoom(Math.max(1,Math.min(1.5,Math.floor(window.innerWidth*.88/natural*4)/4)));

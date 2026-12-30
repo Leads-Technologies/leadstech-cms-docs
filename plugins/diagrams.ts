@@ -11,7 +11,9 @@ type Renderer = {
 
 // The official standalone distribution runs locally in Node. Keep the
 // renderer (and its dependencies) out of the documentation client bundle.
-createRequire(join(__dirname, 'diagrams.ts'))('../vendor/mermaid-13.0.0/mermaid.min.js');
+const localRequire=createRequire(join(__dirname, 'diagrams.ts'));
+const {verifyVendor}=localRequire('../scripts/verify-vendor.cjs');
+localRequire(verifyVendor());
 const mermaid = (globalThis as typeof globalThis & {mermaid: Renderer}).mermaid;
 mermaid.initialize({
   startOnLoad:false, securityLevel:'strict', theme:'base', deterministic:true,

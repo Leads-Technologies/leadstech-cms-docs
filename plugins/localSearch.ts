@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import type {LoadContext, Plugin} from '@docusaurus/types';
 import {load} from 'cheerio';
 import {createSlugger} from '@docusaurus/utils';
@@ -16,7 +17,7 @@ import ideas from '../data/proposals.json';
 import aliases from '../data/figureAliases.json';
 const historicalTerms:Record<string,string[]>=aliases;
 export type Diagram = {title:string; summary:string; labels?:string};
-export type Figure = Diagram & {category:string; path:string; article:string};
+export type Figure = Diagram & {category:string; path:string; article:string; digest:string};
 export type Entry = {
   id:string; path:string; title:string; label:string; category:string; parameters?:string[];
   sections: {heading:string; text:string; anchor?:string; diagram?:Diagram}[];
@@ -93,9 +94,12 @@ export default function localSearch({siteDir}: LoadContext): Plugin {
           }
           return article;
         })));
-      const figures=articles.flatMap(a=>a.sections.flatMap(s=>s.diagram?[{
-        ...s.diagram,article:a.label,category:a.category,path:a.path+'#'+encodeURIComponent(s.anchor!),
-      }]:[]));
+      const figures:Figure[]=articles.flatMap(a=>a.sections.flatMap(s=>{
+        if(!s.diagram)return [];
+        const path=a.path+'#'+encodeURIComponent(s.anchor!);
+        const digest=createHash('sha256').update(previews[path]).digest('hex');
+        return [{...s.diagram,article:a.label,category:a.category,path,digest}];
+      }));
       const entries=[
         ...articles,
         ...tools.map(t=>({...reference('mcp',t.name,'MCP 工具',t.purpose+' '+t.permission+' '+t.note+'　參數　'+t.parameters.map(p=>p.name).join(' · '),'ai/tools'),parameters:t.parameters.map(p=>p.name)})),

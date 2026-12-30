@@ -6,7 +6,6 @@ import policy from '../data/access.json';
 
 type Row = Omit<(typeof listed)[number],'nextLine'|'restLine'> & {restLine:number|null; nextLine:number|null};
 type Context = {state:string; condition:string; sourceFile?:string; article?:string};
-const flags = new Map(registration.flags.map(c=>[c.slug,c]));
 const closed = new Set(resources.filter(r=>r.kind==='Collection' &&
   [r.admin,r.anonymous,r.editor,r.viewer,r.reviewer].every(v=>v==='無')).map(r=>r.slug));
 const restrictions = new Map<string,{operations:string[];source:string;mutations:string[]}>(Object.entries(policy.closed));
@@ -43,6 +42,11 @@ function versionContext(info:typeof policy.versions.pages, restore:boolean, sing
     '還原會寫入。按原文件 ID 及每個要寫入的狀態檢查 update，不能由讀取歷史推斷可還原。'+
       (info.single==='EntryLayout'?'另受 packageInstall 限制。':''):
     (single?'指定歷史版本 ID 另查 readVersions。':'清單按 readVersions 篩選。')+info.read;
+  if(info.single==='ContentDefinition') return {
+    state:restore?'還原需另行審批':'跨站風險，暫停交付',
+    condition:restore?'RC01 需另查版本歸屬和操作者，停止自動還原。'+condition:condition,
+    article:'operations/permissions',sourceFile:info.source,
+  };
   return {state:restore?'還原須更新權':'版本已啟用',condition,article:'operations/permissions',
     sourceFile:restore?undefined:info.source};
 }
@@ -53,6 +57,10 @@ function context(h:Row, disabled:boolean):Context {
   const [, ,globalOrKey,...tail]=path.split('/');
   const key=globalOrKey==='globals'?tail.shift()!:globalOrKey;
   const article='operations/permissions';
+  if (op==='POST /api/payments/stripe/initiate'||op==='POST /api/payments/stripe/confirm-order')
+    return {state:'先查找或建立顧客',condition:'先核對商店來源與身分，再找或建立顧客，才查 JSON 和欄位。415 或 400 仍可能新增顧客，先回讀再處理。',article:'commerce/checkout',sourceFile:'commerce/storefrontPayments.ts:50–64'};
+  if (op==='POST /api/media') return {state:'上載後查檔案',condition:'使用 tagTree，舊關係失敗可留下檔案。回讀資料列、原檔、衍生檔及引用。',article:'content/media'};
+  if (op==='POST /api/form-submissions') return {state:'核對 Host 與回應',condition:note+'空回應或快速斷線後一秒可能再顯示載入中。',article:'content/forms'};
   if (custom[op]) return {state:'受限自訂操作',condition:custom[op][1],sourceFile:custom[op][2],article:'api/custom'};
   if (key==='payload-preferences'){
     const matched=preference(method,path);
@@ -73,21 +81,25 @@ function context(h:Row, disabled:boolean):Context {
   if (path.startsWith('/api/delivery/v1/')) return {state:method==='OPTIONS'?'跨域預檢':'限站點交付',condition:note,article:'api/delivery'};
   if (op==='POST /api/users/verify/:id'||path.endsWith('/plugin-seo/generate-image')) return {state:'設定未啟用',condition:note};
   if (path.startsWith('/api/sites/')&&(path.endsWith('/remove')||method==='DELETE'||path.endsWith('/removal')))
-    return {state:'移除前覆核',condition:note,article:'content/sites'};
+    return {state:'移除前覆核',condition:'有私有共用變體時暫停移除。9018e8ae 的專用 REST 執行曾在清理資料夾時回 403，請先查版本差異。'+note,article:'content/sites'};
   if (path.startsWith('/api/storefront/')) return {state:'商店條件',condition:note,article:'commerce/storefront'};
   if (path.startsWith('/api/media-tags')) return {state:'舊標籤',condition:'屬於舊 media.tags，現行素材庫按 tagTree 篩選。',article:'content/forms'};
   if (op==='POST /api/content-entries/:id/editor-save') return {state:'完整值取代',condition:note,article:'content/entries'};
   if (['/api/ai-models/describe-image','/api/ai-models/fill-alt'].includes(path)) return {state:'模型輸入含標籤',condition:note,article:'ai/assistant'};
-  if (path.startsWith('/api/ai-models/search')) return {state:'核實索引時效',condition:note,article:'ai/search'};
-  if (key==='pages'||key==='media') return {state:'按操作授權',condition:'另查所屬網站、資料夾及文件狀態。',article:'api/rest'};
+  if (path.startsWith('/api/ai-models/search')) return {state:'核實索引時效',condition:'KC01 已撤下內容可能仍被命中，停用正式語意交付，逐一回讀公開來源與片段。'+note,article:'ai/search'};
+  if (key==='pages'||key==='media') return {state:'按操作授權',condition:key==='pages'&&method==='GET'?'draft=false 仍可能讀到草稿。逐筆核對 _status、站點、語言根及核准版本。':'另查所屬網站、資料夾及文件狀態。',article:'api/rest'};
   return {state:'已登記',condition:note!=='—'?note:'需要符合入口、角色及資料條件。沒有逐一執行此操作。'};
 }
 
-export const http=[...listed,...registration.extra.map(additional)].map(h=>{
-  const version=h.path.match(/^\/api\/(?:globals\/)?([^/]+)\/versions(?:\/:id)?$/);
-  const disabled=Boolean(version && !flags.get(version[1])?.versions);
-  return {...h,disabled,...context(h,disabled)};
-});
+export function describeHttp(registered:typeof registration.flags,rows:Row[],extras:string[]){
+  const flags=new Map(registered.map(c=>[c.slug,c]));
+  return [...rows,...extras.map(additional)].map(h=>{
+    const version=h.path.match(/^\/api\/(?:globals\/)?([^/]+)\/versions(?:\/:id)?$/);
+    const disabled=Boolean(version && !flags.get(version[1])?.versions);
+    return {...h,disabled,...context(h,disabled)};
+  });
+}
+export const http=describeHttp(registration.flags,listed,registration.extra);
 function graphqlContext(g:typeof fields[number]):Context{
   const article='operations/permissions';
   for(const [slug,rule] of restrictions){
@@ -100,6 +112,7 @@ function graphqlContext(g:typeof fields[number]):Context{
     if(g.field==='versions'+info.list) return versionContext(info,false,false);
     if(g.field==='restoreVersion'+info.single) return versionContext(info,true,true);
   }
+  if(g.field==='Page'||g.field==='Pages')return {state:'另查發佈狀態',condition:'draft: false 仍可能讀到草稿。拒絕有 errors 的回應並核對 _status、站點、語言根及核准版本。',article:'api/graphql'};
   if(g.field==='verifyEmailUser')return {state:'電郵驗證未啟用',condition:'users.auth.verify 已停用。'};
   if(g.field.startsWith('docAccess'))return {state:'權限查詢',condition:'回應須分操作及資料範圍解讀。',article};
   if(/Payload[A-Z]/.test(g.field))return {state:'框架內部',condition:'後台或系統用途，沒有 REST 資源章節仍可能有 HTTP 註冊。',article:'api/graphql'};

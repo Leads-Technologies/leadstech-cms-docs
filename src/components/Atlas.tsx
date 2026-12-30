@@ -22,20 +22,41 @@ export default function Atlas() {
   }
   const [broken,setBroken]=useState<string[]>([]);
   useEffect(()=>{
-    let active=true;
-    import('@generated/cms-search/default/previews.json')
-      .then(({default:all})=>{
-        if (!active) return;
-        // Keep keyboard focus when the successful retry removes its button.
-        if (retryButton.current && document.activeElement===retryButton.current) {
+    const controller=new AbortController();
+    // A rejected request or a partial payload must be replaceable. Retrying a
+    // successful dynamic import would only return the cached, incomplete module.
+    const file=new URL('@generated/cms-search/default/previews.json',import.meta.url);
+    fetch(file,{signal:controller.signal,cache:attempt?'reload':'default'})
+      .then(async response=>{
+        if(!response.ok) throw Error('Diagram images unavailable');
+        const all:unknown=await response.json();
+        if(!all||typeof all!=='object'||Array.isArray(all))throw Error('Invalid diagram list');
+        const usable:Record<string,string>={};
+        const missing:string[]=[];
+        await Promise.all(figures.map(async ({path,digest})=>{
+          const svg=(all as Record<string,unknown>)[path];
+          if(typeof svg!=='string'||!svg.startsWith('<svg ')||!svg.trimEnd().endsWith('</svg>')){
+            missing.push(path);
+            return;
+          }
+          // On secure origins also reject a truncated, swapped or stale image.
+          if(globalThis.crypto?.subtle){
+            const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(svg));
+            const actual=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+            if(actual!==digest){missing.push(path);return;}
+          }
+          usable[path]=svg;
+        }));
+        if(controller.signal.aborted)return;
+        if(!missing.length && retryButton.current && document.activeElement===retryButton.current){
           query.current?.focus({preventScroll:true});
         }
-        load(all);
-        setBroken([]);
+        load(usable);
+        setBroken(missing);
         setPhase('ready');
       })
-      .catch(()=>{if(active) setPhase('failed')});
-    return ()=>{active=false};
+      .catch(()=>{if(!controller.signal.aborted)setPhase('failed')});
+    return ()=>controller.abort();
   },[attempt]);
   const inputGroup=params.get('group')||'';
   const group=groups.includes(inputGroup)?inputGroup:'';
@@ -67,7 +88,7 @@ export default function Atlas() {
     {!results.length && <p>找不到圖表。可試用「草稿」、「MCP」或「網站」。</p>}
     <div className={styles.figures}>{results.map(f=>
       <Link key={f.path} to={f.path}>
-        {broken.includes(f.path)?<small>縮圖未能顯示，可開啟原文。</small>:images[f.path]&&<span><img loading="lazy" onError={()=>setBroken(paths=>[...paths,f.path])} alt="" src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(images[f.path])}/></span>}
+        {broken.includes(f.path)?<small>縮圖未能顯示，可開啟原文。</small>:images[f.path]&&<span><img loading="lazy" onError={()=>setBroken(paths=>paths.includes(f.path)?paths:[...paths,f.path])} alt="" src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(images[f.path])}/></span>}
         <div><small>{f.category}　/　{f.article}</small><b>{f.title}</b><p>{f.summary}</p></div>
       </Link>)}</div>
   </div>;

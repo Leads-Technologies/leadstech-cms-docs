@@ -6,6 +6,10 @@ description: "讀取 Payload REST 和 Local API，處理權限、過濾、分頁
 
 集合按 slug 發出要求，例如 `GET /api/pages`。全域設定使用 `GET /api/globals/header`。自訂端點如 `/api/pages/site-tree` 由集合或外掛登記，不能只靠標準 CRUD 推算。
 
+:::danger[RC01　限制內容模型歷史的跨站讀取]
+在 `2f7c632a`、`9018e8ae`、`5ca8d07d` 的隔離示範，限制於單一站點的讀者仍可看到其他站的內容模型歷史。現行文件的讀權不足以證明版本受相同限制。修復及重新驗收前，限制受影響的歷史功能，停止向一般讀者、匯出工具和 AI 傳遞這些版本。見 [影響範圍與解除條件](/docs/operations/known-issues)。
+:::
+
 ## REST 與 Local API 的共同邊界
 
 ```mermaid
@@ -31,12 +35,20 @@ flowchart TD
 
 ## 查已發佈頁面
 
-以下是唯讀示範。`CMS_ORIGIN` 代表獲准的後台來源，`CMS_ROOT_PREFIX` 來自該實例的示範語言根。匿名讀取仍受存取規則限制。
+**不要把 `draft=false` 當作已發佈過濾器。** 從未發佈的文件亦可能被獲授權的讀者按 ID 讀到。只需要公開資料，先用列表交集限制，再按下方守衛核對每一筆。以下是唯讀示範。`CMS_ORIGIN` 代表獲准的後台來源，`CMS_ROOT_PREFIX` 來自該實例的示範語言根。匿名讀取仍受存取規則限制。
 
 ```bash
 curl --fail-with-body --silent --show-error --get "${CMS_ORIGIN}/api/pages" \
+  --data-urlencode "where[site][equals]=${CMS_SITE_ID}" \
+  --data-urlencode "where[root][equals]=${CMS_ROOT_ID}" \
+  --data-urlencode "where[language][equals]=${CMS_LANGUAGE}" \
   --data-urlencode "where[prefix][equals]=${CMS_ROOT_PREFIX}" \
   --data-urlencode 'where[_status][equals]=published' \
+  --data-urlencode 'select[site]=true' \
+  --data-urlencode 'select[root]=true' \
+  --data-urlencode 'select[language]=true' \
+  --data-urlencode 'select[_status]=true' \
+  --data-urlencode 'select[updatedAt]=true' \
   --data-urlencode 'select[title]=true' \
   --data-urlencode 'select[path]=true' \
   --data-urlencode 'depth=0' \
@@ -45,7 +57,7 @@ curl --fail-with-body --silent --show-error --get "${CMS_ORIGIN}/api/pages" \
   --data-urlencode 'sort=path'
 ```
 
-`docs` 是當頁結果。分頁時維持相同篩選與排序，按 `hasNextPage` 繼續。第一次先用 `depth=0` 取得關聯 ID，需要展示名稱才展開指定關聯。`select` 減少回應大小，無法取代資料權限。[Payload REST 參考](https://payloadcms.com/docs/rest-api/overview)說明標準介面。
+`CMS_SITE_ID` 及 `CMS_ROOT_ID` 必須是已批准的示範站及語言根 ID，`CMS_LANGUAGE` 例如 `en`。一般列表可有多筆。要核對已知一頁時，在上述條件內再加 `where[id][equals]`，不能把 ID 改放在網址尾。`docs` 是當頁結果。分頁時維持相同篩選與排序，按 `hasNextPage` 繼續。第一次先用 `depth=0` 取得關聯 ID，需要展示名稱才展開指定關聯。`select` 減少回應大小，無法取代資料權限。[Payload REST 參考](https://payloadcms.com/docs/rest-api/overview)說明標準介面。
 
 | 需要 | 使用方式 |
 |---|---|
@@ -53,7 +65,7 @@ curl --fail-with-body --silent --show-error --get "${CMS_ORIGIN}/api/pages" \
 | 授權後讀最新草稿 | `draft=true`，另確認網站與草稿權限 |
 | 查本地化欄位 | `locale=zh-Hant`，需要確認缺值時可用 `fallback-locale=none` |
 | 查頁面語言樹 | `where[root][equals]` 使用根 ID，或指定準確 `prefix` |
-| 取得歷史版本 | 先查集合是否啟用版本，再讀 `/versions` |
+| 取得歷史版本 | 先查[版本授權與跨站限制](/docs/operations/permissions)。內容模型歷史暫停向一般讀者交付 |
 | 新增與修改 | 標準建立用 POST，單筆修改用 PATCH 加 ID。編輯器、審批及套件應優先用專用操作 |
 
 ## 在伺服器內代表使用者讀取
@@ -71,7 +83,7 @@ export async function listPublishedPages(req: PayloadRequest, root: number) {
     depth: 0,
     limit: 10,
     sort: 'path',
-    select: { title: true, path: true, prefix: true },
+    select: { title: true, path: true, prefix: true, site: true, root: true, language: true, _status: true, updatedAt: true },
     where: { and: [
       { root: { equals: root } },
       { _status: { equals: 'published' } },
@@ -81,6 +93,71 @@ export async function listPublishedPages(req: PayloadRequest, root: number) {
 ```
 
 這段示意用於核心伺服器服務。保留 `req` 有助共用交易及上下文。代表使用者呼叫時明確關閉存取覆寫，避免高權限查詢超出原本身分。網站模組應使用[受限的 LoadContext](/docs/extensions/blocks)。參考 [Payload Local API](https://payloadcms.com/docs/local-api/overview)。
+
+## 交付前逐筆核對
+
+:::danger[先核對實際狀態]
+`draft: false` 指定讀取模式，不能單獨證明結果已發佈。三版的合成資料測試中，獲授權的兩類 viewer 按 ID 查詢一份從未發佈的頁面，REST 和 GraphQL 均可回 200 及 `_status: draft`。MCP 也可找到該草稿。不要把這份回應傳給訪客、快取、模型或索引。
+:::
+
+以下守衛只適用於**核對一份已知的公開頁面**。由受信任服務按當前身分重新核實讀權，獨立從最新公開來源取得核准的 `approved`，包含 `id、site、root、language、path、title、updatedAt`。網站與根使用數字 ID，語言採 REST 格式，`path` 為頁面原值，時間保持來源格式。沒有可靠公開來源、內容已撤下或有其他欄位要交付，先停下。不得用待檢查的資料自行建立核准紀錄。時間比對只用來拒絕過期讀取，不能防止並發覆寫。
+
+| 來源 | 傳入 body 前要確認 |
+|---|---|
+| `rest`、`restList` | 已核准的後台來源、JSON 回應、`depth=0`，分別取單筆及限定唯一 ID 的清單 |
+| `graphql`、`graphqlList` | 用 [Page 和 Pages 的選取欄位](/docs/api/graphql)。任何 `errors` 都停止，即使同時有 `data` |
+| `mcpList` | **只限隔離示範**。可信 Client 先核對工具、協議、`isError`、文字錯誤、文件及筆數。只有完全識別的結果才組裝為 `{ docs, totalDocs }`。原始 MCP 信封或文字不可直接代入 |
+
+```js
+function publicPage(source, httpStatus, body, approved) {
+  const stop = () => { throw new Error('停止交付，請核對權限及最新公開版本') }
+  const record = x => x !== null && typeof x === 'object' && !Array.isArray(x)
+  const validId = x => Number.isSafeInteger(x) && x > 0
+  if (httpStatus !== 200 || !record(body) || 'error' in body || 'errors' in body) stop()
+  if (!record(approved) || ![approved.id, approved.site, approved.root].every(validId) ||
+      !['en', 'zh-Hant', 'zh-Hans'].includes(approved.language) ||
+      typeof approved.path !== 'string' || !approved.path.startsWith('/') ||
+      typeof approved.title !== 'string' || typeof approved.updatedAt !== 'string' ||
+      !Number.isFinite(Date.parse(approved.updatedAt))) stop()
+
+  let row
+  const list = value => {
+    if (!record(value) || value.totalDocs !== 1 ||
+        !Array.isArray(value.docs) || value.docs.length !== 1) stop()
+    return value.docs[0]
+  }
+  switch (source) {
+    case 'rest': row = body; break
+    case 'restList': row = list(body); break
+    case 'graphql': row = body.data?.Page; break
+    case 'graphqlList': row = list(body.data?.Pages); break
+    case 'mcpList': row = list(body); break
+    default: stop()
+  }
+  if (!record(row) || row._status !== 'published') stop()
+  const gql = source === 'graphql' || source === 'graphqlList'
+  const site = gql ? row.site?.id : row.site
+  const root = gql ? row.root?.id : row.root
+  const language = gql ? approved.language.replace('-', '_') : approved.language
+  if (row.id !== approved.id || site !== approved.site || root !== approved.root ||
+      row.language !== language || row.path !== approved.path ||
+      row.title !== approved.title || row.updatedAt !== approved.updatedAt) stop()
+  return { title: row.title, path: row.path }
+}
+```
+
+例子只回傳核准過的標題和相對路徑。正常空列表在這個單筆任務也代表**沒有可交付資料**。不要放寬條件再試。Delivery 的狀態欄名、路徑及版本契約不同，另見 [Delivery pages 解析](/docs/api/delivery)。
+
+### 三版唯讀對照
+
+下表來自 `2f7c632a`、`9018e8ae`、`5ca8d07d` 的獨立隔離驗證。每一列均分別以舊式站點指派 viewer 及站點成員 viewer 測試。只代表有權讀取測試站的兩種身分。
+
+| 測試頁 | REST 按 ID | GraphQL Page | MCP 指定 id，即使另附 where | MCP 僅 where，包括公開條件 |
+|---|---|---|---|---|
+| 只有草稿 | 200，draft | 200，draft | 一筆 draft | 零筆，停止 |
+| 已發佈後另有新草稿 | 200，published | 200，published | 一筆 published | 一筆 published，仍要核對來源 |
+
+MCP 只能在示範環境用 [單站 findPages](/docs/ai/mcp)。回讀已知一頁時，把 ID 條件放在清單的 `where.and`，同時限制網站、根、語言及公開狀態。不要另外傳工具頂層 `id`。
 
 ## 寫入前的判斷
 
@@ -144,6 +221,8 @@ assert.deepEqual([revision.parent, revision.version._status, revision.version.ti
 
 ### 示範三　上載素材及核對私有預設
 
+上載只用現行 `tagTree`。舊關係可能令上載失敗並留下檔案，先讀 [RC03 的儲存對帳](/docs/content/media)。拒絕後不能只看資料列增量。
+
 沿用第一例的隔離環境。**先核對目標資料夾的有效 edit 權。** 省略 `folder` 時使用未分類分支，站點 editor 成員資格本身未必足夠。沒有未分類編輯權時，先選擇同站、已有 edit 權的示範資料夾，將其正整數 ID 放在 `DEMO_FOLDER`。另備一張不含個人資料的示範 PNG。在 Node 將以下片段接在 `request` 及識別值定義後執行。表單只有 `file` 和 `_payload` 必要的傳輸結構，後者是 JSON 字串。讓程式庫產生 multipart boundary。
 
 ```js
@@ -167,7 +246,7 @@ assert.deepEqual([stored.site, stored.publicDownload, stored.customMetadata.slug
 - 隔離示範中，具未分類編輯權的舊式 editor 及管理員各新增一筆。只有站點成員 editor 的例子回 403，新增零筆。遇 403 應先查[有效資料夾權限](/docs/api/custom)和站點，避免提升角色或重送。
 - 確認格式、實際檔案大小、像素、代理及儲存端限制。此集合並無獨立訂明檔案大小和 MIME 白名單。附件建頁的 8 MiB 只適用該入口。
 - 指定 `folder` 要有編輯權。若目標資料夾有站點會同步該站點。標籤傳 `tagTree` ID 陣列。逐檔記錄結果，只處理失敗檔，網絡中斷先核對是否已建立。
-- 隔離測試中，已授權示範 PNG 回 201，登入回讀為 200，未登入上載、讀私有紀錄及取私有檔均回 403。不存在的資料夾、無效標籤 ID、無效 `rights.licence` 各回 400。拒絕後還應核對資料庫新增數與媒體存放區的殘留檔案，不能只看錯誤碼。`customMetadata` 是 JSON，不能假定它會驗證所有自訂欄位。
+- 隔離測試中，已授權示範 PNG 回 201，登入回讀為 200，未登入上載、讀私有紀錄及取私有檔均回 403。不存在的資料夾、無效 `tagTree` ID、無效 `rights.licence` 各回 400。拒絕後還應核對資料庫新增數與媒體存放區的殘留檔案，不能只看錯誤碼。`customMetadata` 是 JSON，不能假定它會驗證所有自訂欄位。
 - 下載另查 `publicDownload`、資料夾及特定分享授權。紀錄可見不代表二進位檔已向公眾開放。
 
 ## 原始碼索引

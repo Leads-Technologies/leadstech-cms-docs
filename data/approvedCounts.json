@@ -1,0 +1,13 @@
+{
+  "core": "2f7c632a7a3aa1281e7134007a8ef1d9fd54886e",
+  "http": 1122,
+  "graphql": 547,
+  "argumentRows": 2270,
+  "arguments": 2254,
+  "tools": 23,
+  "toolRows": 366,
+  "inputs": 365,
+  "proposals": 17,
+  "paths": 5587,
+  "blockPaths": 4268
+}

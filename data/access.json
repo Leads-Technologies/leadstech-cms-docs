@@ -223,7 +223,7 @@
     "content-definitions": {
       "single": "ContentDefinition",
       "list": "ContentDefinitions",
-      "read": "未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。",
+      "read": "未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。",
       "source": "contentModels/dynamic.ts:134–145"
     },
     "content-entries": {

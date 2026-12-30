@@ -29,6 +29,10 @@ flowchart TD
   First --> English["另測兩個<br/>英文排序案例"]
   Second["獨立受控驗證"] --> Positive["26 次正例<br/>覆蓋 23 個工具<br/>包括兩次語意搜尋"]
   Third["兩站唯讀補測"] --> Compare["單工具、草稿、異站拒絕<br/>文字錯誤及撤銷後 401"]
+  Verify["第三輪三版探索<br/>各列出 23 個工具"] --> R["13 種正向讀取<br/>含兩個空集合"]
+  Verify --> P["searchContent 驗兩種拒絕<br/>listSitePackages 另有角色拒絕"]
+  Verify --> H["9 個寫入停用<br/>欠逐次版本前後對照"]
+  H --> Stop["先解決 KC02 並另獲批准<br/>才驗證寫入、衝突和回復"]
 ```
 
 協商的協議版本為 `2025-11-25`。初始化 POST 回 200，完成通知回 202，列出及呼叫工具回 200。單獨 GET 回 405，在此傳輸模式下可接受。測試連線應送出合法初始化，不能只在瀏覽器地址列打開端點。
@@ -69,7 +73,7 @@ flowchart TD
 
 ## 23 個工具的獨立驗收表
 
-以下前提和回讀是驗收時要核對的資料。正例觀察見各工具的「示範驗證」。輸入邊界是另一次覆驗，使用全新合成庫，基線及升級至 `9018e8ae` 後分別重新連線。**每版 22 項回 HTTP 200 且 `isError:true`**，只有 `listSitePackages` 帶額外鍵仍照常回目錄。四種集合的文件和版本數量及抽查欄位沒有變化，未驗證所有計量與日誌零變化。
+以下前提和回讀是驗收時要核對的資料。正例觀察見各工具的「歷史示範」。輸入邊界是另一次覆驗，使用全新合成庫，基線及升級至 `9018e8ae` 後分別重新連線。**每版 22 項回 HTTP 200 且 `isError:true`**，只有 `listSitePackages` 帶額外鍵仍照常回目錄。四種集合的文件和版本數量及抽查欄位沒有變化，未驗證所有計量與日誌零變化。
 
 | 工具 | 正例前提 | 雙版本邊界 | 需核對的業務結果 |
 |---|---|---|---|
@@ -101,7 +105,35 @@ flowchart TD
 
 **試點與完整驗收分開。** 只有 `findPages` 可進入單工具隔離試點，`tools/list` 必須恰好列出一個。兩版各兩種 viewer 的限定公開版查詢共四次均與來源吻合，但同站草稿測試也四次可讀。正式資料及寫入維持停用。
 
+### 三版覆驗與仍欠的寫入證據
+
+第三輪在三版分開探索，實際有正向讀取的名稱為 13 個，包含兩個空集合。9 個寫入只驗註冊和輸入，沒有重送。`searchContent` 只驗缺模型及不支援語言。以下各項可在上表按工具名稱打開索引，分開查「歷史示範」「輸入邊界」「第三輪覆驗」與「結果核對」。輸入拒絕、權限拒絕、內容是否正確是三項不同的判斷。
+
+| 讀取群組 | 第三輪的限制或拒絕 |
+|---|---|
+| findPages、findPosts、findNews、findEvents、findMedia、findHeader、findFooter | 取得文字結果不代表資料已公開或欄位齊全。`findPages` 須另核狀態與來源版本 |
+| findCategories、findMediaTags | 合法空清單沒有驗到非空文件 |
+| listSitePackages | 無參數。成員及 editor 取得目錄，舊式 viewer 得到工具錯誤。另驗未授予工具時拒絕 |
+| findPackagePages、exportPagePackage | 授權的根及頁面成功，其他站的目標遭拒 |
+| previewPagePackage | editor 通過預覽，測試成員及欠參數時被拒。沒有安裝 |
+| searchContent | 舊正例與本輪拒絕分開。仍須解決索引撤下及片段完整性 |
+
+**以下是停用期間保留的驗收規格。** 先由 Core 解決 [KC02](/docs/operations/known-issues)，再由負責人另行批准隔離寫入。不能用合計數、不相干的 Local API 測試或單次 preview 代替九個工具各自前後的差異。
+
+1. 為每次呼叫另存請求識別碼、工具及參數鍵、操作者、站點和目標 ID、各自的草稿版本 ID、公開版 ID、更新時間、版本數與核准欄位摘要。只使用該工具的 `inputSchema` 允許的欄位，不把測試追蹤值塞入工具參數，不記原文和憑證。
+2. `updatePages` 用原文件 A，成功後仍是 A。`createPages` 要取得不同的新文件 B。`installPagePackageDraft` 的有效預覽加人工確認才可產生新文件 C，A、B、C 互不相同。B、C 只多出各自的新草稿，不能查到新公開版。`previewPagePackage` 前後零新增。記錄延遲後第二次回讀。
+3. `createPosts`、`createEvents`、`createNews` 各自比對新 ID 及僅新增草稿。`updatePosts`、`updateEvents`、`updateNews` 各自保留原 ID 及原公開版。所有更新只允許核准欄位和預期版本變化。
+4. 每個名稱另做一次受控拒絕並回讀相同清單。寫入被拒時兩種版本和數量均不變。模擬兩位作者競爭時只允許一方提交，另一方明確取得衝突。同一授權請求重送不多一版，逾時先查稽核紀錄，結果不明即停。仍須有人覆核與示範復原。
+
+### 文件更新時的獨立探索
+
+以三個版本各自的鎖檔、隔離示範帳戶和本機 Payload 處理器，透過 SDK 的 Streamable HTTP transport 列出工具。只容許 `initialize`、`notifications/initialized` 和 `tools/list`。各版皆有 23 個工具、365 項頂層輸入，按名稱排列的輸入 Schema 摘要相同。全數沒有 `outputSchema`。這次探索沒有執行 `tools/call`，不能用來更新歷史操作的成功率或解除禁寫。
+
 ## 如何重新驗證
+
+:::warning[目前不執行寫入測試]
+下面是維護者的重驗索引。整合及 E2E 測試可能改動資料，特別是 `mcp.e2e.spec.ts`。維持禁寫時不要執行涉及 MCP 寫入的測試。先閱讀測試本身，分開安排只讀驗收。
+:::
 
 先依[本機環境](/docs/operations/local)建立獨立測試庫及專用測試資料。確認 `DATABASE_URL_TEST` 已指向可拋棄的測試庫，`E2E_PORT` 使用空閒的測試埠。測試會寫入示範資料，不可對正式環境執行。
 

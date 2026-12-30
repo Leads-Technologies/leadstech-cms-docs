@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {load} from 'cheerio';
+import {renderDiagram} from '../plugins/diagrams.ts';
+import {transcribe} from '../plugins/transcript.ts';
+import {hash} from './csv.mjs';
 import {verifyTables} from './references.mjs';
 import {fonts} from './snapshot.mjs';
 import {checkDownloadLinks} from './downloads.mjs';
@@ -48,11 +51,14 @@ const figures = new Map();
 let assets = 0;
 for (const [route,file] of pages) {
   const html = text(file);
-  const $ = load(html);
+  const $ = load(html,{sourceCodeLocationInfo:true});
   const url = new URL(route,site);
   const version=review.core.slice(0,8);
   assert.ok($('footer').text().includes('Core '+version),'Wrong footer revision: '+route);
-  if(!route) assert.ok($('main a[href$="/docs/operations/reference"]').first().text().includes(version),'Wrong homepage revision');
+  if(!route){
+    assert.ok($('main a[href$="/docs/operations/reference"]').first().text().includes(version),'Wrong homepage revision');
+    assert.equal($('main b').filter((_,el)=>$(el).text().includes('操作提示')).text(),'Core '+version+' 操作提示','Wrong homepage notice revision');
+  }
   assert.equal($('link[rel="canonical"]').attr('href'),url.href,file);
   assert.equal($('main h1').length,1,'One heading per page '+route);
   assert.ok($('meta[name=description]').attr('content')?.trim(),route);
@@ -74,7 +80,9 @@ for (const [route,file] of pages) {
   const expected = (source.match(/^```mermaid$/gm) || []).length;
   const diagrams = $('article figure.diagram');
   assert.equal(diagrams.length,expected,route);
-  diagrams.each((_,figure)=>{
+  const blocks=[...source.matchAll(/^\x60{3}mermaid\n([\s\S]*?)\n\x60{3}/gm)];
+  const rendered=await Promise.all(blocks.map(m=>renderDiagram(m[1])));
+  diagrams.each((i,figure)=>{
     const svg = $(figure).find('svg.mermaid[role="img"]');
     assert.equal(svg.length,1,'Missing diagram '+route);
     assert.ok($(figure).find('details.diagram-description li').length,'Missing readable diagram steps '+route);
@@ -88,7 +96,12 @@ for (const [route,file] of pages) {
     assert.ok(heading,route);
     const href = '/' + route + '#' + encodeURIComponent(heading);
     assert.ok(!figures.has(href),href);
-    figures.set(href,{title:title.text(),summary:desc.text()});
+    const {startOffset,endOffset}=svg[0].sourceCodeLocation;
+    const image=html.slice(startOffset,endOffset);
+    assert.ok(image===rendered[i],'Article SVG differs from reviewed Mermaid: '+href);
+    const steps=$(figure).find('details.diagram-description li').toArray().map(li=>$(li).text());
+    assert.ok(JSON.stringify(steps)===JSON.stringify(transcribe(blocks[i][1]).steps),'Wrong text transcript: '+href);
+    figures.set(href,{title:title.text(),summary:desc.text(),digest:hash(image)});
   });
 }
 const entries = generated('articles');
@@ -98,8 +111,11 @@ assert.equal(entries.length,docs.length + json('data/registration.json').extra.l
 assert.equal(new Set(entries.map(e=>e.id)).size,entries.length,'Duplicate search IDs');
 assert.equal(atlas.length,figures.size);
 assert.equal(Object.keys(previews).length,atlas.length);
-for (const {path,title,summary} of atlas) {
-  assert.deepEqual(figures.get(path),{title,summary},path);
+const assetsJSON=files.filter(f=>f.endsWith('.json') && text('build/'+f)===JSON.stringify(previews));
+assert.equal(assetsJSON.length,1,'Missing or altered gallery JSON in Pages asset');
+for (const {path,title,summary,digest} of atlas) {
+  assert.deepEqual(figures.get(path),{title,summary,digest},path);
+  assert.equal(hash(previews[path]),digest,'Gallery SVG differs from article: '+path);
   const $ = load(previews[path],{xmlMode:true});
   assert.equal($('svg title').text(),title,path);
   assert.equal($('svg desc').text(),summary,path);

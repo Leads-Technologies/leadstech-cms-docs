@@ -3,7 +3,7 @@
 import {cpSync,mkdtempSync,readFileSync,writeFileSync,rmSync,symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
-import {spawnSync} from 'node:child_process'
+import {execFileSync,spawnSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {checkFiles} from './public-files.mjs'
 
@@ -24,10 +24,11 @@ function reject(label,path,change,diagnostic){
   try {
     const changed=change(original)
     assert.ok(changed!==original,'Mutation did not apply: '+label)
-    writeFileSync(join(tmp,path),changed)
+    if(changed===null)rmSync(join(tmp,path))
+    else writeFileSync(join(tmp,path),changed)
     const result=run()
     const output=result.stderr+result.stdout
-    assert.ok(!result.error && result.status===1 && diagnostic.test(output) && !output.includes(sentinel),
+    assert.ok(!result.error && result.status===1 && diagnostic.test(output) && !output.includes(sentinel) && !output.includes('NotForLog'),
       'Unexpected verdict: '+label+' ('+path+')')
     console.log('Blocked',label)
     cases++
@@ -37,12 +38,32 @@ function reject(label,path,change,diagnostic){
 }
 const ok=()=>assert.ok(run().status===0,'Unchanged contract must pass')
 try {
-  for (const dir of ['scripts','src','plugins','data','static','docs','i18n','tests','vendor','.github','package.json',
+  // Read the immutable field and evidence blobs from the same history. No
+  // working files or Git configuration are shared with the parent checkout.
+  execFileSync('git',['clone','--quiet','--shared','--no-checkout',resolve('.'),tmp])
+  execFileSync('git',['-C',tmp,'read-tree','HEAD'])
+  for (const dir of ['.gitignore','scripts','src','plugins','data','static','docs','i18n','tests','vendor','.github','package.json',
     'tsconfig.json','navigation.json','docusaurus.config.ts','README.md']) cpSync(dir,join(tmp,dir),{recursive:true})
   symlinkSync(resolve('node_modules'),join(tmp,'node_modules'),'junction')
   ok()
   reject('revision','data/registration.json',json(x=>x.core='0'.repeat(40)),/Core Git commit|Core SHA/)
   reject('expired evidence','data/review.json',json(x=>x.reviewedAt='2001-01-01T00:00:00Z'),/evidence expired/)
+  reject('date-only edit','data/review.json',json(x=>x.reviewedAt=new Date(Date.parse(x.reviewedAt)-60000).toISOString()),/reviewed receipt: reviewedAt/)
+  for(const field of ['tree','lock','discovery','environment']){
+    reject('same-size input edit '+field,'data/review.json',
+      json(x=>x[field]=(x[field][0]==='0'?'1':'0')+x[field].slice(1)),new RegExp('reviewed receipt: '+field))
+  }
+  reject('no private capture date','data/review.json',json(x=>delete x.discoveredAt),/reviewed receipt: discoveredAt/)
+  reject('replaced review checksum','data/review-anchor.json',json(x=>x.sha256='0'.repeat(64)),/reviewed receipt/)
+  reject('homepage notice','src/pages/index.tsx',s=>s.replace('Core {version} 操作提示','Core deadbeef 操作提示'),/Homepage notice revision/)
+  reject('figure legend','docs/architecture/overview.mdx',s=>s.replace('虛線表示按需要才走的分支','虛線表示必要分支'),/reviewed guidance.*architecture\/overview/)
+  reject('interactive flow text','src/components/RequestMap.tsx',s=>s.replace('唯讀帳戶仍可能看到草稿','唯讀帳戶必定只能看到公開版'),/interactive guidance.*RequestMap/)
+  for(const file of ['LICENSE','THIRD_PARTY_NOTICES','mermaid.min.js']){
+    const path='vendor/mermaid-13.0.0/'+file
+    const diagnostic=new RegExp('reviewed Mermaid .*'+file)
+    reject('missing vendor '+file,path,()=>null,diagnostic)
+    reject('changed vendor '+file,path,s=>s+'changed',diagnostic)
+  }
   reject('homepage binding','src/pages/index.tsx',s=>s.replace('{version}</span>','deadbeef</span>'),/Homepage version/)
   reject('current revision in article','docs/api/explorer.mdx',s=>s.replace(/[a-f0-9]{8}/,'deadbeef'),/current Core marker/)
   reject('moving CSV branch','docs/api/graphql.mdx',s=>s.replace(/blob\/[a-f0-9]{40}\//,'blob/main/'),/immutable CSV/)
@@ -79,12 +100,30 @@ try {
   for (const file of Object.keys(review.tables)) {
     reject('CSV '+file,'static/reference/'+file,s=>s.replace('\n','\nchanged-'),new RegExp(file+'|fields, paths and checksums'))
   }
+  const columns={fields:['resource=.+ / path=','type'],http:['method=.+ / path=','purpose'],
+    graphql:['operation=.+ / field=.+ / argument=','argumentType'],mcp:['tool=.+ / parameter=','presence'],
+    'mcp-proposals':['name=','category']}
+  for (const [kind,[identity,column]] of Object.entries(columns)){
+    const name=kind+'-'+review.core.slice(0,8)+'.csv'
+    reject('CSV location '+kind,'static/reference/'+name,source=>{
+      const lines=source.split('\n')
+      const row=lines[1].split(',')
+      row[lines[0].split(',').indexOf(column)]='NotForLog'
+      lines[1]=row.join(',')
+      return lines.join('\n')
+    },new RegExp(name+'.*'+identity+'.*changed columns: '+column))
+  }
   for (const file of Object.keys(review.state.licences)) {
     reject('font '+file,'static/licenses/'+file,s=>s+'changed',new RegExp(file))
   }
   for (const file of ['docs/content/model.mdx','src/pages/index.tsx','data/home.json',
     'static/reference/'+Object.keys(review.tables)[0],'.github/workflows/pages.yml']) {
     reject('publication '+file,file,s=>s+'\n'+sentinel,/match withheld/)
+  }
+  for (const path of ['UNREVIEWED.md','.env.example']){
+    writeFileSync(join(tmp,path),'Safe synthetic example')
+    execFileSync('git',['-C',tmp,'add','--',path])
+    reject('tracked input '+path,path,s=>s+' '+sentinel,/match withheld/)
   }
   for (const path of ['search.json','index.html','asset.js','data.svg']) {
     const file=join(tmp,path)

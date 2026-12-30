@@ -69,16 +69,39 @@ sequenceDiagram
 
 ```js
 function pageStatuses(result) {
-  const pages = result.page ? [result.page] : result.docs
-  if (!Array.isArray(pages)) throw new Error('未取得頁面回應')
+  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+  if (!object(result) || 'error' in result || 'errors' in result) throw new Error('非預期回應')
+
+  // 列表的 page 是頁碼。只有單頁的 page 才是文件。
+  let pages
+  if ('docs' in result) {
+    if (!Array.isArray(result.docs)) throw new Error('列表格式錯誤')
+    pages = result.docs
+  } else {
+    if (!object(result.page)) throw new Error('未取得單頁')
+    pages = [result.page]
+  }
+
   return pages.map(page => {
-    if (!['published', 'draft'].includes(page?.status)) throw new Error('缺少頁面狀態')
+    if (!object(page) || !Number.isSafeInteger(page.id) || page.id < 1 ||
+        !['published', 'draft'].includes(page.status)) throw new Error('頁面 ID 或狀態無效')
     return { id: page.id, status: page.status }
   })
 }
 ```
 
-只把成功的 pages 回應交給這個解析器。預覽另查 `preview` 與已知差異。空條目搜尋應看 `docs` 與分頁欄位。媒體按 ID 核對，不能以 slug 或第一筆代替。
+只把已核對 HTTP 200、來源及內容型別的 `pages` 回應交給這個解析器。清單先取 `docs`，不要把數字 `page` 當成文件。空清單合法。任一筆的狀態未知，整批停止。示範使用這個 Core 的正整數 ID。
+
+| 示範輸入 | 結果 |
+|---|---|
+| `{"page":{"id":7,"status":"published"}}` | 一筆 published |
+| `{"page":{"id":7,"status":"draft"}}` | 一筆 draft，僅供已授權預覽 |
+| `{"page":1,"docs":[{"id":7,"status":"published"}]}` | 一筆 published |
+| `{"page":2,"docs":[{"id":8,"status":"draft"}]}` | 一筆 draft，不能公開 |
+| `{"page":1,"docs":[]}` | `[]`，沒有可交付資料 |
+| `{"page":{"id":7}}` 或只有頁碼 | 拒絕 |
+
+**解析不等於授權。** 要公開時須確認 `preview === false`、每一筆均為 published，並對回網站金鑰綁定範圍、完整路徑、語言與最新公開來源。`sanitizePageDoc` 對缺失狀態有預設值，不能只靠字面狀態放行。預覽另查 `preview` 與已知差異。空條目搜尋應看 `docs` 與分頁欄位。媒體按 ID 核對，不能以 slug 或第一筆代替。
 
 ## 啟用與輪換
 

@@ -83,6 +83,7 @@ test('Inactive versions, obsolete filters and history are distinguishable',async
   await expect(panel).toBeFocused()
   await expect(panel.getByLabel('篩選索引')).toHaveValue('allNews')
   await page.reload()
+  await expect(panel).toBeFocused()
   await expect(panel.locator('details[open] summary b')).toHaveText('allNews')
 })
 
@@ -162,10 +163,10 @@ test('Keyboard users can enter, traverse and leave all six original overflowing 
 })
 
 test('Preview chunk failures leave a keyboard retry and working text links',async({page})=>{
-  // Identify the lazy bundle by its contents, independently of webpack chunk IDs.
-  const chunks = readdirSync('build/assets/js').filter(name=>name.endsWith('.js') &&
-    readFileSync('build/assets/js/'+name,'utf8').includes('"/docs/architecture/overview#') &&
-    readFileSync('build/assets/js/'+name,'utf8').includes('<svg xmlns='))
+  // Identify the emitted, content-addressed lazy JSON by its complete bytes.
+  const source=readFileSync('.docusaurus/cms-search/default/previews.json')
+  const chunks=readdirSync('build',{recursive:true,encoding:'utf8'}).filter(name=>
+    name.endsWith('.json') && readFileSync('build/'+name).equals(source))
   expect(chunks.length).toBe(1)
   // Hold the first retry in flight. An aborted request and React rendering the
   // failure happen at different times, so wait for the actionable button.
@@ -245,5 +246,120 @@ test('The gallery filters all topics and the text view survives zoom and return'
     await expect(dialog).not.toBeVisible()
     await expect(expand).toBeFocused()
     await expect.poll(async()=>Math.abs(await scroll.evaluate(el=>el.scrollLeft)-before)).toBeLessThanOrEqual(1)
+  }
+})
+
+test('Missing or invalid previews remain linked and retry uses fresh data',async({page})=>{
+  const source=readFileSync('.docusaurus/cms-search/default/previews.json','utf8')
+  const asset=readdirSync('build',{recursive:true,encoding:'utf8'}).find(n=>
+    n.endsWith('.json')&&readFileSync('build/'+n,'utf8')===source)
+  expect(asset).toBeTruthy()
+  let count=0
+  await page.route('**/'+asset,route=>{
+    const data=JSON.parse(source)
+    const keys=Object.keys(data)
+    count++
+    if(count<=2)delete data[keys[0]]
+    if(count===2){
+      data[keys[1]]=''
+      data[keys[2]]=data[keys[3]]
+    }
+    return route.fulfill({json:data})
+  })
+  await visit(page,'architecture/atlas')
+  const cards=page.locator('article [class*="figures"] a')
+  const broken=cards.filter({hasText:'縮圖未能顯示'})
+  const retry=page.getByRole('button',{name:'重試縮圖'})
+  for(const n of [1,3]){
+    await expect(broken).toHaveCount(n)
+    await expect(cards.locator('img')).toHaveCount(68-n)
+    for(const link of await broken.all())await expect(link).toHaveAttribute('href',/\/docs\/.*#/)
+    await retry.press('Enter')
+  }
+  await expect(cards.locator('img')).toHaveCount(68)
+  await expect(broken).toHaveCount(0)
+  await expect(retry).toHaveCount(0)
+  await expect(page.getByLabel('搜尋圖表')).toBeFocused()
+  expect(count).toBe(3)
+})
+
+test('A direct index link and a reload after leaving it do not take focus',async({page})=>{
+  await visit(page,'api/explorer?kind=graphql&q=allNews')
+  const panel=page.locator('[data-reference]')
+  await expect(panel).toHaveAttribute('data-reference','graphql')
+  await expect(panel).not.toBeFocused()
+  await panel.getByLabel('篩選索引').focus()
+  await page.reload()
+  await expect(panel).toBeFocused()
+  await page.locator('nav.navbar a.navbar__brand').first().focus()
+  await page.reload()
+  await expect(panel).toHaveAttribute('data-reference','graphql')
+  await expect(panel).not.toBeFocused()
+})
+
+test('Mobile navigation keeps both Tab directions inside and returns focus on exit',async({page})=>{
+  for(const width of [320,390,820]){
+    await page.setViewportSize({width,height:780})
+    await visit(page,'architecture/overview')
+    const toggle=page.locator('button.navbar__toggle')
+    await toggle.press('Enter')
+    const menu=page.getByRole('dialog',{name:'文件導覽'})
+    const close=menu.locator('button.navbar-sidebar__close')
+    await expect(close).toBeFocused()
+    await expect(page.locator('main')).not.toBeFocused()
+    const count=await menu.locator('a,button').count()
+    for(const key of ['Tab','Shift+Tab']) {
+      for(let n=0;n<Math.min(count+2,24);n++){
+        await page.keyboard.press(key)
+        expect(await menu.evaluate(side=>{
+          const el=document.activeElement as HTMLElement
+          return side.contains(el)&&!el.closest('[inert]')&&el.getClientRects().length>0
+        }),width+' '+key+' '+n).toBe(true)
+      }
+    }
+    await page.keyboard.press('Control+k')
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    await close.press('Enter')
+    await expect(toggle).toBeFocused()
+    await toggle.press('Enter')
+    await expect(close).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(toggle).toBeFocused()
+    await toggle.press('Enter')
+    await expect(close).toBeFocused()
+    const destination=menu.locator('.navbar-sidebar__item:not([inert]) a[href*="/docs/"]:not([aria-current]):not(.menu__link--sublist):visible').first()
+    const href=await destination.getAttribute('href')
+    expect(href).toBeTruthy()
+    await destination.focus()
+    await expect(destination).toBeFocused()
+    await destination.press('Enter')
+    await expect.poll(()=>new URL(page.url()).pathname).toBe(href)
+    await expect(menu).toHaveCount(0)
+    await expect(page.locator('main')).toBeFocused()
+  }
+})
+
+test('Zero, midpoint and end survive zoom on a wide inline chart',async({page})=>{
+  await page.setViewportSize({width:320,height:780})
+  await visit(page,'architecture/overview')
+  const figure=page.locator('figure.diagram').first()
+  const frame=figure.locator(':scope > .diagram-scroll')
+  const expand=figure.getByRole('button',{name:'放大圖表',exact:true})
+  await expect(frame).toHaveAttribute('tabindex','0')
+  for(const pos of [0,0.5,1])for(const escape of [true,false]){
+    await expand.focus()
+    const old=await frame.evaluate((el,p)=>{
+      el.scrollLeft=(el.scrollWidth-el.clientWidth)*p
+      return {left:el.scrollLeft,top:window.scrollY}
+    },pos)
+    await page.keyboard.press('Enter')
+    const dialog=page.getByRole('dialog',{name:'放大圖表'})
+    await dialog.getByRole('button',{name:'放大',exact:true}).click()
+    if(escape)await page.keyboard.press('Escape')
+    else await dialog.getByRole('button',{name:'關閉圖表'}).click()
+    await expect(expand).toBeFocused()
+    await frame.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+    const delta=await frame.evaluate((el,pre)=>[Math.abs(el.scrollLeft-pre.left),Math.abs(window.scrollY-pre.top)],old)
+    expect(Math.max(...delta)).toBeLessThanOrEqual(1)
   }
 })

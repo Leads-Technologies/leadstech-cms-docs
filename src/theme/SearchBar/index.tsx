@@ -79,7 +79,9 @@ export default function SearchBar() {
             !query.trim() ? <><p>常用關鍵字</p><div className={styles.choices}>{popular.map(s=>
               <button key={s} onClick={() => {change(s);field.current?.focus();}}>{s}</button>)}</div></> :
             !articles.length ? <p>正在載入索引…</p> : !matches.length ?
-              <p role="status">找不到相關文件或介面。可縮短關鍵字，或改用英文技術名詞。</p> :
+              <><p role="status">找不到相關文件或介面。可縮短關鍵字，或改用英文技術名詞。</p>
+                <div className={styles.choices}>{['資料庫遷移','草稿版本衝突','跨站歷史','權限'].map(s=>
+                  <button key={s} onClick={()=>{change(s);field.current?.focus();}}>{s}</button>)}</div></> :
               <><span className={styles.announcement} role="status">共顯示 {matches.length} 項，已選取 {matches[current].title}</span>
                 {matches.map((item,i) => <Link key={item.id} to={item.path} id={'doc-result-'+i}
                   className={i === current ? styles.selected : ''} onClick={() => dialog.current?.close()}>

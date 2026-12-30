@@ -14,9 +14,9 @@ const current:Dataset={
     search:[t.permission,t.http,t.note,...t.parameters.map(p=>[p.name,p.type,p.rule,p.description].join(' '))].join(' '),
     render:()=><><Facts values={{
       '開關':<code>{t.permission}</code>,'用法':t.inputs,'限制':t.note,'對應操作':routes(t.http),
-      '示範前提':t.prerequisite,'示範驗證':t.evidence,
+      '示範前提':t.prerequisite,'歷史示範':t.evidence,'第三輪覆驗':t.review,
       '輸入邊界':t.boundary+'。'+t.boundaryResult,
-      '結果核對':t.readback,'實作':<code>apps/cms/src/ai/mcp.ts:{t.line}</code>,
+      '結果核對':t.readback,'試點限制':<Link to="/docs/ai/validation">查看驗收條件與待驗項目</Link>,'實作':<code>apps/cms/src/ai/mcp.ts:{t.line}</code>,
     }}/>
       {t.count>0 && <table tabIndex={0} aria-label={t.name+' 輸入參數'}><thead><tr><th>參數與類型</th><th>要求</th><th>用途與限制</th></tr></thead>
         <tbody>{t.parameters.map(p=><tr key={p.name}>

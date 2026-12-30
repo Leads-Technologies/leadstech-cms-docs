@@ -53,6 +53,8 @@ flowchart TB
 
 ### 哪些呼叫會先新增顧客
 
+付款的 initiate 及 confirm-order 也先找或建立顧客，再驗內容類型及欄位。即使格式錯誤回 415 或 400，新顧客仍可能存在。見[錯誤後的資料核對](/docs/commerce/checkout)。
+
 以下相對 `/api/storefront`。每列都要配對商店 Host。「驗身」指上述 Origin 及顧客身分驗證，這些路徑共用 `findOrCreateStorefrontCustomer`。請用隔離測試身分，比較首次及第二次呼叫的顧客數量與業務紀錄。
 
 | 方法與路徑 | 驗身 | 首次建立顧客與後續條件 |

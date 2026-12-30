@@ -67,7 +67,7 @@ flowchart TB
 
 `not-found-hits` 按正規化後的 path 記錄 count 和 lastSeen。查詢參數、片段及結尾斜線先移除。略過 `/_next`、`/api`、`/admin`、`/next`、結尾有 2 至 5 個英數字副檔名、不是以斜線開始或超過 300 字元的路徑。
 
-計數採盡力寫入。沒有站點欄位，跨網域的相同 path 可能合在一起，Proxy 或外部快取先拒絕的要求也可能未記入。不能拿來計算全站錯誤率。先在邊緣或應用紀錄核對 Host、時間和 HTTP 狀態，再判斷應補內容還是轉址。
+計數採盡力寫入。計數失敗只記警告，訪客仍會收到 404。沒有站點欄位，跨網域的相同 path 可能合在一起，Proxy 或外部快取先拒絕的要求也可能未記入。不能拿來計算全站錯誤率。先在邊緣或應用紀錄核對 Host、時間和 HTTP 狀態，再判斷應補內容還是轉址。
 
 ## 如何判斷服務已恢復
 
@@ -97,15 +97,23 @@ for name in ('author', 'delivery', 'observer'):
     checks = [(dt.datetime.fromisoformat(r['at']), r['result'])
               for r in rows if r['probe'] == name]
     recent = [(t, s) for t, s in checks if 0 <= (now-t).total_seconds() < 300]
-    slots = {int((now-t).total_seconds() // 60) for t, _ in recent}
-    valid = len(slots) == len(recent) == 5 and all(s in ('ok', 'fail') for _, s in recent)
+    windows = [[status for stamp, status in recent
+                if int((now-stamp).total_seconds() // 60) == slot]
+               for slot in range(5)]
+    valid_slots = sum(len(items) == 1 and items[0] in ('ok', 'fail')
+                      for items in windows)
+    observed_failures = sum(s == 'fail' for _, s in recent)
+    complete = valid_slots == 5
     print(name, 'latest', max((t for t, _ in checks), default=None),
           'last_ok', max((t for t, s in checks if s == 'ok'), default=None),
-          'failures', sum(s == 'fail' for _, s in recent) if valid else 'unknown')
+          'observed_failures', observed_failures, 'valid_slots', valid_slots,
+          'complete', complete, 'failures', observed_failures if complete else 'unknown')
 PY
 ```
 
 這裏用五個相鄰 60 秒區間、每區恰一筆作示範，真實排程有抖動時應依任務 ID 去重並另給延遲容限。缺心跳時同時保留已知失敗，不能因收集器故障而清除服務告警。
+
+四個有效時段有一次失敗時，`observed_failures=1`、`valid_slots=4`、`complete=False`、`failures=unknown`。四次均成功時，已觀察失敗為 0，但整窗仍是 unknown。五個時段各成功一次才可報整窗零失敗。重複或無效樣本會令該段不完整，已觀察失敗只計收到的失敗紀錄，未去重前不能當成獨立事故數。
 
 ### 三個可重做的隔離案例
 

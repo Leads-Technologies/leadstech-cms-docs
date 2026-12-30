@@ -8,6 +8,10 @@ GraphQL 共用 `POST /api/graphql`。查詢名稱、引數、大小寫與回傳�
 
 ## 讀取指定頁面
 
+:::danger[查到一份文件仍可能是草稿]
+`draft: false` 無法保證 `Page` 已發佈。只有草稿且讀者有權時，HTTP 200、沒有 errors，仍可能得到 draft。交付公開內容時先用下方 `Pages` 清單交集限制。任何錯誤、缺值、草稿或版本不符即停止。內容模型的歷史已有跨站風險，暫停交付。另查 [RC01 與讀取限制](/docs/operations/permissions)。
+:::
+
 ```graphql
 query ReadPage($id: Int!, $locale: LocaleInputType) {
   Page(id: $id, locale: $locale, draft: false) {
@@ -18,19 +22,22 @@ query ReadPage($id: Int!, $locale: LocaleInputType) {
     language
     _status
     updatedAt
-    parent { id title }
+    site { id }
+    root { id }
   }
 }
 ```
 
 變數 `id` 要使用可見示範頁面的整數 ID。GraphQL 的內容語言列舉為 `en`、`zh_Hant`、`zh_Hans`，以底線連接。REST 的語言代碼則是 `zh-Hant`、`zh-Hans`。`locale` 只控制本地化欄位，選擇另一棵頁面樹要更換來源文件。
 
+查詢後用 [publicPage 守衛](/docs/api/rest) 的 `graphql` 或 `graphqlList` 分支，在可信服務內逐筆核對公開狀態、核准網站和語言根 ID、語言、相對路徑、標題及最新公開時間。`updatedAt` 是該文件的更新時間，不能當版本鎖或發佈事件時間。只要 `site`、`root` 或核准版本無法獨立核對，就不交付。
+
 ## 分頁與篩選
 
 ```graphql
 query PageList($filter: Page_where, $page: Int!) {
   Pages(where: $filter, draft: false, limit: 10, sort: "path", page: $page) {
-    docs { id title path prefix _status }
+    docs { id title path prefix _status updatedAt language site { id } root { id } }
     totalDocs
     hasNextPage
     nextPage
@@ -38,11 +45,15 @@ query PageList($filter: Page_where, $page: Int!) {
 }
 ```
 
-以下為示範變數。根前綴取自目標網站，已發佈條件與草稿開關各有用途。
+以下只示範一次**已知頁面**的回讀。請用同一個獲准的示範站、根與頁面 ID 取代三個數字，核對語言樹與前綴。查一整棵樹時只移除 `filter.id`，維持其他條件及分頁，按每個 ID 另取最新公開來源。
 
 ```json
 {
   "filter": {
+    "id": { "equals": 30 },
+    "site": { "equals": 10 },
+    "root": { "equals": 20 },
+    "language": { "equals": "en" },
     "prefix": { "equals": "/demo/en" },
     "_status": { "equals": "published" }
   },
@@ -50,7 +61,7 @@ query PageList($filter: Page_where, $page: Int!) {
 }
 ```
 
-**使用回應。** 先檢查 HTTP 結果，再檢查 GraphQL 的 `errors`。若同時有 `data` 和錯誤，先辨認不完整的欄位。不要將無權讀取或關聯缺值誤判為刪除。
+**使用回應。** 先檢查 HTTP 結果，再檢查 GraphQL 的 `errors`。若同時有 `data` 和錯誤，拒絕整個交付結果，另行診斷不完整的欄位。不要將無權讀取或關聯缺值誤判為刪除。
 
 ## 命名與變更邊界
 
@@ -85,6 +96,10 @@ GraphQL 在進入集合處理器前會先檢查輸入。即使後台在某種模
 - `versionsContentDefinition_version__site_operator`
 - `Tag_title_operator`
 
+2026-12-30 在三版各重建兩次，同版兩次結果一致。將提交檔與組裝結果分解為型別宣告、欄位、輸入、參數、列舉、聯集、介面、指令及 schema 操作，以名稱對照。`9018e8ae` 和 `5ca8d07d` 各額外出現 **22 個型別宣告和 67 個成員**，包含上述三項、`Media.deletedAt: DateTime`、`mutationPayloadFolderUpdateInput.deletedAt: String` 及相應權限型別。兩版沒有根簽名差異。三版的提交檔均未完全等於同版實際配置。
+
+生成器註解提到 CI，但在這些版本的 Core 工作流程中未見完整重建及比對步驟。新的偏差先列 `Type.field`、提交值及組裝值，再由 Core 維護者檢查來源、處理型別差異，重新產生和獨立複驗。Docs 的固定快照只能驗證已記錄的差異。
+
 依賴這個條件前，先針對獲准的同版本 schema 驗證操作。索引的行號跟隨已提交檔。`verifyEmailUser` 有簽名，但 users 並未啟用 email verification。`Payload` 開頭的框架型別及封閉集合的操作不應用作對外寫入合約。
 
 ## 哪些根欄位並非一般業務入口
@@ -102,7 +117,7 @@ GraphQL 在進入集合處理器前會先檢查輸入。即使後台在某種模
 
 需要找引數時，在 [GraphQL 分頁](/docs/api/explorer?kind=graphql)先找根欄位，再展開核對完整簽名。例子包括 `Page` 的 `id: Int!` 及 `Pages` 的 `where: Page_where`。
 
-[逐項引數 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/73a9488b943266de3164ad6cba2387e7b227a198/static/reference/graphql-2f7c632a.csv) 也可用引數反查根欄位。篩選 `operation = Query`、`argument = where` 會列出各查詢相應的輸入型別。`argumentType` 保存清單及非空標記。篩選 `argument` 空白可找到沒有引數的根欄位。
+[逐項引數 CSV](https://github.com/Leads-Technologies/leadstech-cms-docs/blob/c53f931a53ac255c9c4bd307b02af661d9b3a141/static/reference/graphql-2f7c632a.csv) 也可用引數反查根欄位。篩選 `operation = Query`、`argument = where` 會列出各查詢相應的輸入型別。`argumentType` 保存清單及非空標記。篩選 `argument` 空白可找到沒有引數的根欄位。
 
 ## 原始碼索引
 

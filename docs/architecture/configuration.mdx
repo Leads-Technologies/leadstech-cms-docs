@@ -58,6 +58,8 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 | `EMAIL_FROM_ADDRESS`、`EMAIL_FROM_NAME`、`SMTP_REQUIRE_TLS` | 先核對工作流程的寄件人設定。此解析器以 `smtpSecure` 或端口 465 判斷 secure，未見它讀取 `SMTP_REQUIRE_TLS`。請在受控收件環境驗證傳輸設定，勿單憑範本推論 |
 | `OPENAI_API_KEY` 及 `AI_<NAME>_KEY` | 來自供應商設定的環境變數名稱。AI Gateway 只接受允許的名稱格式，再檢查任務、模型及用量。密鑰留在伺服器，不能直接從 UI 或 hook 呼叫模型 |
 
+**模型設定由哪一層拒絕。** Gateway 對非空的 `apiKeyEnv` 要求符合 `^(OPENAI_API_KEY|AI_[A-Z0-9_]+_KEY)$`。名稱不合法回 400，名稱合法但伺服器缺值回 503。沒有宣告名稱是另一分支，仍須滿足供應商類型與地址要求。基線合成測試分開核對小寫名稱及未設定的合法名稱，兩次都沒有發出模型要求。
+
 ## 商店及付款
 
 | 名稱 | 啟用與診斷 |
@@ -86,6 +88,16 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 
 本表涵蓋範本及另外查核的程序讀取點。組合鍵（例如不同整合的自訂變量）、外部部署層與依環境注入的值要另按啟動清單核對。只記錄變量名、是否提供、負責程序和停止條件。
 
+### 先確認哪個程序能啟動
+
+| 程序 | 核對位置 | 停止條件或結果 |
+|---|---|---|
+| CMS 的 Code Host 客戶端 | 功能開關、URL、token 是否存在 | 不能因 CMS 能啟動就判斷獨立主機可用 |
+| 獨立 Code Host | `main.ts` 把 `CODE_HOST_TOKEN` 交給 `createHost` | 缺少或少於 32 個字元時直接拋錯，不開始監聽。合成的 31 字元未通過，32 字元能建立伺服器物件，未開埠 |
+| CMS Node 啟動 | `NEXT_RUNTIME` 為 nodejs 時檢查 `LEADSTECH_LICENSE` | 兩個名稱都沒有，或只有範本的 `LEADSTECH_LICENSE_KEY`，均未呼叫本機授權檢查。只有執行時名稱或兩者都有，才有呼叫 |
+
+最後一列以四組合成開關和替代授權服務驗證呼叫次數，沒有確認任何授權有效。檢查失敗可只記警告。Central 連線是另一條路徑。Core 仍需決定兩名稱的相容期，更新範本及載入測試。
+
 ## 原始碼索引
 
 - `.env.example`
@@ -112,6 +124,7 @@ description: "按 CMS、資料庫、帳戶、儲存、AI、商務、程式套件
 - `apps/publish/worker.mjs`
 - `apps/publish/server.mjs`
 - `apps/code-host/src/main.ts`
+- `apps/code-host/src/service.ts`
 - `apps/publish/cloudflare.mjs`
 - `apps/cms/src/app/(frontend)/next/seed/route.ts`
 - `apps/cms/src/shared/utils/getURL.ts`

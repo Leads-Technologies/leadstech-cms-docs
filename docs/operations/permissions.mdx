@@ -82,6 +82,10 @@ flowchart TD
 
 ## 先分辨版本讀取及還原
 
+:::danger[RC01　限制內容模型歷史的跨站讀取]
+在 `2f7c632a`、`9018e8ae`、`5ca8d07d` 的隔離示範，限制於單一站點的讀者仍可看到其他站的內容模型歷史。現行文件的讀權不足以證明版本受相同限制。修復及重新驗收前，限制受影響的歷史功能，停止向一般讀者、匯出工具和 AI 傳遞這些版本。見 [影響範圍與解除條件](/docs/operations/known-issues)。
+:::
+
 `GET /api/<collection>/versions` 與 `GET /api/<collection>/versions/:id` 均會執行 `readVersions`。單筆使用歷史版本 ID，清單成功不能保證可以讀取指定歷史。`POST /api/<collection>/versions/:id` 可能改動公開內容。還原會找到原文件，按要寫入的每種狀態檢查 `update`，若有條件式授權則合併限制。不可用還原來測試讀權。
 
 | 已啟用集合 | 歷史清單及單筆讀取條件 | Core 設定，路徑相對於 `apps/cms/src` |
@@ -90,7 +94,7 @@ flowchart TD
 | [posts](/docs/api/explorer?kind=http&q=%2Fapi%2Fposts%2Fversions) | 須有後台權，且未採站點成員模式或為平台管理員。 | `collections/Posts/index.ts:48` |
 | [events](/docs/api/explorer?kind=http&q=%2Fapi%2Fevents%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。 | `contentModels/collections.ts:79` |
 | [news](/docs/api/explorer?kind=http&q=%2Fapi%2Fnews%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。 | `contentModels/collections.ts:79` |
-| [content-definitions](/docs/api/explorer?kind=http&q=%2Fapi%2Fcontent-definitions%2Fversions) | 未另設 readVersions，框架按 req.user 判斷。一般 read 的站點篩選不可直接套用。 | `contentModels/dynamic.ts:134–145` |
+| [content-definitions](/docs/api/explorer?kind=http&q=%2Fapi%2Fcontent-definitions%2Fversions) | 未另設 readVersions，框架按 req.user 判斷。RC01 已確認 REST 歷史有跨站可見風險，暫停交付。GraphQL 仍待分開驗證。 | `contentModels/dynamic.ts:134–145` |
 | [content-entries](/docs/api/explorer?kind=http&q=%2Fapi%2Fcontent-entries%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。 | `contentModels/dynamic.ts:416` |
 | [entry-layouts](/docs/api/explorer?kind=http&q=%2Fapi%2Fentry-layouts%2Fversions) | readSiteVersions 按 version.site 及 read 範圍篩選。寫入另受 packageInstall 限制。 | `contentModels/entryLayouts.ts:41–44` |
 | [studio-sections](/docs/api/explorer?kind=http&q=%2Fapi%2Fstudio-sections%2Fversions) | 公開共用區塊上下文拒絕讀版本。其餘核對編輯或成員資格、共用變體及獲配站點。 | `collections/StudioSections.ts:40–60,426` |
@@ -117,6 +121,21 @@ flowchart TD
 | 站點寫作者 | 7 | 同站點成員 |
 
 複驗須為兩個隔離示範站各準備可識別歷史，記錄每筆的 parent、version.site 和狀態，對清單與指定版本分別斷言。還原另用獲批的可拋棄副本，核對草稿、公開版、拒絕後是否零變更，以及其他站維持原狀。
+
+### 三版歷史讀取對照
+
+下表補足上面只算 HTTP 狀態的抽驗。第三輪每版以 9 種身分比對 23 個示範目標，分開查歷史清單有否目標與指定版本能否取得。三版在這組資料得出相同分組。只代表 REST 樣本，不能當成授權規格。
+
+| 集合 | 平台 viewer／editor／reviewer | 限定站點的 viewer | 成員 viewer／writer／manager |
+|---|---|---|---|
+| pages、events、news、content-entries、entry-layouts | 兩站 | 本站 | 均只限本站 |
+| posts（全域） | 全域 | 全域 | 均拒絕 |
+| content-definitions | 兩站 | **超出獲配範圍，暫停** | **超出獲配範圍，暫停** |
+| studio-sections | 拒絕／兩站／兩站 | 拒絕 | 均只限本站 |
+| site-layouts | 均拒絕 | 拒絕 | 均拒絕 |
+| page-templates、variants、products | 均拒絕 | 拒絕 | 拒絕／拒絕／本站 |
+
+匿名的清單及單筆都回 403。平台管理員取得所有示範目標。「本站」表示本人獲配站點有相符版本，另一站的清單沒有相符版本且單筆遭拒。「兩站」只描述示範讀者在兩個站點的結果。「全域」只有一個無站點的樣本。不同成員設定、權限撤回、歷史歸屬變更、GraphQL 與還原仍須分開驗證。
 
 ## 哪些寫入固定被拒絕
 

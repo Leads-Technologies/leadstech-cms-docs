@@ -6,6 +6,19 @@ description: "追蹤購物車、報價、預留庫存、Stripe 測試付款、�
 
 本版商店整合定位為 **Stripe 測試環境**。`stripeProfile` 只接受測試模式的金鑰，商店 webhook 忽略 live 事件。下列流程按程式碼整理，沒有進行真實扣款或退款。
 
+:::warning[付款格式被拒時，顧客記錄仍可能已建立]
+`POST /api/payments/stripe/initiate` 與 `POST /api/payments/stripe/confirm-order` 共用 `guardStorefrontPayment`。處理器先解析 Host、有 Origin 時檢查來源、驗證顧客身分，再按本站及身分查找或建立顧客，然後才檢查 JSON 類型與輸入結構。不要在實例用故意錯誤的付款要求探測權限。
+:::
+
+基線以程序內合成身分、站點與記錄替身檢查兩個入口。下表每列都在兩個入口分別驗證。沒有使用真實付款工具、金鑰或外部服務。
+
+| 已通過身分驗證的情況 | HTTP | 新身分的顧客增量 | 既有身分的顧客增量 | 付款處理及外部請求 |
+|---|---:|---:|---:|---|
+| 非 JSON 類型 | 415 | +1 | 0 | 0 |
+| 合法 JSON 但欄位結構不符 | 400 | +1 | 0 | 0 |
+
+收到 400 或 415，先按站點、身分及時間核對顧客紀錄及其既有關聯。另查購物車、庫存預留、交易、付款識別與訂單狀態。保留原始狀態與請求識別碼，不能視為所有資料都已回滾。建立顧客不代表已扣款。若結果不明，先向交易負責人查證，不重送、不刪除顧客。
+
 ## 一次付款如何完成
 
 ```mermaid
@@ -18,7 +31,9 @@ sequenceDiagram
   participant S as Stripe 測試
   participant J as nightly 工作
   U->>C: initiate
-  C->>C: 驗證顧客、網站及購物車歸屬
+  C->>C: 核對網站、來源、身分，查找或建立顧客
+  Note over U,C: 兩入口都在此後才查 JSON<br/>415 或 400 仍可留下顧客
+  C->>C: 驗證格式、欄位及購物車歸屬
   alt 有可恢復交易
     C->>S: 以保存的設定查詢
     S-->>C: 原有付款狀態
@@ -143,6 +158,7 @@ NODE
 - `apps/cms/src/app/(payload)/api/storefront/cart/route.ts`
 - `apps/cms/src/commerce/storefrontCart.ts`
 - `apps/cms/src/commerce/storefrontPayments.ts`
+- `apps/cms/src/commerce/storefrontCustomer.ts`
 - `apps/cms/src/commerce/storefrontSettings.ts`
 - `apps/cms/src/commerce/inventoryReservation.ts`
 - `apps/cms/src/commerce/demoPricing.ts`

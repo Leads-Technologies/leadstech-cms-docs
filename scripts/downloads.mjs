@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {readFileSync, writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {verifyReceipt} from './receipt.mjs'
 import {hash} from './csv.mjs'
 
 const read = file => readFileSync(file, 'utf8')
@@ -52,7 +53,7 @@ export function checkDownloadLinks(links, commit, core, count = 12) {
   assert.deepEqual(new Set(urls), new Set(expected), 'Check the immutable CSV download paths and commit')
 }
 
-const articles = () => new Map(['README.md', ...JSON.parse(read('navigation.json')).flatMap(
+export const articles = () => new Map(['README.md', ...JSON.parse(read('navigation.json')).flatMap(
   g => g.docs.map(id => 'docs/' + id + '.mdx'))].map(name => [name, read(name)]))
 
 export function checkPins(core) {
@@ -99,5 +100,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     assert.equal(checkPins(core), review.downloadsCommit)
     assert.deepEqual(Object.keys(review.tables).sort(), filenames(core))
     checkArchive(review.downloadsCommit, review.tables)
+    verifyReceipt()
   }
 }

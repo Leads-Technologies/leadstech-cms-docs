@@ -128,7 +128,8 @@
     "prerequisite": "指定示範站、公開根及同頁草稿",
     "readback": "單筆或清單。核對 ID、根、語言、公開狀態、時間及欄位",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "限制於單站合成資料。ID 查詢仍可帶回草稿，交付前獨立核對最新核准版本。"
   },
   {
     "name": "createPages",
@@ -451,7 +452,8 @@
     "prerequisite": "可建立的示範目標及 title、hero、layout、slug",
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "updatePages",
@@ -798,7 +800,8 @@
     "prerequisite": "指定原文件 ID、草稿與公開對照",
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "findPosts",
@@ -929,7 +932,8 @@
     "prerequisite": "有讀權的示範網誌及草稿",
     "readback": "核對網誌 ID 與版本，勿套用頁面站點欄位",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "可取得文字結果，仍須獨立核對所屬範圍及每個欄位。僅供隔離驗收。"
   },
   {
     "name": "createPosts",
@@ -1164,7 +1168,8 @@
     "prerequisite": "可建立的示範目標及 title、content、slug",
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "updatePosts",
@@ -1423,7 +1428,8 @@
     "prerequisite": "指定原文件 ID、草稿與公開對照",
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "findEvents",
@@ -1554,7 +1560,8 @@
     "prerequisite": "同站有活動和不同草稿",
     "readback": "核對活動 ID、日期、站點與公開版本",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "可取得文字結果，仍須獨立核對所屬範圍及每個欄位。僅供隔離驗收。"
   },
   {
     "name": "createEvents",
@@ -1789,7 +1796,8 @@
     "prerequisite": "可建立的示範目標及 title、startsAt、slug",
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "updateEvents",
@@ -2048,7 +2056,8 @@
     "prerequisite": "指定原文件 ID、草稿與公開對照",
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "findNews",
@@ -2179,7 +2188,8 @@
     "prerequisite": "同站有新聞和不同草稿",
     "readback": "核對新聞 ID、發稿日期、站點及版本",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "可取得文字結果，仍須獨立核對所屬範圍及每個欄位。僅供隔離驗收。"
   },
   {
     "name": "createNews",
@@ -2382,7 +2392,8 @@
     "prerequisite": "可建立的示範目標及 title、releaseDate、slug",
     "readback": "以新 ID 確認只新增一份草稿，公開匹配為零",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "updateNews",
@@ -2609,7 +2620,8 @@
     "prerequisite": "指定原文件 ID、草稿與公開對照",
     "readback": "仍回原 ID。回讀目標欄位有改變，原公開內容與時間不變",
     "boundary": "overrideLock 傳成文字",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "findMedia",
@@ -2740,7 +2752,8 @@
     "prerequisite": "可讀示範素材",
     "readback": "核對素材 ID 和檔名，實際下載權另驗",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "可取得文字結果，仍須獨立核對所屬範圍及每個欄位。僅供隔離驗收。"
   },
   {
     "name": "findCategories",
@@ -2871,7 +2884,8 @@
     "prerequisite": "示範網誌分類",
     "readback": "核對分類 ID、名稱及可見項目",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "示範成功返回空清單，沒有驗證非空資料。"
   },
   {
     "name": "findMediaTags",
@@ -3002,7 +3016,8 @@
     "prerequisite": "舊 media-tags 示範資料",
     "readback": "核對舊集合的 ID，禁止當作 tagTree 的 ID",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "示範成功返回空清單，沒有驗證非空資料。"
   },
   {
     "name": "findHeader",
@@ -3061,7 +3076,8 @@
     "prerequisite": "可讀傳統 header",
     "readback": "Global 物件。對照導覽、按鈕及搜尋設定，另查站點版面",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "可取得文字結果，仍須獨立核對所屬範圍及每個欄位。僅供隔離驗收。"
   },
   {
     "name": "findFooter",
@@ -3120,7 +3136,8 @@
     "prerequisite": "可讀傳統 footer",
     "readback": "Global 物件。對照導覽、社交連結及版權欄位",
     "boundary": "depth 為 11",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "可取得文字結果，仍須獨立核對所屬範圍及每個欄位。僅供隔離驗收。"
   },
   {
     "name": "listSitePackages",
@@ -3138,7 +3155,8 @@
     "prerequisite": "已授權示範使用者，無參數",
     "readback": "核對 installed、sites、roots 及各根的 canEdit，不得出現他站",
     "boundary": "額外鍵仍回目錄",
-    "boundaryResult": "兩版仍回目錄，沒有嚴格拒絕額外鍵"
+    "boundaryResult": "兩版仍回目錄，沒有嚴格拒絕額外鍵",
+    "review": "成員及 editor 可取目錄。舊式 viewer 回工具錯誤，另驗未開工具時拒絕。額外鍵不算權限測試。"
   },
   {
     "name": "findPackagePages",
@@ -3181,7 +3199,8 @@
     "prerequisite": "指定可見語言根",
     "readback": "核對 pages、totalPages，排除其他站與語言，留意可含草稿",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "本站獲准的根可查，異站拒絕。"
   },
   {
     "name": "exportPagePackage",
@@ -3208,7 +3227,8 @@
     "prerequisite": "可讀的標準區塊頁面 ID",
     "readback": "核對 format、schemaVersion、最新草稿、依賴和攜帶資料",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "獲准的示範頁可匯出，異站拒絕。"
   },
   {
     "name": "previewPagePackage",
@@ -3251,7 +3271,8 @@
     "prerequisite": "目的根、合法 packageJson",
     "readback": "檢查 ready、issues、目的地與 previewToken，確認沒有新增頁面",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "editor 可預覽。測試成員及缺參數時拒絕。未實際安裝。"
   },
   {
     "name": "installPagePackageDraft",
@@ -3310,7 +3331,8 @@
     "prerequisite": "相同根及封包、有效預覽、人工確認",
     "readback": "檢查新 ID、path、draft，確認原頁未變且新頁未上線",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "停用。只核對註冊和輸入，沒有重新寫入。KC02 未解除，缺逐次成功與拒絕後的草稿、公開版及歷史對照。"
   },
   {
     "name": "searchContent",
@@ -3353,6 +3375,7 @@
     "prerequisite": "本機模型及已索引示範文件",
     "readback": "陣列。比對來源、片段、分數和現行可見版本，不向模型送舊摘要",
     "boundary": "缺少必填鍵",
-    "boundaryResult": "兩版均為 HTTP 200 及 isError=true"
+    "boundaryResult": "兩版均為 HTTP 200 及 isError=true",
+    "review": "本輪只測缺模型和語言限制的拒絕。歷史正例不保證索引時效，正式搜尋停用。"
   }
 ]

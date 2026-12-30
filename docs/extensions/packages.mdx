@@ -65,28 +65,35 @@ REST 預覽使用 `package` 物件。MCP 使用 `packageJson` 字串，最後安
 ```mermaid
 flowchart TD
   accTitle: 網站 ZIP 的預覽、映射與發佈
-  accDescr: 重裝已發佈的版本可在同次安裝寫入公開狀態。首次安裝產生 pending，部分記錄有例外。
-  A{"站點 manage 權？"} -->|否| No["403，停止"]
-  A -->|是| B{"封包狀態？"}
-  B -->|previous| X["拒絕歷史版本操作"]
-  B -->|uploaded 或 pending| C["預覽並確認變更與相依"]
-  B -->|published| D["預覽 live 重裝<br/>確認時查 publish 權限"]
-  C --> Auth{"新格式含商務記錄<br/>但缺 commerce 權？"}
-  D --> Auth
-  Auth -->|是| No
-  Auth -->|否| E{"重驗 token 與相同計劃"}
-  E -->|失效或變更| Z["停止並重新預覽"]
-  E -->|通過| F["按相依次序寫入<br/>重建 ID 和引用"]
-  F --> G{"live 重裝？"}
-  G -->|否| H{"一般記錄的動作"}
-  H -->|覆寫| Wait["記入 pendingOverwrites<br/>暫不覆寫"]
-  H -->|新增| New["現在寫入<br/>支援草稿通常用草稿"]
-  New -.-> Template["普通頁面範本實際寫入時<br/>強制公開"]
-  Wait --> J["另行 publish<br/>重檢權限與編輯衝突<br/>套用批准的覆寫"]
-  New --> J
-  G -->|是| I["同次安裝可覆寫及發佈<br/>合併日誌<br/>維持 published"]
-  I --> K["核對網站、CDN<br/>及回復條件"]
-  J --> K
+  accDescr: 先登入及核對管理權。每次計劃都先檢查適用的商務權限。預覽不寫入，確認重算計劃，取得交易和站點鎖後再算一次。live 重裝可即時發佈。
+  A{"已登入？"} -->|否| Guest["401"]
+  A -->|是| M{"本站 manage？"}
+  M -->|否| Deny["403"]
+  M -->|是| P{"讀已儲存的封包 phase"}
+  P -->|previous| Stop["409，停止"]
+  P -->|published 且帶 token| L{"有 publish？"}
+  L -->|否| Deny
+  L -->|是| ZIP["讀取並驗證 ZIP"]
+  P -->|其餘可安裝情況| ZIP
+  ZIP --> Q{"帶 previewToken？"}
+  Q -->|有| T["先查格式、期限與並行安裝"]
+  T -->|不合| Stop
+  T -->|通過| Plan
+  Q -->|沒有| Plan
+  Plan{"planWebsite<br/>非舊快照且含商務記錄<br/>有 commerce？"}
+  Plan -->|需要但缺權| Deny
+  Plan -->|有權或不適用| Calc["計算相依、映射、衝突與編輯"]
+  Calc -->|預覽| Preview["回計劃，無阻礙才發 token<br/>不安裝"]
+  Calc -->|確認| Check["比對問題、計劃和簽章<br/>變更回 409"]
+  Check -->|通過| Lock["開交易並鎖站點<br/>無交易回 503"]
+  Lock --> Verify["再跑 planWebsite 含商務檢查<br/>計劃有變回 409"]
+  Verify -->|一致| Phase{"重查 phase 和操作條件"}
+  Phase -->|uploaded 或 pending| Install["安裝並記錄 pending<br/>分清立即寫入和延後覆寫"]
+  Phase -->|published| Live["再驗 publish、其他待發佈版和程式相依<br/>可即時覆寫及發佈，合併日誌"]
+  Install --> Read["提交後回讀草稿、公開版和日誌"]
+  Live --> Read
+  Install -.->|另一次請求| Pub["獨立 publish<br/>重驗權限、pending、編輯與程式相依"]
+  Pub -->|通過才套用| Read
 ```
 
 :::danger[安裝前先讀 phase，重裝可能立即改變公開網站]
@@ -97,7 +104,14 @@ flowchart TD
 
 ### 分開核對安裝和發佈
 
-安裝預覽與確認都要有 `manage`。新格式含商務記錄時還查 `commerce`，舊式僅快照格式另行判斷。確認 live 重裝時另查 `publish`。獨立發佈只接受 pending，需 `manage` 和 `publish`，涉及商務的日誌或待覆寫項再驗 `commerce`。
+上圖限**已儲存的整站 ZIP**。直接上載 ZIP 匯入的入口也會呼叫 `applyWebsiteZip`，沒有相同的封包生命週期，不能套用下表的 phase 結論。
+
+| 時點 | 檢查與停止條件 |
+|---|---|
+| 讀封包前 | 未登入 401。已登入但缺本站 `manage` 回 403。`previous` 回 409。`published` 且帶憑證時，讀檔前已須有 `publish` |
+| 預覽 | 讀 ZIP 後呼叫 `planWebsite`。非純舊快照且內含商務記錄，先驗 `commerce`，缺權回 403，沒有可用預覽。計劃有 `issues`，或替換要求審閱但欠編輯決定時，`previewToken` 為 null |
+| 確認 | 先查憑證格式、時限與同站並行安裝，再重算含權限的計劃並比對簽章。計劃、檔案或目的地改變時重新預覽。交易鎖內再重算、檢查 phase、是否有實際工作和衝突。live 重驗發佈權、其他 pending 版及程式相依 |
+| 另行發佈 | 重新登入驗權，須有 `manage` 和 `publish`。按日誌和待覆寫集合檢查 `commerce`。交易內只接受 `pending`，再比對編輯決定與程式相依。拒絕時先保留第一次安裝的變更，回讀後才決定如何處理 |
 
 | 一般記錄規劃 | 非 live 確認安裝 | 另行發佈或 live 差異 |
 |---|---|---|
@@ -109,7 +123,23 @@ flowchart TD
 
 此表限 `RECORD_SPECS` 的處理迴圈。頁面、網站版面、媒體及目錄各有另外步驟。逐項比較安裝後與發佈後的草稿、公開版、對應 ID、日誌及待覆寫清單。
 
+### 同一組示範 ID 的五次回讀
+
+三個版本 `2f7c632a`、`9018e8ae`、`5ca8d07d` 各自在隔離 PostgreSQL 17 驗證。每版跟隨同一個目的站、封包、頁面與表單 ID，普通範本是新增。表中「原」代表安裝前，「包」代表 ZIP 的值，「改」代表安裝後另存的示範變更。
+
+| 操作完成時 | phase | 最新頁面／已發佈頁面 | 表單 | 普通範本 | 日誌筆數／待覆寫筆數 |
+|---|---|---|---|---|---|
+| 只預覽 | uploaded | 原／原 | 原 | 未建立 | 0／0 |
+| 確認安裝 | pending | 包（草稿）／原 | 原 | 已公開 | 2／1 |
+| 另行發佈 | published | 包／包 | 包 | 同一 ID 已公開 | 3／0 |
+| 改公開頁及表單再預覽 | published | 改／改 | 改 | 同上 | 3／0 |
+| 確認 live 重裝 | published | 包／包 | 包 | 同上 | 3／0 |
+
+安裝日誌先有頁面和新增範本。表單 ID 在待覆寫清單，發佈後才轉入日誌。live 重裝後同一目標沒有多出第二筆。另核對無使用者回 401、無權使用者回 403。這是本機封包服務與資料庫的回讀，查公開頁有明確限制 `_status`。測試替代了 Next.js 快取失效通知，沒有測站外 CDN，亦沒有窮舉所有權限與記錄的組合。
+
 預覽時保留目標站點、封包版本、`phase`、衝突策略、相依項目及公開前後的驗收網址。負責人確認影響及回復點後才提交相同計劃。再讀安裝日誌、公開頁面和快取結果。`pending` 另走 publish，勿在 `live` 重裝後假設仍有第二次發佈確認。
+
+**直接匯入的差異。** 基線另以雙語、兩頁共用一張示範圖片測試 `websiteZipRequest`。只發佈及修改繁中首頁時，重匯計劃對繁中頁採用所選的 `skip` 或 `overwrite`，內容相同、從未發佈的英文草稿則列作 `create`。這是計劃判定，不能推斷已產生重複文件。`website-zip.int.spec.ts` 第 56 行要求所有頁採用同一策略，在這份合成 ZIP 未通過。再修改英文草稿，兩頁都有差異後，獨立檢查兩種策略、原繁中公開版和圖片總數均符合預期。驗收須保留逐頁的原公開版、最新草稿與實際決策。
 
 網站 ZIP 上限為 100,000,000 bytes。`websiteRecords.ts` 以指定順序處理標籤、模型資料夾與定義、活動和新聞、共用內容、表單、範本、內容條目及商品相關資料。自動對照會考慮相同網站下的 ID 與建立時間、預設範本和自然鍵。跨實例不能直接沿用數字 ID。
 
@@ -129,6 +159,7 @@ flowchart TD
 - `apps/cms/src/packageManager/limits.ts`
 - `apps/cms/src/packageManager/websiteRecords.ts`
 - `apps/cms/src/packageManager/websiteInstall.ts`
+- `apps/cms/tests/int/website-zip.int.spec.ts`
 - `apps/cms/src/packageManager/websiteArchiveService.ts`
 - `apps/cms/src/packageManager/restorePoints.ts`
 - `apps/cms/src/packageManager/endpoints.ts`

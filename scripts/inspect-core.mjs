@@ -1,4 +1,7 @@
 // Run with the isolated CMS workspace's pinned Node and tsx. Do not load application .env files.
+import {declarations,diffDeclarations,digestDeclarations,requireReviewedSchema} from './schema-diff.mjs';
+import {rebuildRest} from './rebuild-rest.mjs';
+import {collectOrigins,operationDigests,operationChanges,originLabel,requireReviewedOperations} from './operation-sources.mjs';
 import {namedHandlers} from './handlers.mjs';
 import {compareCSV,table} from './csv.mjs';
 import {createRequire} from 'node:module';
@@ -9,14 +12,19 @@ import {fileURLToPath} from 'node:url';
 import {randomBytes,createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const delta=process.argv.includes('--delta');
-assert.ok(!(delta && process.argv.includes('--write')),'The delta report cannot write');
+const staging=process.argv[2]==='--stage'?process.argv[3]:null;
+const delta=process.argv.includes('--delta') || !!staging;
+assert.ok(process.argv.length===2||['--write','--delta'].includes(process.argv[2])||staging,'Choose --write, --delta, --stage or no arguments');
+const stage=(name,value)=>{
+  if(staging)writeFileSync(join(staging,name),typeof value==='string'?value:JSON.stringify(value,null,2)+'\n',{flag:'wx'});
+};
+assert.ok(!(delta && process.argv.includes('--write')),'The delta report cannot overwrite the baseline');
 const docs=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const cwd=process.cwd();
 const root=resolve(cwd,'../..');
 const load=p=>JSON.parse(readFileSync(join(docs,'data',p+'.json'),'utf8'));
 const data=(file,value)=>{
-  if(delta) return;
+  if(delta) return stage(file+'.json',value);
   const dest=join(docs,'data',file+'.json');
   if(process.argv.includes('--write')) writeFileSync(dest,JSON.stringify(value,null,2)+'\n');
   else assert.deepEqual(load(file),value,'Refresh '+file+' after checking the pinned configuration in a private checkout.');
@@ -29,9 +37,10 @@ for (const dir of [root,cwd]) {
 assert.ok(!process.env.DATABASE_URL && !process.env.PAYLOAD_SECRET && !process.env.CUSTOMER_MODULE_SITES,'Use a clean environment.');
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
 const core=git('rev-parse','HEAD');
+if(process.argv.includes('--write'))assert.equal(core,load('approvedCounts').core,'Review Core SHA before synchronizing a snapshot');
 assert.equal(git('status','--porcelain','--untracked-files=normal'),'','Core must match its checkout.');
 const require=createRequire(join(cwd,'package.json'));
-const {printSchema,validateSchema,parse,print}=require('graphql');
+const {printSchema,validateSchema}=require('graphql');
 process.env.PAYLOAD_SECRET=randomBytes(32).toString('hex');
 process.env.JOBS_AUTORUN='off';
 // Only assemble configuration and schema. No getPayload(), database initialization, or server.
@@ -41,9 +50,34 @@ const {schema}=configToSchema(config);
 assert.deepEqual(validateSchema(schema),[]);
 const sdl=printSchema(schema);
 const checked=readFileSync(join(root,'docs/api/schema.graphql'),'utf8');
-const fieldMap=s=>new Map(parse(s).definitions.flatMap(d=>(d.fields||[]).map(f=>[d.name.value+'.'+f.name.value,print(f)])));
-const previous=fieldMap(checked),live=fieldMap(sdl);
-const difference=[...new Set([...previous.keys(),...live.keys()])].filter(k=>previous.get(k)!==live.get(k)).sort().map(k=>({key:k,committed:previous.get(k)??null,reconstructed:live.get(k)??null}));
+const previous=declarations(checked),live=declarations(sdl);
+const difference=diffDeclarations(previous,live);
+const {rendered:rest,report:restSummary}=await rebuildRest();
+stage('REST.md',rest);
+stage('schema.graphql',sdl);
+const origins=collectOrigins(root,config);
+stage('origins.json',origins);
+const keyHashes=operationDigests(origins);
+const oldHashes=existsSync(join(docs,'data','operationDigests.json'))?load('operationDigests'):{};
+const earlier=load('registration');
+const knownSources=earlier.customSources??{};
+const edits=operationChanges(oldHashes,keyHashes,origins);
+for(const e of edits){
+  if(e.state==='removed'&&knownSources[e.key])e.source=knownSources[e.key];
+}
+stage('operations.json',edits);
+if(!process.argv.includes('--write')){
+  if(delta){
+    for(const edit of edits)console.log('Pending',edit.state,edit.key,edit.source);
+    for(const diff of difference)console.log('SDL',diff.key,diff.committed??'∅','→',diff.reconstructed??'∅');
+    console.log('REST lines differing from committed file:',restSummary.lines);
+  }else{
+    requireReviewedOperations(edits);
+    requireReviewedSchema(earlier.schema.difference,difference);
+    assert.deepEqual(restSummary,earlier.rest,'Unexpected Core REST.md generation result');
+  }
+}
+data('operationDigests',keyHashes);
 const defs=(r,prefix)=>(r.endpoints||[]).map(e=>e.method.toUpperCase()+' '+prefix+(e.path==='/'?'':e.path));
 const allRoutes=[...defs(config,'/api'),...config.collections.flatMap(c=>defs(c,'/api/'+c.slug)),...config.globals.flatMap(g=>defs(g,'/api/globals/'+g.slug))];
 const routes=[...new Set(allRoutes)].sort();
@@ -51,6 +85,7 @@ const http=load('http');
 const old=new Set(http.map(r=>r.method+' '+r.path));
 const next=[...namedHandlers(root).keys()];
 const union=[...new Set([...routes,...next])].sort();
+assert.deepEqual(Object.keys(origins),union,'Handler-level provenance and route keys disagree');
 if(!delta) assert.deepEqual([...old].filter(k=>!union.includes(k)),[],'Stale HTTP operations');
 const extra=union.filter(k=>!old.has(k));
 const changes=[
@@ -77,7 +112,10 @@ console.log('Matched',examples.length,'preference routing cases without reading 
 const resources=[...config.collections,...config.globals];
 const flags=resources.map(c=>({slug:c.slug,versions:!!c.versions,drafts:!!c.versions?.drafts,graphQL:c.graphQL!==false,verify:!!c.auth?.verify}));
 data('registration',{core,registrations:routes.length,routeDigest:fingerprint(routes.join('\n')),unionDigest:fingerprint(union.join('\n')),extra,flags,
-  schema:{committed:fingerprint(checked),reconstructed:fingerprint(sdl),difference}});
+  customSources:Object.fromEntries(extra.filter(k=>origins[k].some(r=>r.matches.length)).map(k=>[k,originLabel(origins[k])])),
+  rest:restSummary,
+  schema:{committed:fingerprint(checked),reconstructed:fingerprint(sdl),
+    committedAST:digestDeclarations(previous),reconstructedAST:digestDeclarations(live),difference}});
 function fields(list,prefix='') {
   return list.flatMap(f=>{
     if(f.type==='tabs')return f.tabs.flatMap(t=>fields(t.fields||[],prefix+(t.name?t.name+'.':'')));
@@ -120,6 +158,7 @@ for (const r of [...config.collections,...config.globals])visit(r.slug,r.fields)
 const fieldsHeader='resource path type requiredFlag defaultKind relationTo hasMany localized validation access hidden virtual inBlock';
 const rendered=table(fieldsHeader,[...rows.values()].map(row=>fieldsHeader.split(' ').map(k=>row[k])));
 if(delta){
+  stage('fields.csv',rendered);
   const known=new Set([...old,...load('registration').extra]);
   const summary=(label,before,after)=>{
     const added=[...after].filter(k=>!before.has(k));
@@ -139,9 +178,9 @@ if(delta){
   console.log('Registration flags changed:',flags.filter(f=>JSON.stringify(f)!==JSON.stringify(beforeFlags.find(r=>r.slug===f.slug))).map(f=>f.slug));
   console.log('Reconstructed SDL differs from baseline:',fingerprint(sdl)!==load('registration').schema.reconstructed);
 }else{
-  assert.equal(rows.size,5587,'Review recursive field paths');
-assert.equal([...rows.values()].filter(r=>r.inBlock).length,4268,'Review field paths inside blocks');
-compareCSV(join(docs,'static/reference/fields-'+core.slice(0,8)+'.csv'),rendered,process.argv.includes('--write'));
-console.log('Validated',rows.size,'recursive field paths including block fields.');
-console.log('Validated',core,routes.length,'Payload registrations,',union.length,'including named HTTP handlers,',extra.length,'additional entries,',difference.length,'SDL field differences.');
+  assert.equal(rows.size,load('approvedCounts').paths,'Review recursive field paths');
+  assert.equal([...rows.values()].filter(r=>r.inBlock).length,load('approvedCounts').blockPaths,'Review field paths inside blocks');
+  compareCSV(join(docs,'static/reference/fields-'+core.slice(0,8)+'.csv'),rendered,process.argv.includes('--write'));
+  console.log('Validated',rows.size,'recursive field paths including block fields.');
+  console.log('Validated',core,routes.length,'Payload registrations,',union.length,'including named HTTP handlers,',extra.length,'additional entries,',difference.length,'SDL field differences.');
 }

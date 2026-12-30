@@ -40,6 +40,9 @@ jobs:
         run: npm ci --no-audit --no-fund --prefer-offline
 
       - name: Verify reviewed Core contract, diagram facts and public sources
+        env:
+          EXPECTED_REVIEW_COMMIT: ${{ vars.DOCS_EXPECTED_REVIEW_COMMIT }}
+          REVIEW_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
         run: |
           npm run check:contracts
           npm run check:archive

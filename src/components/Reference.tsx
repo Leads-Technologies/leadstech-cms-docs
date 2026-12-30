@@ -36,6 +36,29 @@ export default function Reference({datasets}:{datasets:Dataset[]}) {
   const section=useRef<HTMLDivElement>(null);
   const history=useHistory();
   const {pathname}=useLocation();
+  // Record focus while this history entry is active. Chromium may already
+  // have committed the next navigation by the time pagehide fires.
+  useEffect(()=>{
+    const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
+    if(navigation?.type!=='reload'||window.history.state?.docsReference!==location.href)return;
+    const id=requestAnimationFrame(()=>{
+      if(document.activeElement===document.body)section.current?.focus({preventScroll:true});
+    });
+    return ()=>cancelAnimationFrame(id);
+  },[]);
+  useEffect(()=>{
+    const mark=()=>{
+      const state=window.history.state;
+      const focused=section.current?.contains(document.activeElement);
+      if(!focused&&!state?.docsReference)return;
+      const value=focused?location.href:undefined;
+      if(state?.docsReference===value)return;
+      try{window.history.replaceState({...state,docsReference:value},'')}catch{/* Optional enhancement. */}
+    };
+    if(section.current?.contains(document.activeElement))mark();
+    document.addEventListener('focusin',mark);
+    return ()=>document.removeEventListener('focusin',mark);
+  },[pathname,params.toString()]);
   useEffect(()=>history.listen((next,action)=>{
     if(next.pathname===pathname && (action==='POP' || (action==='PUSH' && new URLSearchParams(next.search).has('page')))){
       requestAnimationFrame(()=>section.current?.focus({preventScroll:true}));
