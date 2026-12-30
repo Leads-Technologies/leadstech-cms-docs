@@ -9,7 +9,7 @@ assert.ok(homepage.pathname.endsWith('/') && !homepage.search && !homepage.hash)
 const env = {...process.env, SITE_URL: homepage.origin, BASE_URL: homepage.pathname};
 console.log('GitHub Pages', homepage.href);
 const tasks = ['build', 'verify'];
-if (process.argv.includes('--test')) tasks.push('test:e2e');
+if (process.argv.includes('--test')) tasks.push('check:rendered', 'test:e2e');
 for (const task of tasks) {
   const result = spawnSync(process.execPath, [process.env.npm_execpath, 'run', task], {env, stdio: 'inherit'});
   if (result.error) throw result.error;

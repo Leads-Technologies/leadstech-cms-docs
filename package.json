@@ -14,6 +14,7 @@
     "test": "node --import tsx --test tests/unit/*.test.ts tests/unit/*.test.mjs",
     "verify": "node --import tsx scripts/verify-build.mjs",
     "check:contracts": "node --import tsx scripts/check-contracts.mjs",
+    "check:rendered": "node scripts/check-rendered.mjs",
     "check:negative": "node scripts/check-regressions.mjs",
     "check:repro": "node scripts/compare-builds.mjs",
     "check:archive": "node scripts/downloads.mjs",
