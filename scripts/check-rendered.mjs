@@ -44,11 +44,13 @@ try{
     .find(f=>f.endsWith('.json')&&read('build/'+f)===JSON.stringify(gallery))
   assert.ok(asset,'Missing build gallery')
   reject('article SVG geometry',[[article,s=>s.replace(svg,modified)]],'Article SVG differs')
+  const broken=svg.replace('</svg>','<text><tspan y="1">建置中止，保留舊清</tspan><tspan y="2">單</tspan></text></svg>')
+  reject('diagram line break',[[article,s=>s.replace(svg,broken)]],'Stranded character in diagram label')
   reject('gallery resource alone',[['build/'+asset,()=>swapped]],'altered gallery JSON')
   reject('matching gallery JSON and asset',[[pages,()=>swapped],['build/'+asset,()=>swapped]],'Gallery SVG differs')
   reject('homepage revision notice',[['build/index.html',s=>s.replace(/Core (?:<!-- -->)?[a-f0-9]{8}(?:<!-- -->)? 操作提示/,'Core deadbeef 操作提示')]],'Wrong homepage notice revision')
-  assert.ok(run().status===0,'Unchanged rendered copy must pass after all four controls')
-  console.log('Four artifact controls and restored positive copy passed')
+  assert.ok(run().status===0,'Unchanged rendered copy must pass after all five controls')
+  console.log('Five artifact controls and restored positive copy passed')
 }finally{
   rmSync(temp,{recursive:true,force:true})
 }

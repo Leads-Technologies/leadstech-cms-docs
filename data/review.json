@@ -2,7 +2,7 @@
   "format": 1,
   "core": "2f7c632a7a3aa1281e7134007a8ef1d9fd54886e",
   "downloadsCommit": "ed58f63c059b803de50663471f1e9a221b9d9ee7",
-  "reviewedAt": "2026-12-30T05:30:34.616Z",
+  "reviewedAt": "2026-12-30T05:33:34.380Z",
   "tree": "0447240b5f4e60f1057173cf01cef806af8ae3d1",
   "lock": "0806d24873d770b8598bf61bede416412b533aa5a5db8d213b31689fbd17db3e",
   "discovery": "53871eb527aec90632afc49b8c0f1b8d968f837dacb303a493e82feffa44c1c4",
@@ -2530,11 +2530,12 @@
     },
     "figureAliases.json": {
       "介面索引的證據來源": "57f331c9a9c19d37a082b791f29510525c2815bc7742b534eed335082f8b6499",
-      "從畫布選取到可確認的編輯": "3712758bc3b26fee46aeb38304603b0abb8607c36003f5d6692df9088f471c3e",
+      "從畫布選取到可確認的編輯": "65781e1eb56a7bba0c44c43374d0c32c2ad71f2ba0fd50d21c088359d02627b3",
       "應用初始化與可選服務": "bb44c193764842a8bce6b0cdd610ef33f26a62c228a0111746584a8a1ff06057",
       "模型選擇與用量檢查": "ad8bfe57618cfd2d7322057ade96f58dc7b7652e865de2def0521db4abf862c2",
-      "由握手至版本核對的測試範圍": "eca3c9d6268b4faa257f6591d4b1cd75c7b870ac5ad6ee086f5c68e99758b24e",
-      "網站 ZIP 的預覽、映射與發佈": "44c24f76fa32c4c8f133772c8ae02036b3162a04bdfc51b212bb6bc091dca7fa",
+      "由握手至版本核對的測試範圍": "ab9329cc509e1e42243c9e0469aee2b335305399658aa0385a0dba425669c86b",
+      "網站 ZIP 的預覽、映射與發佈": "540758781d07251e85260bdf66bbad7c402fe4ff10bca6f9cd01a3442bdbdba1",
+      "表單提交與結果顯示": "6476f3f79811664b6d9deeadd9cfeb16e895b9973390d051c966dc77153e0f8b",
       "語意索引與查詢兩條路": "319d72a4b990a280760c7658abfc8694a133fbc76ce385e9e03ad03279234e63"
     },
     "approvedCounts.json": {
@@ -3970,7 +3971,7 @@
       "jetbrains-mono-OFL.txt": "403581b69dac5cff4079205e01c6b467e56af449ecbd7247693ddb1baafa005b"
     },
     "diagrams": {
-      "ai/assistant#1": "2a7655d6eed50d6dcfd87a5e2a194343a6d76b33855e1b3ca6ade5411fecf9e0",
+      "ai/assistant#1": "9c01d289ff792b668e7cf5a4016a5aac0faefea0765161b8e02aa30dcffb8571",
       "ai/assistant#2": "2961dfb47ccdc4ac3a66f754e36e81ff15390e6d5100094c9d5474e26db50ad4",
       "ai/gateway#1": "5d7f7c8a7ea4bacf304d3c8e35638e37321d11b2de37eb139d5d5d4a9bdc6ca0",
       "ai/mcp#1": "26bb2c2967f3558bb6696f41cbbc7dd5fbd0f8ba520b030341de0f56f3437b6c",
@@ -3981,7 +3982,7 @@
       "ai/tools#1": "8bdc28e250bbdd887c32b765c364fba6327c7bf742f95be34e2dfce09194965e",
       "ai/translation#1": "2db53436c4a30eb67874c2ca13cd8377ac76e7ccb3b50f47c444150599cbfc6f",
       "ai/translation#2": "5e05bda2773a11ef4986f2e61939f3cd8e95eb8800a6b10077d1093b524070dd",
-      "ai/validation#1": "2b8b1b90e9ad78419b1d18a981e0fee24d1dba11a0e22ffd5154c9e1ca6f9db0",
+      "ai/validation#1": "a10a084bed68ac32d6c06ae3ab002c9c7121e7ec052e0adef8132951b0cf29f0",
       "api/delivery#1": "611034b11357f496b25ba51aa650d6d1e37c94fa6fa900cdee96e67089613a45",
       "api/discovery#1": "5d7f56467ee0f7c19988259a1ad6f885566c77a6d57cb3260e3b4d68056e569c",
       "api/overview#1": "3c167e268ba95ba47e5fc6f811b479fa331304bdeec72eb6fc6bff1fe4edceb4",
@@ -4001,7 +4002,7 @@
       "content/design#1": "7f23a23e06ec4b61e690e44ac3c6b1ccb89c85fa1647b504b4fe2275193d2fc4",
       "content/entries#1": "28ed40f5971110fb2e6a6a37d440c418d5943737214f74ed3bd7ec6d2ab3515f",
       "content/entries#2": "19e8eb8edad32e2255f969b5cf52d6fee3ca5c83e654f9ef06687e4e4211325d",
-      "content/forms#1": "127b5d7cbfb122d8fde14eac2847719146355da76255a27791be06f9b6f5537e",
+      "content/forms#1": "fe141bea84f7fff64bacbfc49da9a2dfbe0539dc6ae43046ce1d54eba31cbf38",
       "content/locales#1": "5eeff8fdf305d62b21478d3bbad21f8c4486d732f27584bd5ab7cf4b73eb0f8c",
       "content/locales#2": "e6b27093cbc584fa8407a5a926bec5cc2108e7d8b4a23ee84acbfcc86559625d",
       "content/media#1": "b7f86e650ba9c9629f49fb5e5d209d98880f06e6d38f4bc43262c9fe23a4c97e",
@@ -4028,7 +4029,7 @@
       "extensions/code#1": "6ffb5cd9b60eed93a3f1183c22574cc23c89977a500acc70b98f6b98f8e69e2c",
       "extensions/migration#1": "3ebf047a2af9b27048473e8b216631a5626b1bc436991e6f0625c85be8e705b0",
       "extensions/packages#1": "ceef081e7bb1129913c0eeca48a4b8a94330a7864ceb6bb7fc774fe5169a782e",
-      "extensions/packages#2": "67156f3509213add156e384449509337fb5fffeb77a05d8ac8ae59cf2f52d553",
+      "extensions/packages#2": "5b96da9447a4ee951473a4a369b41fa6d4c95a016f8d1128b128e634691da501",
       "operations/database#1": "c11a19b8e84fdf44c184712cee94a159b1c4022827f0a7a3f4f27aaa434dae4d",
       "operations/diagnostics#1": "ae9fa9569beba45dc5bcca0644ee79578a285ec2c473329aa4044e096a48140f",
       "operations/identity#1": "4ea2d87371dc988bc22e1e5933deb47554dfef858b2113049dc20aed573145c4",
@@ -4113,7 +4114,7 @@
       "operations/known-issues / 四項應先暫停的操作": "1fceb73a4ef02f7296c5451a1e151d9337475537efa1bb1998d4291c2c10663c"
     },
     "reviewed guidance": {
-      "ai/assistant": "2c44d8005667a98ad634433addd6d1fa53c5279d1f65ee9371d49c02de747536",
+      "ai/assistant": "bf9d297bd3289e2e2517e204b92862914e7fdf84292b66fb7a26d83b847f3820",
       "ai/gateway": "adeb67e99046ee9712ced9889c4d7cae27fa0e34be87aba8f073e586d011f49c",
       "ai/mcp": "1d83d6e0c00a04fff6bac5fb59336ac56165557e89a6b30ea43cee39168b8986",
       "ai/proposals": "ae0b04d561083eec9b3b13e88a5dc9db2e389e7fddf3ad7bff18b0ccaf121ec5",
@@ -4121,7 +4122,7 @@
       "ai/tool-design": "f35ebbf6a709c5236e35dac61be7363ef97b23a032cb28c1ab0294dc07d528fd",
       "ai/tools": "deda5d72eba34483f078931df53b7f683a2b119a7913abf4efb5e37acb84b1aa",
       "ai/translation": "14ceaa5d6061c37ce8d13ba6d4757e810a218e12100bd14c37b92e36a3ea5abf",
-      "ai/validation": "f8a31a3cbde256a8e8c38a38271b755166f9afb2eef5c61098c07750d9d9a03e",
+      "ai/validation": "4ab4a1e46ecce22b759449bb32f559e10fe82e86b04e5a5b2d309519c7eb64de",
       "api/custom": "a5f1024b130ab57c0ee0d1c2efff4f7c1e07e67e7ec0d5c379e1b473f43c7e82",
       "api/delivery": "1bf0c0e6d9fbf9e1f72ac225d0e35b66e311a57e86fcfb151aef8c1821bdd837",
       "api/discovery": "b0a85da429bcac19ce052cba93388452ce66bd51b11a35adc5d3512025dac795",
@@ -4145,7 +4146,7 @@
       "content/design": "bbb9d8a43bd4a08c85aca248c4aee5323f8b82317c3af96a5008506951e0bec3",
       "content/dictionary": "7390ccc4eb54bac21db0281589bf3fb5fafed7f76a6cf9b775a4c7665567c765",
       "content/entries": "bc11713447e5f62bef9985c22dd014ed43db25ad2970cc06ae43463a44bab06a",
-      "content/forms": "cc3829ad02ebd7ec417993de85dc70205eeae9d1298ac4010f459c89fe4420dd",
+      "content/forms": "dbbe1f403c07abebed790ce6d4fee221317637b7241eb27867b70725ab0209e3",
       "content/locales": "e8af5cb25472837b39e08fb20a563e0962c26bf83f6fc8aa00c101fe11f84fe1",
       "content/media": "d5c75b9f785b7a0dd11f771ee98e14a0bf635858b5399d4a277b354a8e0afd7d",
       "content/model": "918c8106e2c4186ac495eb753e45a373619839bb121b8eddbdf7a4d848c6b906",
@@ -4163,7 +4164,7 @@
       "extensions/code": "38e6ad93764c74c34903cac0398a9b714575a38d1cb22791ee56162443b2f3dc",
       "extensions/core-development": "f0740dd715c4ac8d93b1ed2b9a1901b0411fdb65c27d299fbb426192a0b3b3f1",
       "extensions/migration": "997bfce5448b0eb5417a9b90092c4bdb613b3ead34e28ae51d2a2dcb7ae1e784",
-      "extensions/packages": "8446eae6901b0885d023147430ca7b8ddff5a4d1ea530ca0683fb46d953c2bc0",
+      "extensions/packages": "3f2e4cc253215cf90e0a9efbee3e793ace3e9861d0fcc648f0a8582f1180966b",
       "operations/database": "c5bf142a26af26cb4ee0617062f577f14f97a5336c1b37870dc7490b8f5dc0a5",
       "operations/diagnostics": "8577c486c0fa9d36846fa82829bfa7139d90295e5a41466d6c38006827ff26c4",
       "operations/identity": "63a323e3a726c53a844e7befa3b4cf4f24d6cf7d2887305e3df0f4e9918454a2",
@@ -4173,7 +4174,7 @@
       "operations/permissions": "4ec785d81c8d10f288cc16cda84ec32d097d3fdbf48c34c631c152b98a60ed5f",
       "operations/reference": "8fdcf81e47c5805966e76f5f46544b9e530b73d4415515564000677f41efddfd",
       "operations/release": "e6c7e45b4e1e6073caeb93575c14d9bef7fd6f02a33c54a08cf7cbf56e672613",
-      "operations/testing": "2db603ecaea6c0eee05b291c85f53b2c08a5fa488a5a0ab9e134badee06abc44"
+      "operations/testing": "3bde9858c7aab57d3d4f34311877ba891bd1e1b3a575adb7d8cb172c40833808"
     },
     "interactive guidance": {
       "plugins/diagrams.ts": "809c496d12220a96aa77766d5ebeca79f4614bcd19d8f3b758b70e4fbd40b161",

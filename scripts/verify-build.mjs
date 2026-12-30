@@ -92,6 +92,16 @@ for (const [route,file] of pages) {
     assert.equal(desc.attr('id'),svg.attr('aria-describedby'));
     assert.ok(title.text().trim() && desc.text().trim(),route);
     assert.ok(!svg.find('script,foreignObject,[onload],[onclick]').length,'Unsafe SVG '+route);
+    // Mermaid renders one positioned tspan per line. Check wraps, not single-line
+    // edge labels such as 是 and 否. A long line followed by a lone character
+    // is a cue to add an intentional break in the diagram source.
+    svg.find('text').each((_,label)=>{
+      const lines=$(label).children('tspan[y]').toArray().map(t=>$(t).text().trim());
+      for(let j=1;j<lines.length;j++){
+        if(lines[j-1].length>=7)assert.ok(!/^\p{Script=Han}$/u.test(lines[j]),
+          'Stranded character in diagram label: '+route+' / '+title.text()+' / '+lines.join(' '));
+      }
+    });
     const heading = $(figure).prevAll('h2').first().attr('id');
     assert.ok(heading,route);
     const href = '/' + route + '#' + encodeURIComponent(heading);

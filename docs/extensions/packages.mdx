@@ -76,7 +76,7 @@ flowchart TD
   L -->|是| ZIP["讀取並驗證 ZIP"]
   P -->|其餘可安裝情況| ZIP
   ZIP --> Q{"帶 previewToken？"}
-  Q -->|有| T["先查格式、期限與並行安裝"]
+  Q -->|有| T["先查格式、期限<br/>與並行安裝"]
   T -->|不合| Stop
   T -->|通過| Plan
   Q -->|沒有| Plan

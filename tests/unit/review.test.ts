@@ -65,7 +65,7 @@ test('Direct site deletion and page helper responses retain distinct contracts',
     assert.match(http.find(r=>r.method==='GET'&&r.path===path)?.condition??'',/draft=false.*_status/)
   }
   assert.equal(tools.filter(t=>/試點.*主機關閉.*Core 仍提供/.test(t.review)).length,9)
-  assert.match(read('ai/validation'),/Core 仍註冊 9 個寫入工具.*試點須關閉這 9 項.*欠逐次版本前後對照/)
+  assert.match(read('ai/validation'),/Core 仍註冊.*9 個寫入工具.*試點須關閉這 9 項.*欠逐次版本前後對照/)
   assert.match(read('ai/mcp'),/試點須停用全部寫入/)
   assert.match(read('ai/gateway'),/AI 開關.*allowedRoles.*停用任務.*供應商不可用時會拒絕.*paidRoles.*個人月度次數/)
   assert.match(steps('ai/gateway'),/一般角色.*模型和供應商可用.*付費資格/s)

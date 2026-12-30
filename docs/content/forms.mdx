@@ -17,7 +17,7 @@ sequenceDiagram
   participant X as Next.js Proxy
   participant P as Payload
   alt 靜態快照包含 form
-    Note over B,F: 建置中止，保留舊清單<br/>排除路徑或另行整合
+    Note over B,F: 建置中止<br/>保留舊清單<br/>排除路徑或另行整合
   else 原生頁面
     F->>X: 同源 POST /api/form-submissions
     alt 命中非預設一般網站 Host

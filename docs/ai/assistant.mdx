@@ -16,7 +16,7 @@ flowchart TD
   Check --> Intent{"意圖與範圍<br/>分類可用模型"}
   Intent -->|不清楚| Clarify["要求澄清"]
   Intent -->|確定的直接替換| Candidate["建立 change 提案"]
-  Intent -->|問題或專用品質審閱| Advice["可經 AI Gateway 生成建議"]
+  Intent -->|問題或專用品質審閱| Advice["可經 AI Gateway<br/>生成建議"]
   Advice --> Reply["回覆，無修改<br/>品質審閱 change 為 null"]
   Intent -->|一般校對 review_page| Proof["checkAndFix<br/>可由模型提議修正"]
   Intent -->|需要生成的編輯| Model["AI Gateway"]

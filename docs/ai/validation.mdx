@@ -30,8 +30,8 @@ flowchart TD
   Second["獨立受控驗證"] --> Positive["26 次正例<br/>覆蓋 23 個工具<br/>包括兩次語意搜尋"]
   Third["兩站唯讀補測"] --> Compare["單工具、草稿、異站拒絕<br/>文字錯誤及撤銷後 401"]
   Verify["第三輪三版探索<br/>各列出 23 個工具"] --> R["13 種正向讀取<br/>含兩個空集合"]
-  Verify --> P["searchContent 驗兩種拒絕<br/>listSitePackages 另有角色拒絕"]
-  Verify --> H["Core 仍註冊 9 個寫入工具<br/>試點須關閉這 9 項<br/>欠逐次版本前後對照"]
+  Verify --> P["searchContent<br/>驗兩種拒絕<br/>listSitePackages<br/>另有角色拒絕"]
+  Verify --> H["Core 仍註冊<br/>9 個寫入工具<br/>試點須關閉這 9 項<br/>欠逐次版本前後對照"]
   H --> Stop["先解決 KC02 並另獲批准<br/>才驗證寫入、衝突和回復"]
 ```
 
