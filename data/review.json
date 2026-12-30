@@ -2,7 +2,7 @@
   "format": 1,
   "core": "2f7c632a7a3aa1281e7134007a8ef1d9fd54886e",
   "downloadsCommit": "ed58f63c059b803de50663471f1e9a221b9d9ee7",
-  "reviewedAt": "2026-12-30T05:33:34.380Z",
+  "reviewedAt": "2026-12-30T05:39:19.639Z",
   "tree": "0447240b5f4e60f1057173cf01cef806af8ae3d1",
   "lock": "0806d24873d770b8598bf61bede416412b533aa5a5db8d213b31689fbd17db3e",
   "discovery": "53871eb527aec90632afc49b8c0f1b8d968f837dacb303a493e82feffa44c1c4",
@@ -4132,7 +4132,7 @@
       "api/publisher": "a82bc9606e57a1d64ee597181b73240736c6f77e27bfe16722d2d518ad1701c4",
       "api/registrations": "3b14b6445d7dc8a1bb2ae894845c96915b4ed46880ca2dc0b08ca5fd9fbe9aaa",
       "api/rest": "d61f7f799046290cf837459304722bbde302f79aecec0bd2d220349962a93c5a",
-      "architecture/atlas": "6f7e67643647f71648288cca6a0005d39728464ec8d7dbcee3fe092082e46065",
+      "architecture/atlas": "2906054d360f90059346daf4f45fffd22eecdd35c9cb3915115bb00829a77793",
       "architecture/configuration": "36486a616bfbdadc9bb013e34fab4e524ee04a05bb7540942d049fac05856d69",
       "architecture/decisions": "cdd5b9f439d070fde34d01446b17f0f5cd98c7b5505962ef47cf27046f8763cf",
       "architecture/overview": "08662e6ea7641a0473689f23abce2c79ee347167d0afb6147a6db124596399f8",
@@ -4174,7 +4174,7 @@
       "operations/permissions": "4ec785d81c8d10f288cc16cda84ec32d097d3fdbf48c34c631c152b98a60ed5f",
       "operations/reference": "8fdcf81e47c5805966e76f5f46544b9e530b73d4415515564000677f41efddfd",
       "operations/release": "e6c7e45b4e1e6073caeb93575c14d9bef7fd6f02a33c54a08cf7cbf56e672613",
-      "operations/testing": "3bde9858c7aab57d3d4f34311877ba891bd1e1b3a575adb7d8cb172c40833808"
+      "operations/testing": "2df12bdbe4212c75751f8185ff7a197e94292e941f1ac82ea837218ec626e14b"
     },
     "interactive guidance": {
       "plugins/diagrams.ts": "809c496d12220a96aa77766d5ebeca79f4614bcd19d8f3b758b70e4fbd40b161",

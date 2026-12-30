@@ -108,3 +108,24 @@ test('The repair list preserves issue ownership, priorities, scope and findabili
   assert.match(sets[4],/Code Host.*先處理目錄及舊容器.*後驗 token/)
   assert.match(sets[5],/不計入上表/)
 })
+
+test('An exact diagram label keeps the section, including reused labels and legacy line breaks',()=>{
+  const article={
+    id:'guide',path:'/docs/guide',category:'Demo',label:'Demo',title:'Demo',
+    sections:[
+      {heading:'安裝',text:'先查格式、期限與並行安裝',anchor:'first'},
+      {heading:'案例',text:'備註',anchor:'second',diagram:{title:'整站 ZIP',summary:'目前規格'},diagramTerms:['先查格式、期限與並行安 裝','是','A · B']},
+      {heading:'交付',text:'附註',anchor:'third',diagram:{title:'回復',summary:'回讀步驟'},diagramTerms:['是']},
+    ],
+  }
+  const index=prepareSearch([article])
+  for(const query of ['先查格式、期限與並行安  裝','a · b','整站 zip']){
+    const results=search(index,query)
+    assert.equal(results[0].path,'/docs/guide#second')
+    assert.equal(results[0].title,'整站 ZIP')
+    assert.doesNotMatch(results[0].snippet,/安 裝/)
+  }
+  const shared=search(index,'是')
+  assert.deepEqual(shared.map(r=>r.path),['/docs/guide#second','/docs/guide#third'])
+  assert.equal(new Set(shared.map(r=>r.id)).size,2)
+})

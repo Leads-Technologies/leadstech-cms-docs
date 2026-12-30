@@ -20,7 +20,7 @@ export type Diagram = {title:string; summary:string; labels?:string};
 export type Figure = Diagram & {category:string; path:string; article:string; digest:string};
 export type Entry = {
   id:string; path:string; title:string; label:string; category:string; parameters?:string[];
-  sections: {heading:string; text:string; anchor?:string; diagram?:Diagram}[];
+  sections: {heading:string; text:string; anchor?:string; diagram?:Diagram; diagramTerms?:string[]}[];
 };
 
 export function indexArticle(id:string, category:string, mdx:string): Entry {
@@ -84,10 +84,14 @@ export default function localSearch({siteDir}: LoadContext): Plugin {
                 return [$(el).text(),spans.toArray().map(t=>$(t).text()).join(' ')];
               });
               const {labels:nodes,steps}=transcribe(blocks[i][1]);
+              // Keep rendered strings separate from the transcript. A label may itself
+              // contain a middle dot, so a joined string cannot recover its boundaries.
+              const aliases=historicalTerms[s.diagram!.title]??[];
+              s.diagramTerms=[...new Set([...lines.map(t=>t.trim()).filter(Boolean),...aliases])];
               const labels=[...new Set([...nodes,...steps,...lines]
                 .filter(Boolean).map(key=>key.replace(/\s+/g,' ').trim()))].join(' · ');
               // Historical search aliases must never be shown as current instructions.
-              s.diagram!.labels=[labels,...(historicalTerms[s.diagram!.title]??[])].join(' · ');
+              s.diagram!.labels=[labels,...aliases].join(' · ');
               s.text+='　圖中標籤　'+labels;
             }
             catch (error) {throw new Error('無法繪製 '+key+' '+String(error));}

@@ -22,6 +22,12 @@ export function verifySearch(entries, atlas, previews) {
   const aliases=input('figureAliases')
   for(const name of Object.keys(aliases)) assert.equal(atlas.filter(f=>f.title===name).length,1,'Orphan diagram alias: '+name)
   const seen=new Set()
+  const routes=new Map()
+  const find=text=>{
+    const key=normalize(text)
+    if(!routes.has(key))routes.set(key,search(index,text).map(e=>e.path))
+    return routes.get(key)
+  }
   for(const figure of atlas) {
     const {title,path,labels,category,summary,article}=figure
     const $=load(previews[path],{xmlMode:true})
@@ -33,10 +39,14 @@ export function verifySearch(entries, atlas, previews) {
     const text=normalize([title,summary,labels,category,article].join(' '))
     for(const word of [...groups,title,...(aliases[title]??[])]) {
       assert.ok(normalize(word).split(' ').every(term=>text.includes(term)),title+' / '+word)
+      assert.ok(find(word).includes(path),'Wrong diagram section for '+word+' in '+title+' / '+path)
       seen.add(path+' '+word)
     }
-    assert.ok(search(index,title).some(e=>e.path===path),'Global diagram route: '+title)
+    for(const name of [title,...(aliases[title]??[])]){
+      assert.ok(find(name).slice(0,14).includes(path),'Missing top-14 diagram route: '+name+' / '+path)
+    }
   }
   assert.equal(new Set(atlas.map(f=>f.category)).size,8)
-  console.log('Top 14:',entries.length,'exact titles,',queries.length,'qualified arguments,',seen.size,'indexed diagram terms.')
+  console.log('Top 14:',entries.length,'exact titles,',queries.length,'qualified arguments.')
+  console.log('Verified',seen.size,'diagram term and section pairs, including every historical alias.')
 }

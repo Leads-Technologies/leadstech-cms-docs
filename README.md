@@ -52,7 +52,7 @@ SITE_URL=https://leads-technologies.github.io BASE_URL=/leadstech-cms-docs/ npm 
 |---|---|
 | `docs/`、`navigation.json` | 文章、側欄順序、首頁主題和搜尋資料。新增文件要同步登記。 |
 | `plugins/diagrams.ts`、`src/theme/Mermaid/` | 在建置時產生 SVG。瀏覽器提供全圖、放大及下載。渲染器版本與授權見 `vendor/README.md`。 |
-| `plugins/localSearch.ts`、`src/search.ts` | 產生標題、章節、圖集和技術索引。搜尋在瀏覽器本機執行。 |
+| `plugins/localSearch.ts`、`src/search.ts` | 產生標題、章節、圖集和技術索引。搜尋在瀏覽器本機執行。完整圖名、標籤及舊稱按章節定位，保留同篇多圖。 |
 | `src/components/` | 可互動請求流程、圖集、資料字典、路由、API 及 MCP 索引。 |
 | `data/` | `registration.json` 記錄 Core 版本及註冊差集。`review.json` 記錄覆核時間、來源及合約摘要、圖表和下載檔雜湊。現有工具與建議工具分開儲存。 |
 | `static/reference/` | 按 Core 版本命名的 UTF-8 CSV。重新盤點後逐一核對方法、路徑、參數、空參數列及限制。 |

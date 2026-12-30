@@ -382,3 +382,32 @@ test('The homepage reaches the repair list and its separate acceptance scopes',a
   expect(checked).toEqual([5,7,4,1,4])
   await expect(article.getByText('另列的四項補查',{exact:true})).toBeVisible()
 })
+
+test('Complete diagram names and aliases reach the right heading even in a multi-chart article',async({page})=>{
+  test.setTimeout(90000)
+  const aliases:Record<string,string[]>=JSON.parse(readFileSync('data/figureAliases.json','utf8'))
+  const atlas:Array<{title:string,path:string}>=JSON.parse(readFileSync('.docusaurus/cms-search/default/figures.json','utf8'))
+  await visit(page)
+  await page.getByRole('button',{name:/搜尋文件/}).click()
+  const dialog=page.getByRole('dialog',{name:'搜尋技術文件'})
+  const field=dialog.getByRole('searchbox')
+  const results=dialog.locator('a[id^="doc-result-"]')
+  const paths=()=>results.evaluateAll(elements=>elements.map(el=>decodeURIComponent(el.getAttribute('href')!)))
+  for(const [title,queries] of Object.entries(aliases)){
+    const path=decodeURIComponent(atlas.find(r=>r.title===title)!.path)
+    for(const term of queries){
+      await field.fill(term)
+      await expect.poll(async()=>(await paths()).slice(0,14).some(url=>url.endsWith(path)),{message:term}).toBe(true)
+    }
+  }
+  // 'Yes' and 'No' each appear on more than fourteen charts.
+  for(const term of ['是','否']){
+    await field.fill(term)
+    await expect.poll(async()=>new Set(await paths()).size).toBeGreaterThan(14)
+  }
+  await field.fill('先查格式、期限與並行安 裝')
+  await expect(results.first()).toContainText('網站 ZIP 的預覽、映射與發佈')
+  await field.press('Enter')
+  await expect(page.locator('h2[id="整站-zip-的相依解析"]')).toBeInViewport()
+  expect(decodeURIComponent(new URL(page.url()).hash)).toBe('#整站-zip-的相依解析')
+})
